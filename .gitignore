@@ -1,0 +1,25 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Xcode & SwiftPM
+app/build/
+spike/.build/
+.swiftpm/
+*.xcuserdata/
+xcuserdata/
+*.xcscmblueprint
+*.xccheckout
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# Compiled C spike binary
+spike/c/aura-spike-c
+
+# Claude Code local settings
+.claude/settings.local.json
