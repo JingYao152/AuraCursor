@@ -1,0 +1,37 @@
+name: AuraCursor
+options:
+  bundleIdPrefix: com.auracursor
+  deploymentTarget:
+    macOS: "15.0"
+  createIntermediateGroups: true
+  generateEmptyDirectories: false
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "-"
+    DEVELOPMENT_TEAM: ""
+    ENABLE_HARDENED_RUNTIME: NO
+
+targets:
+  AuraCursor:
+    type: application
+    platform: macOS
+    sources:
+      - path: Sources
+      - path: ../spike/Sources/AuraCursorCore/CurFile.swift
+      - path: ../spike/Sources/AuraCursorCore/AniFile.swift
+      - path: ../spike/Sources/AuraSpike/CursorEngine.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.auracursor.app
+        INFOPLIST_FILE: Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        MARKETING_VERSION: "0.1"
+        CURRENT_PROJECT_VERSION: "1"
+        MACOSX_DEPLOYMENT_TARGET: "15.0"
+    dependencies:
+      - sdk: CoreGraphics.framework
+      - sdk: ImageIO.framework
+      - sdk: ApplicationServices.framework
