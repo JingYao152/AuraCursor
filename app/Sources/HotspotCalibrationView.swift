@@ -2,105 +2,238 @@ import AppKit
 import SwiftUI
 
 struct HotspotCalibrationView: View {
-    let image: CGImage
-    let width: Int
-    let height: Int
+    let cursorID: UUID
+    let asset: CursorAsset
     let onSave: (CGPoint) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var hotspot: CGPoint
+    @State private var showPixelGrid = true
+    @State private var defaultResetNotice: String?
+    @State private var keyMonitor: Any?
+    @FocusState private var isCanvasFocused: Bool
 
     init(
-        image: CGImage,
-        width: Int,
-        height: Int,
+        cursorID: UUID,
+        asset: CursorAsset,
         initialHotspot: CGPoint,
         onSave: @escaping (CGPoint) -> Void
     ) {
-        self.image = image
-        self.width = width
-        self.height = height
+        self.cursorID = cursorID
+        self.asset = asset
         self.onSave = onSave
-        _hotspot = State(initialValue: initialHotspot)
+        let clamped = Self.clamp(initialHotspot, width: asset.width, height: asset.height)
+        _hotspot = State(initialValue: clamped)
     }
 
+    private var width: Int { asset.width }
+    private var height: Int { asset.height }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("校准热点")
-                .font(.title2.bold())
-            Text("点击图像，选择实际点击位置。热点决定光标尖端的落点，坐标从左上角开始。")
-                .font(.callout)
-                .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 16) {
+            headerBar
 
-            GeometryReader { geometry in
-                let scale = min(
-                    geometry.size.width / CGFloat(width),
-                    geometry.size.height / CGFloat(height)
-                )
-                let imageSize = CGSize(
-                    width: CGFloat(width) * scale,
-                    height: CGFloat(height) * scale
-                )
-                let origin = CGPoint(
-                    x: (geometry.size.width - imageSize.width) / 2,
-                    y: (geometry.size.height - imageSize.height) / 2
-                )
-
-                ZStack(alignment: .topLeading) {
-                    Color(nsColor: .controlBackgroundColor)
-                    Image(nsImage: NSImage(
-                        cgImage: image,
-                        size: NSSize(width: width, height: height)
-                    ))
-                    .resizable()
-                    .interpolation(.none)
-                    .frame(width: imageSize.width, height: imageSize.height)
-                    .offset(x: origin.x, y: origin.y)
-
-                    crosshair
-                        .position(
-                            x: origin.x + (hotspot.x + 0.5) * scale,
-                            y: origin.y + (hotspot.y + 0.5) * scale
-                        )
-                }
-                .contentShape(Rectangle())
-                .gesture(
-                    DragGesture(minimumDistance: 0)
-                        .onChanged { value in
-                            let x = (value.location.x - origin.x) / scale
-                            let y = (value.location.y - origin.y) / scale
-                            hotspot = CGPoint(
-                                x: min(max(0, Int(x)), width - 1),
-                                y: min(max(0, Int(y)), height - 1)
-                            )
-                        }
-                )
+            HStack(alignment: .top, spacing: 16) {
+                calibrationCanvas
+                sideVerificationPanel
             }
-            .frame(height: 320)
-            .clipShape(RoundedRectangle(cornerRadius: 8))
-            .overlay(
-                RoundedRectangle(cornerRadius: 8)
-                    .stroke(Color.secondary.opacity(0.3))
-            )
 
-            Text("热点 (\(Int(hotspot.x)), \(Int(hotspot.y))) / \(width) × \(height)")
-                .font(.callout.monospacedDigit())
-
-            HStack {
-                Spacer()
-                Button("取消") {
-                    dismiss()
-                }
-                .keyboardShortcut(.cancelAction)
-                Button("保存热点") {
-                    onSave(hotspot)
-                }
-                .buttonStyle(.borderedProminent)
-                .keyboardShortcut(.defaultAction)
+            if let defaultResetNotice {
+                Label(defaultResetNotice, systemImage: "info.circle.fill")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
             }
+
+            footerBar
         }
         .padding(20)
-        .frame(width: 520)
+        .frame(width: 680)
+        .auraWindowGlassBackground()
+        .defaultFocus($isCanvasFocused, true)
+        .onAppear {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                isCanvasFocused = true
+            }
+            installKeyMonitor()
+        }
+        .onDisappear {
+            removeKeyMonitor()
+        }
+    }
+
+    private var headerBar: some View {
+        HStack(alignment: .center) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("热点校准工作台")
+                    .font(.title2.bold())
+                Text("点击或拖拽画布定位热点，也可用方向键 1px / Shift+方向键 10px 微调。")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Toggle(isOn: $showPixelGrid) {
+                Label("像素网格", systemImage: "grid")
+                    .font(.callout)
+            }
+            .toggleStyle(.button)
+            .auraGlassButtonStyle(prominent: showPixelGrid)
+        }
+    }
+
+    private var calibrationCanvas: some View {
+        GeometryReader { geometry in
+            let scale = min(
+                geometry.size.width / CGFloat(width),
+                geometry.size.height / CGFloat(height)
+            )
+            let imageSize = CGSize(
+                width: CGFloat(width) * scale,
+                height: CGFloat(height) * scale
+            )
+            let origin = CGPoint(
+                x: (geometry.size.width - imageSize.width) / 2,
+                y: (geometry.size.height - imageSize.height) / 2
+            )
+
+            ZStack(alignment: .topLeading) {
+                CheckerboardBackground(tileSize: 10)
+
+                Image(nsImage: NSImage(
+                    cgImage: asset.primaryImage,
+                    size: NSSize(width: width, height: height)
+                ))
+                .resizable()
+                .interpolation(.none)
+                .frame(width: imageSize.width, height: imageSize.height)
+                .offset(x: origin.x, y: origin.y)
+
+                if showPixelGrid && scale >= 4 {
+                    pixelGridOverlay(origin: origin, imageSize: imageSize, scale: scale)
+                }
+
+                crosshair
+                    .position(
+                        x: origin.x + (hotspot.x + 0.5) * scale,
+                        y: origin.y + (hotspot.y + 0.5) * scale
+                    )
+            }
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { value in
+                        isCanvasFocused = true
+                        defaultResetNotice = nil
+                        let x = (value.location.x - origin.x) / scale
+                        let y = (value.location.y - origin.y) / scale
+                        hotspot = Self.clamp(CGPoint(x: Int(floor(x)), y: Int(floor(y))), width: width, height: height)
+                    }
+            )
+        }
+        .frame(width: 380, height: 340)
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(
+                    isCanvasFocused ? Color.accentColor.opacity(0.75) : Color.primary.opacity(0.16),
+                    lineWidth: isCanvasFocused ? 1.5 : 1
+                )
+        )
+        .focusable()
+        .focused($isCanvasFocused)
+        .onKeyPress(keys: [.upArrow, .downArrow, .leftArrow, .rightArrow], phases: [.down, .repeat]) { keyPress in
+            let step = keyPress.modifiers.contains(.shift) ? 10 : 1
+            switch keyPress.key {
+            case .upArrow: nudgeHotspot(dx: 0, dy: -step)
+            case .downArrow: nudgeHotspot(dx: 0, dy: step)
+            case .leftArrow: nudgeHotspot(dx: -step, dy: 0)
+            case .rightArrow: nudgeHotspot(dx: step, dy: 0)
+            default: return .ignored
+            }
+            return .handled
+        }
+    }
+
+    private var sideVerificationPanel: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("当前坐标")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                Text("(\(Int(hotspot.x)), \(Int(hotspot.y)))")
+                    .font(.title3.bold().monospacedDigit())
+                Text("画布尺寸 \(width) × \(height) px")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(12)
+            .auraGlassCard(cornerRadius: 12, style: .subtle)
+
+            VStack(spacing: 8) {
+                Text("即时靶心试点击")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                ZStack {
+                    CursorPlaygroundHostView(
+                        cursorID: cursorID,
+                        asset: asset,
+                        hotspot: hotspot,
+                        onHoverChanged: { _ in }
+                    )
+                    TargetBullseyeView(size: 124, isDarkSurface: false)
+                }
+                .frame(height: 186)
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var footerBar: some View {
+        HStack {
+            Button("恢复文件默认") {
+                let rawDefault = asset.defaultHotspot
+                hotspot = Self.clamp(rawDefault, width: width, height: height)
+                if asset.needsCalibration {
+                    defaultResetNotice = "文件原始热点越界，已重置为图像中心 (\(Int(hotspot.x)), \(Int(hotspot.y)))"
+                } else {
+                    defaultResetNotice = "已恢复文件默认热点 (\(Int(hotspot.x)), \(Int(hotspot.y)))"
+                }
+            }
+            .auraGlassButtonStyle(prominent: false)
+
+            Spacer()
+
+            Button("取消") {
+                dismiss()
+            }
+            .keyboardShortcut(.cancelAction)
+            .auraGlassButtonStyle(prominent: false)
+
+            Button("保存热点") {
+                onSave(hotspot)
+            }
+            .keyboardShortcut(.defaultAction)
+            .auraGlassButtonStyle(prominent: true)
+        }
+    }
+
+    private func pixelGridOverlay(origin: CGPoint, imageSize: CGSize, scale: CGFloat) -> some View {
+        Canvas { context, _ in
+            var path = Path()
+            for col in 0...width {
+                let x = origin.x + CGFloat(col) * scale
+                path.move(to: CGPoint(x: x, y: origin.y))
+                path.addLine(to: CGPoint(x: x, y: origin.y + imageSize.height))
+            }
+            for row in 0...height {
+                let y = origin.y + CGFloat(row) * scale
+                path.move(to: CGPoint(x: origin.x, y: y))
+                path.addLine(to: CGPoint(x: origin.x + imageSize.width, y: y))
+            }
+            context.stroke(path, with: .color(Color.primary.opacity(0.14)), lineWidth: 0.5)
+        }
+        .allowsHitTesting(false)
     }
 
     private var crosshair: some View {
@@ -110,12 +243,58 @@ struct HotspotCalibrationView: View {
                 .frame(width: 6, height: 6)
             Rectangle()
                 .fill(Color.red)
-                .frame(width: 1.5, height: 24)
+                .frame(width: 1.5, height: 26)
             Rectangle()
                 .fill(Color.red)
-                .frame(width: 24, height: 1.5)
+                .frame(width: 26, height: 1.5)
         }
-        .shadow(color: .black.opacity(0.6), radius: 1)
+        .shadow(color: .black.opacity(0.65), radius: 1.5)
         .allowsHitTesting(false)
+    }
+
+    private func nudgeHotspot(dx: Int, dy: Int) {
+        defaultResetNotice = nil
+        hotspot = Self.clamp(
+            CGPoint(x: Int(hotspot.x) + dx, y: Int(hotspot.y) + dy),
+            width: width,
+            height: height
+        )
+    }
+
+    private func installKeyMonitor() {
+        guard keyMonitor == nil else { return }
+        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            let step = event.modifierFlags.contains(.shift) ? 10 : 1
+            switch event.keyCode {
+            case 123: // Left
+                nudgeHotspot(dx: -step, dy: 0)
+                return nil
+            case 124: // Right
+                nudgeHotspot(dx: step, dy: 0)
+                return nil
+            case 125: // Down
+                nudgeHotspot(dx: 0, dy: step)
+                return nil
+            case 126: // Up
+                nudgeHotspot(dx: 0, dy: -step)
+                return nil
+            default:
+                return event
+            }
+        }
+    }
+
+    private func removeKeyMonitor() {
+        if let keyMonitor {
+            NSEvent.removeMonitor(keyMonitor)
+            self.keyMonitor = nil
+        }
+    }
+
+    private static func clamp(_ point: CGPoint, width: Int, height: Int) -> CGPoint {
+        CGPoint(
+            x: min(max(0, Int(point.x)), max(0, width - 1)),
+            y: min(max(0, Int(point.y)), max(0, height - 1))
+        )
     }
 }

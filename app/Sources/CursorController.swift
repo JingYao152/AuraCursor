@@ -79,6 +79,15 @@ enum CursorAsset {
     }
 }
 
+struct LibraryEntrySummary {
+    let thumbnail: NSImage
+    let isAnimated: Bool
+    let width: Int
+    let height: Int
+    let frameCount: Int
+    let needsCalibration: Bool
+}
+
 struct ImportedCursor: Identifiable {
     let id: UUID
     let url: URL
@@ -114,6 +123,7 @@ final class CursorController: ObservableObject {
     @Published private(set) var appliedItemID: UUID?
     @Published private(set) var results: [ImportResult] = []
     @Published private(set) var duplicateRequest: DuplicateRequest?
+    @Published private(set) var summaries: [UUID: LibraryEntrySummary] = [:]
     @Published var isCalibrating = false
 
     let library = CursorLibrary()
@@ -128,6 +138,7 @@ final class CursorController: ObservableObject {
     }
 
     private init() {
+        refreshSummaries()
         let arguments = CommandLine.arguments
         var openURLs: [URL] = []
         var index = 1
@@ -141,6 +152,8 @@ final class CursorController: ObservableObject {
         }
         if !openURLs.isEmpty {
             importFiles(openURLs)
+        } else if let latest = library.entries.last {
+            selectEntry(latest)
         }
         if arguments.contains("--apply") {
             apply()
@@ -226,7 +239,9 @@ final class CursorController: ObservableObject {
                 sourceURL: request.sourceURL,
                 hash: request.hash
             )
-            item = try makeImportedCursor(entry: entry)
+            let imported = try makeImportedCursor(entry: entry)
+            cacheSummary(for: entry, asset: imported.asset, needsCalibration: imported.needsCalibration)
+            item = imported
             results.append(ImportResult(
                 fileName: request.sourceURL.lastPathComponent,
                 message: "已导入副本",
@@ -240,16 +255,65 @@ final class CursorController: ObservableObject {
 
     func saveHotspot(_ hotspot: CGPoint) {
         guard let item else { return }
+        let wasApplied = isCurrentItemApplied
         do {
             guard let entry = try library.updateHotspot(id: item.id, hotspot: hotspot) else {
                 return
             }
-            self.item = try makeImportedCursor(entry: entry)
+            let updated = try makeImportedCursor(entry: entry)
+            self.item = updated
+            cacheSummary(for: entry, asset: updated.asset, needsCalibration: updated.needsCalibration)
             isCalibrating = false
+            errorMessage = nil
+            if wasApplied {
+                apply()
+            }
+        } catch {
+            errorMessage = errorDescription(error)
+        }
+    }
+
+    func removeEntry(_ entry: LibraryEntry) {
+        do {
+            if appliedItemID == entry.id {
+                try restoreIfNeeded()
+            }
+            try library.remove(id: entry.id)
+            summaries.removeValue(forKey: entry.id)
+            if duplicateRequest?.existing.id == entry.id {
+                duplicateRequest = nil
+            }
+            if item?.id == entry.id {
+                if let fallback = library.entries.last {
+                    selectEntry(fallback)
+                } else {
+                    item = nil
+                }
+            }
             errorMessage = nil
         } catch {
             errorMessage = errorDescription(error)
         }
+    }
+
+    func dismissResults() {
+        results = []
+    }
+
+    func dismissError() {
+        errorMessage = nil
+    }
+
+    func summary(for entry: LibraryEntry) -> LibraryEntrySummary? {
+        if let cached = summaries[entry.id] {
+            return cached
+        }
+        guard let imported = try? makeImportedCursor(entry: entry) else {
+            return nil
+        }
+        let summary = makeSummary(asset: imported.asset, needsCalibration: imported.needsCalibration)
+        summaries[entry.id] = summary
+        return summary
     }
 
     func apply() {
@@ -353,12 +417,14 @@ final class CursorController: ObservableObject {
             }
 
             let entry = try library.add(data: data, sourceURL: url, hash: hash)
+            let imported = try makeImportedCursor(entry: entry)
+            cacheSummary(for: entry, asset: imported.asset, needsCalibration: imported.needsCalibration)
             results.append(ImportResult(
                 fileName: url.lastPathComponent,
                 message: summary(for: asset),
                 isError: false
             ))
-            return try makeImportedCursor(entry: entry)
+            return imported
         } catch {
             results.append(ImportResult(
                 fileName: url.lastPathComponent,
@@ -424,6 +490,33 @@ final class CursorController: ObservableObject {
         try engine.restore(keys: [key], from: snapshotDirectory)
         self.snapshotDirectory = nil
         appliedItemID = nil
+    }
+
+    private func refreshSummaries() {
+        for entry in library.entries where summaries[entry.id] == nil {
+            if let imported = try? makeImportedCursor(entry: entry) {
+                cacheSummary(for: entry, asset: imported.asset, needsCalibration: imported.needsCalibration)
+            }
+        }
+    }
+
+    private func cacheSummary(for entry: LibraryEntry, asset: CursorAsset, needsCalibration: Bool) {
+        summaries[entry.id] = makeSummary(asset: asset, needsCalibration: needsCalibration)
+    }
+
+    private func makeSummary(asset: CursorAsset, needsCalibration: Bool) -> LibraryEntrySummary {
+        let thumbnail = NSImage(
+            cgImage: asset.primaryImage,
+            size: NSSize(width: asset.width, height: asset.height)
+        )
+        return LibraryEntrySummary(
+            thumbnail: thumbnail,
+            isAnimated: asset.isAnimated,
+            width: asset.width,
+            height: asset.height,
+            frameCount: asset.frameCount,
+            needsCalibration: needsCalibration
+        )
     }
 
     private func errorDescription(_ error: Error) -> String {

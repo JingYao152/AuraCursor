@@ -9,7 +9,9 @@ struct AuraCursorApp: App {
         WindowGroup {
             ContentView()
         }
-        .defaultSize(width: 600, height: 720)
+        .defaultSize(width: 980, height: 660)
+        .windowStyle(.hiddenTitleBar)
+        .windowToolbarStyle(.unified(showsTitle: true))
         .windowResizability(.contentMinSize)
     }
 }
