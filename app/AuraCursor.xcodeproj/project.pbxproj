@@ -16,7 +16,9 @@
 		93D9488249981631DA84DFF2 /* AuraCursorApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E2F45BE009A4E73C232C860 /* AuraCursorApp.swift */; };
 		96E6570D2E74A9BC31CC3813 /* CoreGraphics.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 7357668E37ACEEAD4796F3F3 /* CoreGraphics.framework */; };
 		A33E963F636C6FBDA5AEFC2F /* CursorEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7072F797D1502FFF0071FF9F /* CursorEngine.swift */; };
+		DC7024706A98F7621F0C8424 /* GlassSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = A84890A95B9A45B6D58AAFF9 /* GlassSurface.swift */; };
 		F0D42A630D835BC605A6AD1C /* CursorLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40F76E4EDA7B318339796645 /* CursorLibrary.swift */; };
+		F97F3851F6950983B479E31F /* CursorPlaygroundView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 629E2E42465BC51363B3CEE1 /* CursorPlaygroundView.swift */; };
 		FE69862D52F53287772F3AB5 /* AniFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAC404E0CB633BF7C5F38D43 /* AniFile.swift */; };
 /* End PBXBuildFile section */
 
@@ -26,10 +28,12 @@
 		3E2F45BE009A4E73C232C860 /* AuraCursorApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuraCursorApp.swift; sourceTree = "<group>"; };
 		40F76E4EDA7B318339796645 /* CursorLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CursorLibrary.swift; sourceTree = "<group>"; };
 		5EC1E1632ACE7C428E12974E /* AuraCursor.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AuraCursor.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		629E2E42465BC51363B3CEE1 /* CursorPlaygroundView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CursorPlaygroundView.swift; sourceTree = "<group>"; };
 		7072F797D1502FFF0071FF9F /* CursorEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CursorEngine.swift; sourceTree = "<group>"; };
 		7357668E37ACEEAD4796F3F3 /* CoreGraphics.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreGraphics.framework; path = System/Library/Frameworks/CoreGraphics.framework; sourceTree = SDKROOT; };
 		9044FF274925552FF61D4FAB /* CurFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurFile.swift; sourceTree = "<group>"; };
 		9290A50BF96E6BBE0D16840F /* HotspotCalibrationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HotspotCalibrationView.swift; sourceTree = "<group>"; };
+		A84890A95B9A45B6D58AAFF9 /* GlassSurface.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassSurface.swift; sourceTree = "<group>"; };
 		D7EF8289D0E438885D375F7D /* ImageIO.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ImageIO.framework; path = System/Library/Frameworks/ImageIO.framework; sourceTree = SDKROOT; };
 		EAC404E0CB633BF7C5F38D43 /* AniFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AniFile.swift; sourceTree = "<group>"; };
 		F4CE62EE3773D2274CC39C34 /* ApplicationServices.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ApplicationServices.framework; path = System/Library/Frameworks/ApplicationServices.framework; sourceTree = SDKROOT; };
@@ -82,6 +86,8 @@
 				2247E3400598E0A2ECC1D685 /* ContentView.swift */,
 				34B298CB0C78613C1809247B /* CursorController.swift */,
 				40F76E4EDA7B318339796645 /* CursorLibrary.swift */,
+				629E2E42465BC51363B3CEE1 /* CursorPlaygroundView.swift */,
+				A84890A95B9A45B6D58AAFF9 /* GlassSurface.swift */,
 				9290A50BF96E6BBE0D16840F /* HotspotCalibrationView.swift */,
 			);
 			path = Sources;
@@ -199,6 +205,8 @@
 				4DB0B776004DAD2C5E130F80 /* CursorController.swift in Sources */,
 				A33E963F636C6FBDA5AEFC2F /* CursorEngine.swift in Sources */,
 				F0D42A630D835BC605A6AD1C /* CursorLibrary.swift in Sources */,
+				F97F3851F6950983B479E31F /* CursorPlaygroundView.swift in Sources */,
+				DC7024706A98F7621F0C8424 /* GlassSurface.swift in Sources */,
 				413C2BA84C224688AA44537C /* HotspotCalibrationView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

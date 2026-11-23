@@ -89,6 +89,18 @@ final class CursorLibrary: ObservableObject {
         return updated[index]
     }
 
+    @discardableResult
+    func remove(id: UUID) throws -> LibraryEntry? {
+        guard let index = entries.firstIndex(where: { $0.id == id }) else { return nil }
+        let removed = entries[index]
+        var updated = entries
+        updated.remove(at: index)
+        try save(updated)
+        entries = updated
+        try? FileManager.default.removeItem(at: fileURL(for: removed))
+        return removed
+    }
+
     private var indexURL: URL {
         directory.appendingPathComponent("library.json")
     }
