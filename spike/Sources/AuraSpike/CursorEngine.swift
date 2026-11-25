@@ -110,6 +110,15 @@ struct SnapshotEntry: Codable {
     let images: [String]
 }
 
+struct CursorEngineHealthProbe {
+    let osVersion: OperatingSystemVersion
+    let osVersionString: String
+    let connectionID: CGSConnectionID
+    let key: String
+    let isReadable: Bool
+    let errorMessage: String?
+}
+
 final class CursorEngine {
     static let defaultKeys = [
         "com.apple.coregraphics.Arrow",
@@ -236,7 +245,72 @@ final class CursorEngine {
         return try apply(key: key, image: image, hotspot: hotspot, keep: keep, hold: hold)
     }
 
-    func apply(key: String, image: CGImage, hotspot: CGPoint, keep: Bool, hold: Int = 0) throws -> URL {
+    func probeHealth(key: String) -> CursorEngineHealthProbe {
+        let info = ProcessInfo.processInfo
+        do {
+            _ = try copy(key: key)
+            return CursorEngineHealthProbe(
+                osVersion: info.operatingSystemVersion,
+                osVersionString: info.operatingSystemVersionString,
+                connectionID: cid,
+                key: key,
+                isReadable: true,
+                errorMessage: nil
+            )
+        } catch {
+            return CursorEngineHealthProbe(
+                osVersion: info.operatingSystemVersion,
+                osVersionString: info.operatingSystemVersionString,
+                connectionID: cid,
+                key: key,
+                isReadable: false,
+                errorMessage: "\(error)"
+            )
+        }
+    }
+
+    func hasValidSnapshot(at directory: URL, key: String) -> Bool {
+        let manifestURL = directory.appendingPathComponent("manifest.json")
+        guard let data = try? Data(contentsOf: manifestURL),
+              let manifest = try? JSONDecoder().decode(SnapshotManifest.self, from: data),
+              let entry = manifest.entries[key],
+              !entry.images.isEmpty else {
+            return false
+        }
+        return entry.images.allSatisfy { name in
+            FileManager.default.fileExists(atPath: directory.appendingPathComponent(name).path)
+        }
+    }
+
+    func matchesCurrentCursor(
+        key: String,
+        expectedSize: CGSize,
+        expectedHotspot: CGPoint,
+        expectedFrameCount: UInt
+    ) -> Bool {
+        guard let current = try? copy(key: key) else { return false }
+        let sizeMatch = abs(current.size.width - expectedSize.width) < 0.5 &&
+            abs(current.size.height - expectedSize.height) < 0.5
+        let hotspotMatch = abs(current.hotspot.x - expectedHotspot.x) < 0.5 &&
+            abs(current.hotspot.y - expectedHotspot.y) < 0.5
+        return sizeMatch && hotspotMatch && current.frameCount == expectedFrameCount
+    }
+
+    func fallbackToSystemArrow(key: String) {
+        try? remove(key: key)
+        resetCoreCursors()
+        CGSSetDockCursorOverride(cid, false)
+        _ = CGSSetSystemDefinedCursor(cid, 0)
+    }
+
+    func apply(
+        key: String,
+        image: CGImage,
+        hotspot: CGPoint,
+        snapshotDirectory: URL? = nil,
+        keep: Bool,
+        hold: Int = 0
+    ) throws -> URL {
         try apply(
             key: key,
             spriteSheet: image,
@@ -244,6 +318,7 @@ final class CursorEngine {
             hotspot: hotspot,
             frameCount: 1,
             frameDuration: 0,
+            snapshotDirectory: snapshotDirectory,
             keep: keep,
             hold: hold
         )
@@ -257,6 +332,7 @@ final class CursorEngine {
         frameCount: UInt,
         frameDuration: TimeInterval,
         additionalSheets: [CGImage] = [],
+        snapshotDirectory: URL? = nil,
         keep: Bool,
         hold: Int = 0
     ) throws -> URL {
@@ -274,14 +350,17 @@ final class CursorEngine {
             )
         }
 
-        let snapshotDirectory = FileManager.default.temporaryDirectory
+        let targetSnapshotDir = snapshotDirectory ?? FileManager.default.temporaryDirectory
             .appendingPathComponent("aura-spike-\(UUID().uuidString)", isDirectory: true)
-        try snapshot(keys: [key], to: snapshotDirectory)
+        let reusedExistingSnapshot = snapshotDirectory != nil && hasValidSnapshot(at: targetSnapshotDir, key: key)
+        if !reusedExistingSnapshot {
+            try snapshot(keys: [key], to: targetSnapshotDir)
+        }
         resetCoreCursors()
         var applied = false
         defer {
             if !applied {
-                try? restore(keys: [key], from: snapshotDirectory)
+                try? restore(keys: [key], from: targetSnapshotDir)
             }
         }
 
@@ -317,12 +396,12 @@ final class CursorEngine {
         applied = true
 
         if keep {
-            print("kept applied. restore with: aura-spike restore --snapshot \(snapshotDirectory.path)")
+            print("kept applied. restore with: aura-spike restore --snapshot \(targetSnapshotDir.path)")
         } else {
-            try restore(keys: [key], from: snapshotDirectory)
-            print("restored from \(snapshotDirectory.path)")
+            try restore(keys: [key], from: targetSnapshotDir)
+            print("restored from \(targetSnapshotDir.path)")
         }
-        return snapshotDirectory
+        return targetSnapshotDir
     }
 
     func applyTest(key: String, size: Int, hotspot: CGPoint, keep: Bool, hold: Int = 0) throws -> URL {
