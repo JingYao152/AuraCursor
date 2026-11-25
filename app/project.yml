@@ -35,3 +35,4 @@ targets:
       - sdk: CoreGraphics.framework
       - sdk: ImageIO.framework
       - sdk: ApplicationServices.framework
+      - sdk: ServiceManagement.framework

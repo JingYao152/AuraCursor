@@ -4,15 +4,31 @@ import SwiftUI
 @main
 struct AuraCursorApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    @ObservedObject private var controller = CursorController.shared
 
     var body: some Scene {
-        WindowGroup {
+        Window("AuraCursor", id: "main") {
             ContentView()
         }
         .defaultSize(width: 980, height: 660)
         .windowStyle(.hiddenTitleBar)
         .windowToolbarStyle(.unified(showsTitle: true))
         .windowResizability(.contentMinSize)
+
+        MenuBarExtra {
+            MenuBarView()
+        } label: {
+            Image(systemName: menuBarSymbolName)
+                .accessibilityLabel("AuraCursor 系统光标")
+        }
+        .menuBarExtraStyle(.menu)
+    }
+
+    private var menuBarSymbolName: String {
+        if !controller.healthState.canApply {
+            return "exclamationmark.triangle"
+        }
+        return controller.appliedItemID != nil ? "cursorarrow.rays" : "cursorarrow"
     }
 }
 
@@ -22,7 +38,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
-        true
+        false
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if !flag {
+            sender.windows.first { $0.canBecomeMain }?.makeKeyAndOrderFront(nil)
+        }
+        sender.activate(ignoringOtherApps: true)
+        return true
     }
 
     func applicationWillTerminate(_ notification: Notification) {

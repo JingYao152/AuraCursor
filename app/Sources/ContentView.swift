@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 struct ContentView: View {
     @StateObject private var controller = CursorController.shared
     @ObservedObject private var library = CursorController.shared.library
+    @ObservedObject private var loginItemManager = CursorController.shared.loginItemManager
     @State private var searchText = ""
 
     private var filteredEntries: [LibraryEntry] {
@@ -53,6 +54,35 @@ struct ContentView: View {
                     }
                     .help("恢复系统默认箭头")
                 }
+
+                Menu {
+                    Toggle(
+                        "登录时自动启动（\(loginItemManager.status.shortLabel)）",
+                        isOn: Binding(
+                            get: { loginItemManager.status.isEnabled },
+                            set: { controller.setLaunchAtLogin($0) }
+                        )
+                    )
+
+                    if case .requiresApproval = loginItemManager.status {
+                        Button("在系统设置中允许登录项…") {
+                            loginItemManager.openSystemSettings()
+                        }
+                    }
+
+                    Button("重新检测 CGS 引擎") {
+                        controller.runHealthCheck()
+                    }
+
+                    Divider()
+
+                    Button("恢复并移除…", role: .destructive) {
+                        controller.requestResetConfirmation()
+                    }
+                } label: {
+                    Label("生命周期与安全", systemImage: "shield.lefthalf.filled")
+                }
+                .help("管理登录自启、引擎状态与恢复重置")
             }
         }
         .sheet(isPresented: $controller.isCalibrating) {
@@ -65,6 +95,14 @@ struct ContentView: View {
                     controller.saveHotspot(hotspot)
                 }
             }
+        }
+        .alert("确认恢复并移除？", isPresented: $controller.isConfirmingReset) {
+            Button("恢复并移除", role: .destructive) {
+                controller.resetAndRemoveAll()
+            }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text("将立即恢复系统默认光标、注销登录自启项并清除本地应用会话状态。重启后不再自动应用自定义光标，你的光标库条目与原始指针文件不会被删除。")
         }
         .animation(.easeInOut(duration: 0.16), value: controller.isTargeted)
     }
@@ -142,6 +180,7 @@ struct ContentView: View {
                                     controller.selectEntry(entry)
                                     controller.apply()
                                 }
+                                .disabled(!controller.healthState.canApply)
                                 Button("校准热点…") {
                                     controller.selectEntry(entry)
                                     controller.isCalibrating = true
@@ -264,6 +303,100 @@ struct ContentView: View {
 
     @ViewBuilder
     private var feedbackBanners: some View {
+        if let crashNotice = controller.crashRecoveryNotice {
+            HStack(spacing: 12) {
+                Image(systemName: "exclamationmark.shield.fill")
+                    .foregroundStyle(.orange)
+                Text(crashNotice)
+                    .font(.callout)
+                Spacer()
+                if controller.canReapplyAfterCrash {
+                    Button("重新应用上次光标") {
+                        controller.reapplyLastEntryAfterCrash()
+                    }
+                    .auraGlassButtonStyle(prominent: false)
+                }
+                Button {
+                    controller.dismissCrashRecoveryNotice()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(10)
+            .auraGlassCard(cornerRadius: 12, style: .tinted(.orange))
+        }
+
+        if let healthNotice = controller.healthState.noticeText {
+            let isUnavailable = !controller.healthState.canApply
+            HStack(spacing: 10) {
+                Image(systemName: isUnavailable ? "xmark.shield.fill" : "exclamationmark.triangle.fill")
+                    .foregroundStyle(isUnavailable ? Color.red : Color.orange)
+                Text(healthNotice)
+                    .font(.caption)
+                Spacer()
+                Button("重新检测") {
+                    controller.runHealthCheck()
+                }
+                .auraGlassButtonStyle(prominent: false)
+            }
+            .padding(10)
+            .auraGlassCard(cornerRadius: 12, style: .tinted(isUnavailable ? .red : .orange))
+        }
+
+        if let loginNotice = loginItemManager.externalNotice {
+            HStack(spacing: 10) {
+                Image(systemName: "power.circle.fill")
+                    .foregroundStyle(.orange)
+                Text(loginNotice)
+                    .font(.caption)
+                Spacer()
+                if case .requiresApproval = loginItemManager.status {
+                    Button("打开系统设置") {
+                        loginItemManager.openSystemSettings()
+                    }
+                    .auraGlassButtonStyle(prominent: false)
+                } else {
+                    Button("重新开启") {
+                        controller.setLaunchAtLogin(true)
+                    }
+                    .auraGlassButtonStyle(prominent: false)
+                }
+                Button {
+                    loginItemManager.dismissNotice()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(10)
+            .auraGlassCard(cornerRadius: 12, style: .subtle)
+        }
+
+        if let lifecycleNotice = controller.lifecycleNotice {
+            HStack(spacing: 10) {
+                Image(systemName: "info.circle.fill")
+                    .foregroundStyle(Color.accentColor)
+                Text(lifecycleNotice)
+                    .font(.caption)
+                Spacer()
+                Button {
+                    controller.dismissLifecycleNotice()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(10)
+            .auraGlassCard(cornerRadius: 10, style: .subtle)
+        }
+
         if let request = controller.duplicateRequest {
             HStack(spacing: 12) {
                 Image(systemName: "doc.on.doc.fill")
@@ -392,7 +525,9 @@ struct ContentView: View {
     }
 
     private func inspectorActionBar(_ item: ImportedCursor) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        let canApply = controller.healthState.canApply
+
+        return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
                 Text(item.displayName)
                     .font(.headline)
@@ -452,6 +587,7 @@ struct ContentView: View {
                             Button("仍要应用（中心热点）") {
                                 controller.apply()
                             }
+                            .disabled(!canApply)
                             .fixedSize(horizontal: true, vertical: false)
                             .auraGlassButtonStyle(prominent: false)
                         } else {
@@ -464,6 +600,7 @@ struct ContentView: View {
                             Button(controller.isCurrentItemApplied ? "重新应用" : "应用到系统箭头") {
                                 controller.apply()
                             }
+                            .disabled(!canApply)
                             .fixedSize(horizontal: true, vertical: false)
                             .auraGlassButtonStyle(prominent: true)
                         }
@@ -499,27 +636,42 @@ struct ContentView: View {
     }
 
     private var systemStatusCapsule: some View {
-        let appliedName = controller.appliedItemID.flatMap { library.entry(id: $0)?.fileName }
+        let appliedName = controller.appliedDisplayName
+        let dotColor: Color
+        let labelText: String
+        let style: GlassSurfaceStyle
+
+        if !controller.healthState.canApply {
+            dotColor = .red
+            labelText = "引擎受限：默认箭头"
+            style = .tinted(.red)
+        } else if let appliedName {
+            dotColor = .green
+            labelText = "系统箭头：\(appliedName)"
+            style = .tinted(.green)
+        } else if case .readyWithNotice = controller.healthState {
+            dotColor = .orange
+            labelText = "系统箭头：默认（未测试环境）"
+            style = .tinted(.orange)
+        } else {
+            dotColor = .secondary.opacity(0.5)
+            labelText = "系统箭头：默认"
+            style = .subtle
+        }
+
         return HStack(spacing: 6) {
             Circle()
-                .fill(appliedName != nil ? Color.green : Color.secondary.opacity(0.5))
+                .fill(dotColor)
                 .frame(width: 7, height: 7)
-            if let appliedName {
-                Text("系统箭头：\(appliedName)")
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .frame(maxWidth: 180)
-            } else {
-                Text("系统箭头：默认")
-            }
+            Text(labelText)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .frame(maxWidth: 200)
         }
         .font(.caption)
         .padding(.horizontal, 10)
         .padding(.vertical, 4)
-        .auraGlassSurface(
-            style: appliedName != nil ? .tinted(.green) : .subtle,
-            in: Capsule()
-        )
+        .auraGlassSurface(style: style, in: Capsule())
     }
 
     private var globalDropOverlay: some View {

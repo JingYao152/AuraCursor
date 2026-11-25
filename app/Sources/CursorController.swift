@@ -1,4 +1,5 @@
 import AppKit
+import CoreGraphics
 import Foundation
 import SwiftUI
 import UniformTypeIdentifiers
@@ -79,6 +80,43 @@ enum CursorAsset {
     }
 }
 
+enum EngineHealthState: Equatable {
+    case ready(osVersion: String, displaySummary: String)
+    case readyWithNotice(osVersion: String, displaySummary: String, notice: String)
+    case unavailable(reason: String)
+
+    var canApply: Bool {
+        switch self {
+        case .ready, .readyWithNotice:
+            return true
+        case .unavailable:
+            return false
+        }
+    }
+
+    var noticeText: String? {
+        switch self {
+        case .ready:
+            return nil
+        case .readyWithNotice(_, _, let notice):
+            return notice
+        case .unavailable(let reason):
+            return reason
+        }
+    }
+
+    var shortLabel: String {
+        switch self {
+        case .ready:
+            return "引擎正常"
+        case .readyWithNotice:
+            return "未测试环境"
+        case .unavailable:
+            return "引擎受限"
+        }
+    }
+}
+
 struct LibraryEntrySummary {
     let thumbnail: NSImage
     let isAnimated: Bool
@@ -113,6 +151,13 @@ struct DuplicateRequest: Identifiable {
     let existing: LibraryEntry
 }
 
+private struct AppliedCursorExpectation {
+    let entryID: UUID
+    let size: CGSize
+    let hotspot: CGPoint
+    let frameCount: UInt
+}
+
 @MainActor
 final class CursorController: ObservableObject {
     static let shared = CursorController()
@@ -126,19 +171,46 @@ final class CursorController: ObservableObject {
     @Published private(set) var summaries: [UUID: LibraryEntrySummary] = [:]
     @Published var isCalibrating = false
 
-    let library = CursorLibrary()
+    @Published private(set) var healthState: EngineHealthState = .unavailable(reason: "正在检测 CGS 引擎状态…")
+    @Published private(set) var crashRecoveryNotice: String?
+    @Published private(set) var lifecycleNotice: String?
+    @Published var isConfirmingReset = false
 
+    let library = CursorLibrary()
+    let loginItemManager = LoginItemManager()
+
+    private let sessionStore = CursorSessionStore()
     private let engine = CursorEngine()
     private let key = "com.apple.coregraphics.Arrow"
-    private var snapshotDirectory: URL?
+    private var sessionState: CursorSessionState = .empty
+    private var appliedExpectation: AppliedCursorExpectation?
+    private var applyGeneration: UInt64 = 0
+    private var lifecycleObserver: SystemLifecycleObserver?
+    private var retryWorkItem: DispatchWorkItem?
+    private var crashRecoveredEntryID: UUID?
 
     var isCurrentItemApplied: Bool {
         guard let item, let appliedItemID else { return false }
         return item.id == appliedItemID
     }
 
+    var appliedDisplayName: String? {
+        appliedItemID.flatMap { library.entry(id: $0)?.fileName }
+    }
+
+    var canReapplyAfterCrash: Bool {
+        guard let id = crashRecoveredEntryID else { return false }
+        return healthState.canApply && library.entry(id: id) != nil
+    }
+
     private init() {
         refreshSummaries()
+        sessionState = sessionStore.load()
+        loginItemManager.refreshStatus(expectedEnabled: sessionState.wantsLaunchAtLogin)
+        runHealthCheck()
+        setupLifecycleObserver()
+
+        let recoveredFromCrash = handleStartupSessionRecoveryIfNeeded()
         let arguments = CommandLine.arguments
         var openURLs: [URL] = []
         var index = 1
@@ -150,14 +222,110 @@ final class CursorController: ObservableObject {
                 index += 1
             }
         }
+
         if !openURLs.isEmpty {
             importFiles(openURLs)
+            if arguments.contains("--apply") {
+                apply()
+            }
+        } else if !recoveredFromCrash {
+            restorePreviousSessionOnStartup()
+        } else if let crashedID = crashRecoveredEntryID, let entry = library.entry(id: crashedID) {
+            selectEntry(entry)
         } else if let latest = library.entries.last {
             selectEntry(latest)
         }
-        if arguments.contains("--apply") {
-            apply()
+    }
+
+    func runHealthCheck() {
+        let probe = engine.probeHealth(key: key)
+        let displayEval = evaluateDisplayConfiguration()
+
+        if probe.osVersion.majorVersion < 15 {
+            healthState = .unavailable(
+                reason: "当前系统为 macOS \(probe.osVersion.majorVersion).\(probe.osVersion.minorVersion)，AuraCursor 需要 macOS 15 或更高版本。系统光标保持不变，仍可导入、试玩与校准。"
+            )
+            return
         }
+
+        guard probe.isReadable else {
+            let detail = probe.errorMessage ?? "CGS 光标探测失败"
+            healthState = .unavailable(
+                reason: "当前系统暂不支持 CGS 光标替换（\(detail)）。系统光标保持不变，你仍可导入、试玩与校准。"
+            )
+            return
+        }
+
+        var notices: [String] = []
+        if probe.osVersion.majorVersion != 15 {
+            notices.append("当前 macOS \(probe.osVersion.majorVersion) 尚未在支持矩阵内完整验证，如遇光标异常可随时通过菜单栏恢复。")
+        }
+        if let displayNotice = displayEval.notice {
+            notices.append(displayNotice)
+        }
+
+        if notices.isEmpty {
+            healthState = .ready(osVersion: probe.osVersionString, displaySummary: displayEval.summary)
+        } else {
+            healthState = .readyWithNotice(
+                osVersion: probe.osVersionString,
+                displaySummary: displayEval.summary,
+                notice: notices.joined(separator: " ")
+            )
+        }
+    }
+
+    func setLaunchAtLogin(_ enabled: Bool) {
+        sessionState.wantsLaunchAtLogin = enabled
+        sessionStore.save(sessionState)
+        do {
+            try loginItemManager.setEnabled(enabled)
+            errorMessage = nil
+        } catch {
+            errorMessage = errorDescription(error)
+        }
+    }
+
+    func reapplyLastEntryAfterCrash() {
+        guard let id = crashRecoveredEntryID, let entry = library.entry(id: id) else {
+            crashRecoveryNotice = nil
+            return
+        }
+        selectEntry(entry)
+        crashRecoveryNotice = nil
+        crashRecoveredEntryID = nil
+        apply()
+    }
+
+    func dismissCrashRecoveryNotice() {
+        crashRecoveryNotice = nil
+        crashRecoveredEntryID = nil
+    }
+
+    func dismissLifecycleNotice() {
+        lifecycleNotice = nil
+    }
+
+    func requestResetConfirmation() {
+        isConfirmingReset = true
+    }
+
+    func resetAndRemoveAll() {
+        retryWorkItem?.cancel()
+        retryWorkItem = nil
+        applyGeneration &+= 1
+
+        restoreSystemCursorSafely(clearPersistentSnapshot: true)
+        loginItemManager.unregisterIfNeeded()
+
+        sessionState = .empty
+        sessionStore.clearAll()
+        appliedItemID = nil
+        appliedExpectation = nil
+        crashRecoveryNotice = nil
+        crashRecoveredEntryID = nil
+        errorMessage = nil
+        lifecycleNotice = "已恢复系统默认光标、注销登录自启并清除应用会话状态（光标库与原始文件未删除）。"
     }
 
     func handleDrop(providers: [NSItemProvider]) -> Bool {
@@ -276,12 +444,18 @@ final class CursorController: ObservableObject {
     func removeEntry(_ entry: LibraryEntry) {
         do {
             if appliedItemID == entry.id {
-                try restoreIfNeeded()
+                restore()
+            } else if sessionState.lastAppliedEntryID == entry.id {
+                sessionState.lastAppliedEntryID = nil
+                sessionStore.save(sessionState)
             }
             try library.remove(id: entry.id)
             summaries.removeValue(forKey: entry.id)
             if duplicateRequest?.existing.id == entry.id {
                 duplicateRequest = nil
+            }
+            if crashRecoveredEntryID == entry.id {
+                crashRecoveredEntryID = nil
             }
             if item?.id == entry.id {
                 if let fallback = library.entries.last {
@@ -318,61 +492,345 @@ final class CursorController: ObservableObject {
 
     func apply() {
         guard let item else { return }
-        duplicateRequest = nil
-        do {
-            try restoreIfNeeded()
-            switch item.asset {
-            case .cur(let file):
-                snapshotDirectory = try engine.apply(
-                    key: key,
-                    image: file.primary.image,
-                    hotspot: item.hotspot,
-                    keep: true
-                )
-            case .ani(let file):
-                do {
-                    let sheet = try file.makeSpriteSheet()
-                    let extras = [engine.scaled(sheet.image, factor: 2)].compactMap { $0 }
-                    snapshotDirectory = try engine.apply(
-                        key: key,
-                        spriteSheet: sheet.image,
-                        size: CGSize(width: file.width, height: file.height),
-                        hotspot: item.hotspot,
-                        frameCount: UInt(sheet.frameCount),
-                        frameDuration: sheet.frameDuration,
-                        additionalSheets: extras,
-                        keep: true
-                    )
-                } catch {
-                    snapshotDirectory = try engine.apply(
-                        key: key,
-                        image: file.frames[0].image,
-                        hotspot: item.hotspot,
-                        keep: true
-                    )
-                    errorMessage = "动画注册失败，已改用第一帧静态显示：\(errorDescription(error))"
-                    appliedItemID = item.id
-                    return
-                }
-            }
-            appliedItemID = item.id
-            errorMessage = nil
-        } catch {
-            errorMessage = errorDescription(error)
-        }
+        apply(cursor: item, isAutomatic: false)
     }
 
     func restore() {
-        do {
-            try restoreIfNeeded()
-            errorMessage = nil
-        } catch {
-            errorMessage = errorDescription(error)
-        }
+        retryWorkItem?.cancel()
+        retryWorkItem = nil
+        applyGeneration &+= 1
+
+        restoreSystemCursorSafely(clearPersistentSnapshot: true)
+        appliedItemID = nil
+        appliedExpectation = nil
+        sessionState.lastAppliedEntryID = nil
+        sessionState.activeSessionApplied = false
+        sessionState.cleanExit = true
+        sessionState.lastFailureReason = nil
+        sessionStore.save(sessionState)
+        errorMessage = nil
     }
 
     func restoreForTermination() {
-        try? restoreIfNeeded()
+        retryWorkItem?.cancel()
+        retryWorkItem = nil
+        applyGeneration &+= 1
+
+        let hadAppliedCursor = appliedItemID != nil || sessionState.activeSessionApplied
+        if hadAppliedCursor {
+            restoreSystemCursorSafely(clearPersistentSnapshot: true)
+        }
+        appliedItemID = nil
+        appliedExpectation = nil
+        sessionState.activeSessionApplied = false
+        sessionState.cleanExit = true
+        sessionStore.save(sessionState)
+    }
+
+    private func setupLifecycleObserver() {
+        lifecycleObserver = SystemLifecycleObserver(
+            onWake: { [weak self] in
+                self?.handleSystemLifecycleEvent(reason: "睡眠唤醒")
+            },
+            onScreenParametersChanged: { [weak self] in
+                self?.runHealthCheck()
+                self?.handleSystemLifecycleEvent(reason: "显示器配置变化")
+            },
+            onAppDidBecomeActive: { [weak self] in
+                guard let self else { return }
+                self.loginItemManager.refreshStatus(expectedEnabled: self.sessionState.wantsLaunchAtLogin)
+            }
+        )
+    }
+
+    private func handleStartupSessionRecoveryIfNeeded() -> Bool {
+        if let previousError = sessionState.lastFailureReason, !previousError.isEmpty {
+            lifecycleNotice = previousError
+            sessionState.lastFailureReason = nil
+            sessionStore.save(sessionState)
+        }
+
+        guard sessionState.didExitUncleanlyWhileApplied else {
+            return false
+        }
+
+        restoreSystemCursorSafely(clearPersistentSnapshot: true)
+        crashRecoveredEntryID = sessionState.lastAppliedEntryID
+        sessionState.activeSessionApplied = false
+        sessionState.cleanExit = true
+        sessionStore.save(sessionState)
+
+        crashRecoveryNotice = "上次异常退出，已恢复系统光标。为保证安全未自动重新应用，请确认后手动启用。"
+        return true
+    }
+
+    private func restorePreviousSessionOnStartup() {
+        guard let lastID = sessionState.lastAppliedEntryID,
+              let entry = library.entry(id: lastID) else {
+            if let latest = library.entries.last {
+                selectEntry(latest)
+            }
+            return
+        }
+
+        selectEntry(entry)
+        guard sessionState.cleanExit, let loaded = item else { return }
+
+        guard healthState.canApply else {
+            lifecycleNotice = "当前系统环境暂不支持自动恢复上次光标，系统箭头保持默认。"
+            return
+        }
+
+        if loaded.needsCalibration {
+            lifecycleNotice = "上次使用的光标热点越界且未校准，未自动应用，请先校准后再启用。"
+            return
+        }
+
+        apply(cursor: loaded, isAutomatic: true)
+    }
+
+    private func apply(cursor: ImportedCursor, isAutomatic: Bool) {
+        duplicateRequest = nil
+        retryWorkItem?.cancel()
+        retryWorkItem = nil
+
+        guard healthState.canApply else {
+            errorMessage = healthState.noticeText ?? "当前系统不支持 CGS 光标替换，系统光标保持不变；你仍可导入、试玩与校准。"
+            return
+        }
+
+        applyGeneration &+= 1
+        let currentGeneration = applyGeneration
+        let previousAppliedID = appliedItemID
+        let previousExpectation = appliedExpectation
+
+        do {
+            let expectation = try registerCursorToSystem(cursor)
+            guard currentGeneration == applyGeneration else { return }
+
+            appliedItemID = cursor.id
+            appliedExpectation = expectation
+            crashRecoveryNotice = nil
+            crashRecoveredEntryID = nil
+            sessionState.lastAppliedEntryID = cursor.id
+            sessionState.activeSessionApplied = true
+            sessionState.cleanExit = false
+            sessionState.lastFailureReason = nil
+            sessionStore.save(sessionState)
+        } catch {
+            guard currentGeneration == applyGeneration else { return }
+            let message = errorDescription(error)
+            if isAutomatic {
+                restoreSystemCursorSafely(clearPersistentSnapshot: true)
+                appliedItemID = nil
+                appliedExpectation = nil
+                sessionState.activeSessionApplied = false
+                sessionState.cleanExit = true
+                sessionState.lastFailureReason = "自动恢复上次光标失败，已保持系统默认光标：\(message)"
+                sessionStore.save(sessionState)
+                lifecycleNotice = sessionState.lastFailureReason
+                return
+            }
+
+            if let previousAppliedID,
+               let prevEntry = library.entry(id: previousAppliedID),
+               let prevCursor = try? makeImportedCursor(entry: prevEntry),
+               let restoredExpectation = try? registerCursorToSystem(prevCursor) {
+                appliedItemID = previousAppliedID
+                appliedExpectation = restoredExpectation
+                errorMessage = "应用失败，已保持原自定义光标：\(message)"
+            } else {
+                restoreSystemCursorSafely(clearPersistentSnapshot: true)
+                appliedItemID = nil
+                appliedExpectation = previousExpectation == nil ? nil : nil
+                sessionState.activeSessionApplied = false
+                sessionState.cleanExit = true
+                sessionStore.save(sessionState)
+                errorMessage = "应用失败，已回退系统默认光标：\(message)"
+            }
+        }
+    }
+
+    private func registerCursorToSystem(_ cursor: ImportedCursor) throws -> AppliedCursorExpectation {
+        let snapshotDir = sessionStore.snapshotDirectory
+        switch cursor.asset {
+        case .cur(let file):
+            _ = try engine.apply(
+                key: key,
+                image: file.primary.image,
+                hotspot: cursor.hotspot,
+                snapshotDirectory: snapshotDir,
+                keep: true
+            )
+            errorMessage = nil
+            return AppliedCursorExpectation(
+                entryID: cursor.id,
+                size: CGSize(width: file.primary.width, height: file.primary.height),
+                hotspot: cursor.hotspot,
+                frameCount: 1
+            )
+
+        case .ani(let file):
+            do {
+                let sheet = try file.makeSpriteSheet()
+                let extras = [engine.scaled(sheet.image, factor: 2)].compactMap { $0 }
+                _ = try engine.apply(
+                    key: key,
+                    spriteSheet: sheet.image,
+                    size: CGSize(width: file.width, height: file.height),
+                    hotspot: cursor.hotspot,
+                    frameCount: UInt(sheet.frameCount),
+                    frameDuration: sheet.frameDuration,
+                    additionalSheets: extras,
+                    snapshotDirectory: snapshotDir,
+                    keep: true
+                )
+                errorMessage = nil
+                return AppliedCursorExpectation(
+                    entryID: cursor.id,
+                    size: CGSize(width: file.width, height: file.height),
+                    hotspot: cursor.hotspot,
+                    frameCount: UInt(sheet.frameCount)
+                )
+            } catch {
+                _ = try engine.apply(
+                    key: key,
+                    image: file.frames[0].image,
+                    hotspot: cursor.hotspot,
+                    snapshotDirectory: snapshotDir,
+                    keep: true
+                )
+                errorMessage = "动画注册失败，已改用第一帧静态显示：\(errorDescription(error))"
+                return AppliedCursorExpectation(
+                    entryID: cursor.id,
+                    size: CGSize(width: file.frames[0].image.width, height: file.frames[0].image.height),
+                    hotspot: cursor.hotspot,
+                    frameCount: 1
+                )
+            }
+        }
+    }
+
+    private func handleSystemLifecycleEvent(reason: String) {
+        guard let appliedID = appliedItemID,
+              let expectation = appliedExpectation else {
+            return
+        }
+
+        let currentGeneration = applyGeneration
+        if engine.matchesCurrentCursor(
+            key: key,
+            expectedSize: expectation.size,
+            expectedHotspot: expectation.hotspot,
+            expectedFrameCount: expectation.frameCount
+        ) {
+            return
+        }
+
+        attemptReapplyAfterSystemEvent(
+            entryID: appliedID,
+            reason: reason,
+            generation: currentGeneration,
+            allowRetry: true
+        )
+    }
+
+    private func attemptReapplyAfterSystemEvent(
+        entryID: UUID,
+        reason: String,
+        generation: UInt64,
+        allowRetry: Bool
+    ) {
+        guard generation == applyGeneration, appliedItemID == entryID else { return }
+
+        guard let entry = library.entry(id: entryID),
+              let cursor = try? makeImportedCursor(entry: entry) else {
+            fallbackAfterSystemEventFailure(reason: reason, detail: "库中找不到已应用的光标文件")
+            return
+        }
+
+        do {
+            let newExpectation = try registerCursorToSystem(cursor)
+            guard generation == applyGeneration else { return }
+            appliedExpectation = newExpectation
+        } catch {
+            guard generation == applyGeneration else { return }
+            if allowRetry {
+                retryWorkItem?.cancel()
+                let workItem = DispatchWorkItem { [weak self] in
+                    self?.attemptReapplyAfterSystemEvent(
+                        entryID: entryID,
+                        reason: reason,
+                        generation: generation,
+                        allowRetry: false
+                    )
+                }
+                retryWorkItem = workItem
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8, execute: workItem)
+            } else {
+                fallbackAfterSystemEventFailure(reason: reason, detail: errorDescription(error))
+            }
+        }
+    }
+
+    private func fallbackAfterSystemEventFailure(reason: String, detail: String) {
+        restoreSystemCursorSafely(clearPersistentSnapshot: true)
+        appliedItemID = nil
+        appliedExpectation = nil
+        sessionState.activeSessionApplied = false
+        sessionState.cleanExit = true
+        sessionState.lastFailureReason = "\(reason)后重应用失败，已自动回退系统默认光标：\(detail)"
+        sessionStore.save(sessionState)
+        lifecycleNotice = sessionState.lastFailureReason
+    }
+
+    private func restoreSystemCursorSafely(clearPersistentSnapshot: Bool) {
+        let snapshotDir = sessionStore.snapshotDirectory
+        if engine.hasValidSnapshot(at: snapshotDir, key: key) {
+            do {
+                try engine.restore(keys: [key], from: snapshotDir)
+            } catch {
+                engine.fallbackToSystemArrow(key: key)
+            }
+        } else {
+            engine.fallbackToSystemArrow(key: key)
+        }
+        if clearPersistentSnapshot {
+            sessionStore.clearSnapshot()
+        }
+    }
+
+    private func evaluateDisplayConfiguration() -> (summary: String, notice: String?) {
+        let screens = NSScreen.screens
+        guard !screens.isEmpty else {
+            return ("无活动显示器", "未检测到活动显示器配置，当前环境未测试。")
+        }
+
+        let scales = screens.map { Int(($0.backingScaleFactor * 10).rounded()) }
+        let scaleLabels = screens.map { screen -> String in
+            let factor = screen.backingScaleFactor
+            if factor == floor(factor) {
+                return "\(Int(factor))x"
+            }
+            return String(format: "%.1fx", factor)
+        }
+        let summary = "\(screens.count) 台显示器（\(scaleLabels.joined(separator: " + "))）"
+
+        let hasMirroredDisplay = screens.contains { screen in
+            guard let id = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID else {
+                return false
+            }
+            return CGDisplayIsInMirrorSet(id) != 0
+        }
+        let hasUnusualScale = scales.contains { $0 != 10 && $0 != 20 }
+
+        if hasMirroredDisplay {
+            return (summary, "当前检测到镜像显示器配置，尚未在支持矩阵内验证，如遇偏移可随时一键恢复。")
+        }
+        if hasUnusualScale {
+            return (summary, "当前显示器缩放倍率（\(scaleLabels.joined(separator: " / "))）尚未在支持矩阵内验证。")
+        }
+        return (summary, nil)
     }
 
     private func importOne(_ url: URL, promptOnDuplicate: Bool) -> ImportedCursor? {
@@ -483,13 +941,6 @@ final class CursorController: ObservableObject {
             let duration = String(format: "%.2f", file.totalDuration)
             return "已导入动画 \(file.width)×\(file.height)，\(file.frameCount) 帧，总时长 \(duration) s"
         }
-    }
-
-    private func restoreIfNeeded() throws {
-        guard let snapshotDirectory else { return }
-        try engine.restore(keys: [key], from: snapshotDirectory)
-        self.snapshotDirectory = nil
-        appliedItemID = nil
     }
 
     private func refreshSummaries() {
