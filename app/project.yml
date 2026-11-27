@@ -25,6 +25,8 @@ targets:
       - path: ../spike/Sources/AuraCursorCore/CursorRole.swift
       - path: ../spike/Sources/AuraCursorCore/InfParser.swift
       - path: ../spike/Sources/AuraCursorCore/FolderPackImporter.swift
+      - path: ../spike/Sources/AuraCursorCore/ZipArchiveReader.swift
+      - path: ../spike/Sources/AuraCursorCore/ZipPackImporter.swift
       - path: ../spike/Sources/AuraSpike/CursorEngine.swift
     settings:
       base:

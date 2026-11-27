@@ -22,7 +22,7 @@ struct LibraryEntry: Codable, Identifiable, Equatable {
 }
 
 struct PackEntryCommitItem {
-    let role: CursorRole
+    let role: CursorRole?
     let fileName: String
     let data: Data
     let hash: String
@@ -30,7 +30,7 @@ struct PackEntryCommitItem {
 
 struct PackCommitSummary {
     let addedEntries: [LibraryEntry]
-    let keptEntries: [(entry: LibraryEntry, role: CursorRole, upgradedToApplicable: Bool)]
+    let keptEntries: [(entry: LibraryEntry, role: CursorRole?, upgradedToApplicable: Bool)]
 }
 
 @MainActor
@@ -112,31 +112,34 @@ final class CursorLibrary: ObservableObject {
         return entry
     }
 
-    /// 原子批量提交指针包角色条目：
-    /// - 重复哈希默认保留已有条目及其已保存的热点校准；
-    /// - 绝不将既有可应用条目降级为不可应用；若既有条目不可应用而本次作为 Normal Select 导入，则升级为可应用。
+    /// 原子批量提交指针包角色或散文件条目：
+    /// - 默认重复哈希保留已有条目及其已保存的热点校准；
+    /// - 绝不将既有可应用条目降级为不可应用；若既有条目不可应用而本次作为可应用条目导入，则升级为可应用；
+    /// - `allowDuplicates == true` 时显式导入副本（用于重复 ZIP 用户主动选择“导入副本”）。
     func addPackEntries(
         packName: String,
-        schemeName: String,
-        items: [PackEntryCommitItem]
+        schemeName: String?,
+        items: [PackEntryCommitItem],
+        allowDuplicates: Bool = false
     ) throws -> PackCommitSummary {
         let packID = UUID()
         let fm = FileManager.default
 
         var updated = entries
         var addedEntries: [LibraryEntry] = []
-        var keptEntries: [(entry: LibraryEntry, role: CursorRole, upgradedToApplicable: Bool)] = []
+        var keptEntries: [(entry: LibraryEntry, role: CursorRole?, upgradedToApplicable: Bool)] = []
         var stagedMoves: [(temp: URL, final: URL)] = []
         var movedFinals: [URL] = []
         var seenBatchHashes: Set<String> = []
 
         do {
             for item in items {
-                if let existingIndex = updated.firstIndex(where: { $0.sha256 == item.hash }) {
+                let itemApplicable = item.role?.isApplicableInMVP ?? true
+                if !allowDuplicates, let existingIndex = updated.firstIndex(where: { $0.sha256 == item.hash }) {
                     var existing = updated[existingIndex]
                     var upgraded = false
-                    if !existing.isApplicableInMVP && item.role.isApplicableInMVP {
-                        existing.role = .arrow
+                    if !existing.isApplicableInMVP && itemApplicable {
+                        existing.role = item.role ?? .arrow
                         updated[existingIndex] = existing
                         upgraded = true
                     }
@@ -144,7 +147,9 @@ final class CursorLibrary: ObservableObject {
                     continue
                 }
 
-                guard seenBatchHashes.insert(item.hash).inserted else { continue }
+                if !allowDuplicates {
+                    guard seenBatchHashes.insert(item.hash).inserted else { continue }
+                }
 
                 let id = UUID()
                 let ext = (item.fileName as NSString).pathExtension.lowercased()

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ImportReportView: View {
     let report: ImportReport
+    var onImportDuplicateCopy: (() -> Void)? = nil
     let onDismiss: () -> Void
 
     @State private var isExpanded = true
@@ -23,6 +24,15 @@ struct ImportReportView: View {
                             .padding(.vertical, 2)
                             .background(statusColor.opacity(0.14), in: Capsule())
 
+                        if let sourceBadge = report.sourceBadge {
+                            Text(sourceBadge)
+                                .font(.caption2.weight(.medium))
+                                .foregroundStyle(Color.accentColor)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(Color.accentColor.opacity(0.14), in: Capsule())
+                        }
+
                         Text(report.title)
                             .font(.callout.weight(.semibold))
                             .lineLimit(1)
@@ -35,6 +45,14 @@ struct ImportReportView: View {
                 }
 
                 Spacer()
+
+                if report.canImportDuplicateCopy, let onImportDuplicateCopy {
+                    Button("导入副本") {
+                        onImportDuplicateCopy()
+                    }
+                    .font(.caption)
+                    .auraGlassButtonStyle(prominent: false)
+                }
 
                 if !report.items.isEmpty || !report.warnings.isEmpty {
                     Button(isExpanded ? "收起明细" : "展开明细") {
@@ -56,7 +74,7 @@ struct ImportReportView: View {
                 .accessibilityLabel("关闭导入结果汇总")
             }
             .accessibilityElement(children: .combine)
-            .accessibilityLabel("\(statusBadgeText)，\(report.title)，\(report.summaryLine)")
+            .accessibilityLabel("\(statusBadgeText)，\(report.sourceBadge.map { "\($0)，" } ?? "")\(report.title)，\(report.summaryLine)")
 
             if isExpanded {
                 if !report.warnings.isEmpty {

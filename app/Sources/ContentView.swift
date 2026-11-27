@@ -50,7 +50,7 @@ struct ContentView: View {
                 } label: {
                     Label("导入光标", systemImage: "plus")
                 }
-                .help("选择 .cur / .ani 文件或含 Install.inf 的文件夹导入")
+                .help("选择 .cur / .ani、含 Install.inf 的文件夹或 .zip 指针包导入")
 
                 if controller.appliedItemID != nil {
                     Button {
@@ -158,7 +158,7 @@ struct ContentView: View {
                         .foregroundStyle(.secondary)
                     Text("光标库为空")
                         .font(.headline)
-                    Text("拖入 .cur / .ani 或含 Install.inf 的文件夹即可开始")
+                    Text("拖入 .cur / .ani、指针包文件夹或 .zip 即可开始")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
@@ -343,18 +343,30 @@ struct ContentView: View {
             HStack(spacing: 10) {
                 ProgressView()
                     .controlSize(.small)
-                Text("正在解析指针包与校验路径安全…")
+                Text("正在解压与解析指针包，并校验路径安全…")
                     .font(.callout)
                 Spacer()
+                if controller.canCancelImport {
+                    Button("取消") {
+                        controller.cancelActiveImport()
+                    }
+                    .auraGlassButtonStyle(prominent: false)
+                }
             }
             .padding(10)
             .auraGlassCard(cornerRadius: 12, style: .subtle)
         }
 
         if let report = controller.importReport {
-            ImportReportView(report: report) {
-                controller.dismissImportReport()
-            }
+            ImportReportView(
+                report: report,
+                onImportDuplicateCopy: report.canImportDuplicateCopy ? {
+                    controller.importDuplicatePackCopies()
+                } : nil,
+                onDismiss: {
+                    controller.dismissImportReport()
+                }
+            )
         }
 
         if let crashNotice = controller.crashRecoveryNotice {
@@ -547,7 +559,7 @@ struct ContentView: View {
             }
 
             VStack(spacing: 6) {
-                Text("拖入 .cur / .ani 或含 Install.inf 的指针包文件夹")
+                Text("拖入 .cur / .ani、指针包文件夹或 .zip 压缩包")
                     .font(.title2.bold())
                 Text("导入后可在 Live Cursor Playground 中安全试玩，校准热点后再应用到系统箭头。")
                     .font(.callout)
@@ -556,13 +568,13 @@ struct ContentView: View {
                     .frame(maxWidth: 440)
             }
 
-            Button("选择光标文件或指针包文件夹…") {
+            Button("选择光标文件、文件夹或 ZIP…") {
                 chooseFile()
             }
             .auraGlassButtonStyle(prominent: true)
             .controlSize(.large)
 
-            Text("支持单个/多个 .cur、.ani 及含 Install.inf 的文件夹；ZIP 压缩包将在下一阶段加入")
+            Text("支持单个/多个 .cur、.ani、含 Install.inf 的文件夹及 .zip 指针压缩包")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -753,7 +765,7 @@ struct ContentView: View {
                 Image(systemName: "arrow.down.doc.fill")
                     .font(.system(size: 36))
                     .foregroundStyle(Color.accentColor)
-                Text("松开以导入 .cur / .ani 或指针包文件夹")
+                Text("松开以导入 .cur / .ani、文件夹或 .zip")
                     .font(.title3.bold())
                 Text("不会打断当前预览或已应用的系统光标")
                     .font(.caption)
@@ -774,7 +786,8 @@ struct ContentView: View {
         panel.allowedContentTypes = [
             UTType(filenameExtension: "cur") ?? .data,
             UTType(filenameExtension: "ani") ?? .data,
-            .folder
+            .folder,
+            .zip
         ]
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = true

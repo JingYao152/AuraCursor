@@ -200,19 +200,28 @@ struct ImportReportItem: Identifiable {
 struct ImportReport: Identifiable {
     let id = UUID()
     let status: ImportReportStatus
+    let sourceBadge: String?
     let title: String
     let summaryLine: String
     let items: [ImportReportItem]
     let warnings: [String]
     let nextStepSuggestion: String?
+    let canImportDuplicateCopy: Bool
 }
 
 struct PendingSchemeSelection: Identifiable {
     let id = UUID()
     let inspection: FolderInspection
     let remainingURLs: [URL]
+    let zipInspection: ZipInspection?
 
-    var folderName: String { inspection.folderName }
+    init(inspection: FolderInspection, remainingURLs: [URL], zipInspection: ZipInspection? = nil) {
+        self.inspection = inspection
+        self.remainingURLs = remainingURLs
+        self.zipInspection = zipInspection
+    }
+
+    var folderName: String { zipInspection?.zipFileName ?? inspection.folderName }
     var schemes: [InfScheme] { inspection.parseResult.schemes }
 }
 
@@ -245,6 +254,7 @@ final class CursorController: ObservableObject {
     @Published var isCalibrating = false
 
     @Published private(set) var isImporting = false
+    @Published private(set) var canCancelImport = false
     @Published var pendingSchemeSelection: PendingSchemeSelection?
     @Published private(set) var importReport: ImportReport?
 
@@ -265,15 +275,19 @@ final class CursorController: ObservableObject {
     private var lifecycleObserver: SystemLifecycleObserver?
     private var retryWorkItem: DispatchWorkItem?
     private var crashRecoveredEntryID: UUID?
+    private var activeImportTask: Task<Void, Never>?
 
-    // 混合导入批次累积状态（遇到多方案文件夹暂停等待用户选择时暂存）
+    // 混合导入批次累积状态（遇到多方案文件夹/ZIP 暂停等待用户选择时暂存）
     private var activeBatchItems: [ImportReportItem] = []
     private var activeBatchWarnings: [String] = []
     private var activeBatchSuccessCount = 0
     private var activeBatchKeptCount = 0
     private var activeBatchSkippedOrFailedCount = 0
     private var activeBatchTitle: String?
+    private var activeBatchSourceBadge: String?
     private var activeBatchPreferredEntry: LibraryEntry?
+    private var activeBatchDuplicateCopyBatches: [(packName: String, schemeName: String?, items: [PackEntryCommitItem])] = []
+    private var pendingDuplicateCopyBatches: [(packName: String, schemeName: String?, items: [PackEntryCommitItem])] = []
 
     var isCurrentItemApplied: Bool {
         guard let item, let appliedItemID else { return false }
@@ -290,6 +304,7 @@ final class CursorController: ObservableObject {
     }
 
     private init() {
+        ZipPackImporter.cleanupStaleTemporaryDirectories()
         refreshSummaries()
         sessionState = sessionStore.load()
         loginItemManager.refreshStatus(expectedEnabled: sessionState.wantsLaunchAtLogin)
@@ -450,30 +465,70 @@ final class CursorController: ObservableObject {
 
     func importFiles(_ urls: [URL]) {
         guard !urls.isEmpty else { return }
+        activeImportTask?.cancel()
+        activeImportTask = nil
+        pendingSchemeSelection?.zipInspection?.cleanup()
+
         results = []
         duplicateRequest = nil
         importReport = nil
         pendingSchemeSelection = nil
+        pendingDuplicateCopyBatches = []
 
         resetActiveBatchState()
         isImporting = true
-        processImportQueue(urls, singleInputBatch: urls.count == 1)
+        canCancelImport = true
+
+        let singleInput = urls.count == 1
+        activeImportTask = Task { [weak self] in
+            await self?.processImportQueueAsync(urls, singleInputBatch: singleInput)
+        }
+    }
+
+    func cancelActiveImport() {
+        activeImportTask?.cancel()
+        activeImportTask = nil
+        pendingSchemeSelection?.zipInspection?.cleanup()
+        pendingSchemeSelection = nil
+        isImporting = false
+        canCancelImport = false
+        resetActiveBatchState()
+        lifecycleNotice = "已取消导入并清理临时文件，本地库未发生变化。"
     }
 
     func confirmSchemeSelection(_ scheme: InfScheme) {
         guard let pending = pendingSchemeSelection else { return }
         pendingSchemeSelection = nil
         isImporting = true
+        canCancelImport = true
 
-        commitFolderScheme(scheme, inspection: pending.inspection)
-        processImportQueue(pending.remainingURLs, singleInputBatch: false)
+        activeImportTask = Task { [weak self] in
+            guard let self else {
+                pending.zipInspection?.cleanup()
+                return
+            }
+            if let zipInspection = pending.zipInspection {
+                await self.commitZipContentsAsync(
+                    inspection: zipInspection,
+                    selectedInf: pending.inspection,
+                    selectedScheme: scheme
+                )
+                zipInspection.cleanup()
+            } else {
+                self.commitFolderScheme(scheme, inspection: pending.inspection)
+            }
+            guard !Task.isCancelled else { return }
+            await self.processImportQueueAsync(pending.remainingURLs, singleInputBatch: false)
+        }
     }
 
     func cancelSchemeSelection() {
         guard let pending = pendingSchemeSelection else { return }
         pendingSchemeSelection = nil
+        pending.zipInspection?.cleanup()
         if pending.remainingURLs.isEmpty && activeBatchItems.isEmpty {
             isImporting = false
+            canCancelImport = false
             resetActiveBatchState()
             return
         }
@@ -483,7 +538,69 @@ final class CursorController: ObservableObject {
             message: "已取消多方案选择，未导入"
         ))
         activeBatchSkippedOrFailedCount += 1
-        processImportQueue(pending.remainingURLs, singleInputBatch: false)
+        isImporting = true
+        canCancelImport = true
+        activeImportTask = Task { [weak self] in
+            await self?.processImportQueueAsync(pending.remainingURLs, singleInputBatch: false)
+        }
+    }
+
+    func importDuplicatePackCopies() {
+        guard !pendingDuplicateCopyBatches.isEmpty else { return }
+        let batches = pendingDuplicateCopyBatches
+        pendingDuplicateCopyBatches = []
+
+        var reportItems: [ImportReportItem] = []
+        var addedCount = 0
+        var preferred: LibraryEntry?
+        let title = importReport?.title ?? "导入副本"
+        let badge = importReport?.sourceBadge
+
+        for batch in batches {
+            do {
+                let summary = try library.addPackEntries(
+                    packName: batch.packName,
+                    schemeName: batch.schemeName,
+                    items: batch.items,
+                    allowDuplicates: true
+                )
+                for entry in summary.addedEntries {
+                    if let imported = try? makeImportedCursor(entry: entry) {
+                        cacheSummary(for: entry, asset: imported.asset, needsCalibration: imported.needsCalibration)
+                    }
+                    let target = entry.role.map { "\($0.displayName)（\(entry.fileName)）" } ?? entry.fileName
+                    reportItems.append(ImportReportItem(
+                        kind: .imported,
+                        displayTarget: target,
+                        message: "已导入副本"
+                    ))
+                    addedCount += 1
+                    if preferred == nil || (preferred?.isApplicableInMVP == false && entry.isApplicableInMVP) {
+                        preferred = entry
+                    }
+                }
+            } catch {
+                reportItems.append(ImportReportItem(
+                    kind: .failed,
+                    displayTarget: batch.packName,
+                    message: errorDescription(error)
+                ))
+            }
+        }
+
+        if let preferred {
+            selectEntry(preferred)
+        }
+        importReport = ImportReport(
+            status: addedCount > 0 ? .success : .failed,
+            sourceBadge: badge,
+            title: title,
+            summaryLine: "已导入副本 \(addedCount) 个",
+            items: reportItems,
+            warnings: [],
+            nextStepSuggestion: nil,
+            canImportDuplicateCopy: false
+        )
     }
 
     func selectEntry(_ entry: LibraryEntry) {
@@ -623,6 +740,11 @@ final class CursorController: ObservableObject {
     }
 
     func restoreForTermination() {
+        activeImportTask?.cancel()
+        activeImportTask = nil
+        pendingSchemeSelection?.zipInspection?.cleanup()
+        pendingSchemeSelection = nil
+
         retryWorkItem?.cancel()
         retryWorkItem = nil
         applyGeneration &+= 1
@@ -647,12 +769,15 @@ final class CursorController: ObservableObject {
         activeBatchKeptCount = 0
         activeBatchSkippedOrFailedCount = 0
         activeBatchTitle = nil
+        activeBatchSourceBadge = nil
         activeBatchPreferredEntry = nil
+        activeBatchDuplicateCopyBatches = []
     }
 
-    private func processImportQueue(_ urls: [URL], singleInputBatch: Bool) {
+    private func processImportQueueAsync(_ urls: [URL], singleInputBatch: Bool) async {
         var index = 0
         while index < urls.count {
+            if Task.isCancelled { return }
             let url = urls[index]
             let remaining = Array(urls[(index + 1)...])
             var isDirectory: ObjCBool = false
@@ -663,6 +788,7 @@ final class CursorController: ObservableObject {
                     let inspection = try FolderPackImporter.inspect(folderURL: url)
                     if inspection.isMultiScheme {
                         isImporting = false
+                        canCancelImport = false
                         pendingSchemeSelection = PendingSchemeSelection(
                             inspection: inspection,
                             remainingURLs: remaining
@@ -682,14 +808,75 @@ final class CursorController: ObservableObject {
                         activeBatchTitle = url.lastPathComponent
                     }
                 }
+            } else if url.pathExtension.lowercased() == "zip" {
+                activeBatchSourceBadge = "来自 ZIP"
+                if activeBatchTitle == nil {
+                    activeBatchTitle = url.lastPathComponent
+                }
+                do {
+                    let inspection = try await Task.detached(priority: .userInitiated) {
+                        try ZipPackImporter.inspect(zipURL: url, shouldCancel: { Task.isCancelled })
+                    }.value
+                    if Task.isCancelled {
+                        inspection.cleanup()
+                        return
+                    }
+                    if let primaryInf = inspection.infInspections.first, primaryInf.isMultiScheme {
+                        isImporting = false
+                        canCancelImport = false
+                        pendingSchemeSelection = PendingSchemeSelection(
+                            inspection: primaryInf,
+                            remainingURLs: remaining,
+                            zipInspection: inspection
+                        )
+                        return
+                    }
+                    let primaryInf = inspection.infInspections.first
+                    let primaryScheme = primaryInf?.parseResult.schemes.first
+                    await commitZipContentsAsync(
+                        inspection: inspection,
+                        selectedInf: primaryInf,
+                        selectedScheme: primaryScheme
+                    )
+                    inspection.cleanup()
+                    if Task.isCancelled { return }
+                } catch is CancellationError {
+                    return
+                } catch let error as ZipPackError {
+                    if case .noValidCursors(let skippedItems) = error, !skippedItems.isEmpty {
+                        for skipped in skippedItems {
+                            let target = skipped.role.map { "\($0.displayName)（\(skipped.fileName)）" } ?? skipped.fileName
+                            activeBatchItems.append(ImportReportItem(
+                                kind: .failed,
+                                displayTarget: target,
+                                message: skipped.reason
+                            ))
+                            activeBatchSkippedOrFailedCount += 1
+                        }
+                    } else {
+                        activeBatchItems.append(ImportReportItem(
+                            kind: .failed,
+                            displayTarget: url.lastPathComponent,
+                            message: errorDescription(error)
+                        ))
+                        activeBatchSkippedOrFailedCount += 1
+                    }
+                } catch {
+                    activeBatchItems.append(ImportReportItem(
+                        kind: .failed,
+                        displayTarget: url.lastPathComponent,
+                        message: errorDescription(error)
+                    ))
+                    activeBatchSkippedOrFailedCount += 1
+                }
             } else {
-                // 单文件或不支持格式（如 .zip）
-                if singleInputBatch && url.pathExtension.lowercased() != "zip" {
-                    // 单个 .cur/.ani 保留既有交互（含重复横幅询问）
+                if singleInputBatch {
                     if let imported = importSingleFile(url, promptOnDuplicate: true) {
                         item = imported
                     }
                     isImporting = false
+                    canCancelImport = false
+                    activeImportTask = nil
                     resetActiveBatchState()
                     return
                 } else {
@@ -699,7 +886,141 @@ final class CursorController: ObservableObject {
             index += 1
         }
 
-        finishActiveBatchImport()
+        if !Task.isCancelled {
+            finishActiveBatchImport()
+        }
+    }
+
+    private func commitZipContentsAsync(
+        inspection: ZipInspection,
+        selectedInf: FolderInspection?,
+        selectedScheme: InfScheme?
+    ) async {
+        activeBatchSourceBadge = "来自 ZIP"
+        if let selectedScheme {
+            activeBatchTitle = "\(inspection.zipFileName) · \(selectedScheme.name)"
+        } else {
+            activeBatchTitle = inspection.zipFileName
+        }
+
+        do {
+            let outcome = try await Task.detached(priority: .userInitiated) {
+                try ZipPackImporter.importContents(
+                    from: inspection,
+                    selectedInfInspection: selectedInf,
+                    selectedScheme: selectedScheme,
+                    shouldCancel: { Task.isCancelled }
+                )
+            }.value
+            if Task.isCancelled { return }
+
+            activeBatchWarnings.append(contentsOf: outcome.warnings)
+
+            var commitItems: [PackEntryCommitItem] = []
+            for parsed in outcome.schemeCursors {
+                commitItems.append(PackEntryCommitItem(
+                    role: parsed.role,
+                    fileName: parsed.fileName,
+                    data: parsed.data,
+                    hash: CursorLibrary.hash(parsed.data)
+                ))
+            }
+            for loose in outcome.looseCursors {
+                commitItems.append(PackEntryCommitItem(
+                    role: nil,
+                    fileName: loose.fileName,
+                    data: loose.data,
+                    hash: CursorLibrary.hash(loose.data)
+                ))
+            }
+
+            activeBatchDuplicateCopyBatches.append((
+                packName: outcome.packName,
+                schemeName: outcome.schemeName,
+                items: commitItems
+            ))
+
+            let summary = try library.addPackEntries(
+                packName: outcome.packName,
+                schemeName: outcome.schemeName,
+                items: commitItems
+            )
+
+            for entry in summary.addedEntries {
+                if let imported = try? makeImportedCursor(entry: entry) {
+                    cacheSummary(for: entry, asset: imported.asset, needsCalibration: imported.needsCalibration)
+                }
+                if let role = entry.role {
+                    let applyNote = entry.isApplicableInMVP ? "可应用到系统箭头" : "已保存，MVP 暂不应用"
+                    activeBatchItems.append(ImportReportItem(
+                        kind: .imported,
+                        displayTarget: "\(role.displayName)（\(entry.fileName)）",
+                        message: applyNote
+                    ))
+                } else {
+                    let label = outcome.schemeName != nil ? "未关联角色（独立光标），可应用到系统箭头" : "散文件光标，可应用到系统箭头"
+                    activeBatchItems.append(ImportReportItem(
+                        kind: .imported,
+                        displayTarget: entry.fileName,
+                        message: label
+                    ))
+                }
+                activeBatchSuccessCount += 1
+                updatePreferredSelection(with: entry)
+            }
+
+            for kept in summary.keptEntries {
+                let target = kept.role.map { "\($0.displayName)（\(kept.entry.fileName)）" } ?? kept.entry.fileName
+                let detail = kept.upgradedToApplicable
+                    ? "已保留现有条目与校准，并升级为可应用箭头"
+                    : "已保留现有条目与校准"
+                activeBatchItems.append(ImportReportItem(
+                    kind: .keptExisting,
+                    displayTarget: target,
+                    message: detail
+                ))
+                activeBatchKeptCount += 1
+                updatePreferredSelection(with: kept.entry)
+            }
+
+            for skipped in outcome.skipped {
+                let target = skipped.role.map { "\($0.displayName)（\(skipped.fileName)）" } ?? skipped.fileName
+                activeBatchItems.append(ImportReportItem(
+                    kind: .skipped,
+                    displayTarget: target,
+                    message: skipped.reason
+                ))
+                activeBatchSkippedOrFailedCount += 1
+            }
+        } catch is CancellationError {
+            return
+        } catch let error as ZipPackError {
+            if case .noValidCursors(let skippedItems) = error, !skippedItems.isEmpty {
+                for skipped in skippedItems {
+                    let target = skipped.role.map { "\($0.displayName)（\(skipped.fileName)）" } ?? skipped.fileName
+                    activeBatchItems.append(ImportReportItem(
+                        kind: .failed,
+                        displayTarget: target,
+                        message: skipped.reason
+                    ))
+                    activeBatchSkippedOrFailedCount += 1
+                }
+            } else {
+                activeBatchItems.append(ImportReportItem(
+                    kind: .failed,
+                    displayTarget: inspection.zipFileName,
+                    message: errorDescription(error)
+                ))
+                activeBatchSkippedOrFailedCount += 1
+            }
+        } catch {
+            activeBatchItems.append(ImportReportItem(
+                kind: .failed,
+                displayTarget: inspection.zipFileName,
+                message: errorDescription(error)
+            ))
+            activeBatchSkippedOrFailedCount += 1
+        }
     }
 
     private func commitFolderScheme(_ scheme: InfScheme, inspection: FolderInspection) {
@@ -738,13 +1059,13 @@ final class CursorController: ObservableObject {
             }
 
             for kept in summary.keptEntries {
-                let roleText = kept.role.displayName
+                let target = kept.role.map { "\($0.displayName)（\(kept.entry.fileName)）" } ?? kept.entry.fileName
                 let detail = kept.upgradedToApplicable
                     ? "已保留现有条目与校准，并升级为可应用箭头"
                     : "已保留现有条目与校准"
                 activeBatchItems.append(ImportReportItem(
                     kind: .keptExisting,
-                    displayTarget: "\(roleText)（\(kept.entry.fileName)）",
+                    displayTarget: target,
                     message: detail
                 ))
                 activeBatchKeptCount += 1
@@ -790,19 +1111,6 @@ final class CursorController: ObservableObject {
     }
 
     private func importSingleFileIntoBatch(_ url: URL) {
-        if url.pathExtension.lowercased() == "zip" {
-            activeBatchItems.append(ImportReportItem(
-                kind: .skipped,
-                displayTarget: url.lastPathComponent,
-                message: "ZIP 压缩包导入将在下一阶段支持，请先解压文件夹（含 Install.inf）或拖入单个 .cur/.ani"
-            ))
-            activeBatchSkippedOrFailedCount += 1
-            if activeBatchTitle == nil {
-                activeBatchTitle = url.lastPathComponent
-            }
-            return
-        }
-
         do {
             let data = try Data(contentsOf: url)
             let asset = try parseAsset(data)
@@ -844,7 +1152,6 @@ final class CursorController: ObservableObject {
             activeBatchPreferredEntry = entry
             return
         }
-        // 优先选中可应用的 Normal Select 箭头
         if let current = activeBatchPreferredEntry, !current.isApplicableInMVP && entry.isApplicableInMVP {
             activeBatchPreferredEntry = entry
         }
@@ -852,6 +1159,8 @@ final class CursorController: ObservableObject {
 
     private func finishActiveBatchImport() {
         isImporting = false
+        canCancelImport = false
+        activeImportTask = nil
 
         let totalEffective = activeBatchSuccessCount + activeBatchKeptCount
         let status: ImportReportStatus
@@ -859,7 +1168,7 @@ final class CursorController: ObservableObject {
 
         if totalEffective == 0 {
             status = .failed
-            nextStep = "请检查文件格式是否为有效 .cur/.ani，确认文件夹根目录包含正确的 Install.inf，或重新下载指针包后重试。"
+            nextStep = "请检查文件格式是否为有效 .cur/.ani、确认文件夹根目录包含正确的 Install.inf，或确认 ZIP 未加密且包含有效光标后重试。"
         } else if activeBatchSkippedOrFailedCount > 0 || !activeBatchWarnings.isEmpty {
             status = .partialSuccess
             nextStep = nil
@@ -868,19 +1177,32 @@ final class CursorController: ObservableObject {
             nextStep = nil
         }
 
+        let isAllDuplicateZip = activeBatchSuccessCount == 0
+            && activeBatchKeptCount > 0
+            && !activeBatchDuplicateCopyBatches.isEmpty
+
         var summaryParts: [String] = []
         if activeBatchSuccessCount > 0 { summaryParts.append("新入库 \(activeBatchSuccessCount)") }
         if activeBatchKeptCount > 0 { summaryParts.append("保留现有 \(activeBatchKeptCount)") }
         if activeBatchSkippedOrFailedCount > 0 { summaryParts.append("跳过/失败 \(activeBatchSkippedOrFailedCount)") }
-        let summaryLine = summaryParts.isEmpty ? "未导入任何条目" : summaryParts.joined(separator: " · ")
+        let summaryLine: String
+        if isAllDuplicateZip {
+            summaryLine = "已导入过相同内容（已保留现有条目与校准，共 \(activeBatchKeptCount) 项）"
+        } else {
+            summaryLine = summaryParts.isEmpty ? "未导入任何条目" : summaryParts.joined(separator: " · ")
+        }
+
+        pendingDuplicateCopyBatches = isAllDuplicateZip ? activeBatchDuplicateCopyBatches : []
 
         importReport = ImportReport(
             status: status,
+            sourceBadge: activeBatchSourceBadge,
             title: activeBatchTitle ?? "批量导入结果",
             summaryLine: summaryLine,
             items: activeBatchItems,
             warnings: activeBatchWarnings,
-            nextStepSuggestion: nextStep
+            nextStepSuggestion: nextStep,
+            canImportDuplicateCopy: isAllDuplicateZip
         )
 
         if let preferred = activeBatchPreferredEntry {
