@@ -8,16 +8,21 @@
 
 /* Begin PBXBuildFile section */
 		1D7A038E1E18718606F6365C /* ApplicationServices.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F4CE62EE3773D2274CC39C34 /* ApplicationServices.framework */; };
+		26C4F7C039379A9DD86C14DD /* FolderPackImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8534AD00D8002A0F3156848E /* FolderPackImporter.swift */; };
+		278CF6E4A8A6899495E64F52 /* CursorRole.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60A3FBFEC5F37A53843D1478 /* CursorRole.swift */; };
 		39F1D732829187087E764B50 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2247E3400598E0A2ECC1D685 /* ContentView.swift */; };
 		413C2BA84C224688AA44537C /* HotspotCalibrationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9290A50BF96E6BBE0D16840F /* HotspotCalibrationView.swift */; };
+		44851F8E891D13C107E43EB4 /* SchemePickerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 609703C292B4AE7E448B3A21 /* SchemePickerSheet.swift */; };
 		4DB0B776004DAD2C5E130F80 /* CursorController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34B298CB0C78613C1809247B /* CursorController.swift */; };
 		780393805319DD9192B100BB /* CurFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9044FF274925552FF61D4FAB /* CurFile.swift */; };
 		89CFD1B013B6D6D166B371F7 /* ImageIO.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D7EF8289D0E438885D375F7D /* ImageIO.framework */; };
+		8D3CEC1C99F2AFF3E98E719D /* InfParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F83A3E4A19DF91892B69365 /* InfParser.swift */; };
 		92D0BF0B8BCC435071A83776 /* LoginItemManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71F8580336D0537854C80E42 /* LoginItemManager.swift */; };
 		93D9488249981631DA84DFF2 /* AuraCursorApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E2F45BE009A4E73C232C860 /* AuraCursorApp.swift */; };
 		96E6570D2E74A9BC31CC3813 /* CoreGraphics.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 7357668E37ACEEAD4796F3F3 /* CoreGraphics.framework */; };
 		9844EA61ABE6C50A0C08C13C /* CursorSessionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9C2AC4E064DF2FDF48E63ED /* CursorSessionStore.swift */; };
 		A33E963F636C6FBDA5AEFC2F /* CursorEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7072F797D1502FFF0071FF9F /* CursorEngine.swift */; };
+		A48B3BFAA9E996FC0036915B /* ImportReportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42C9C57BF89FBBD566FB4985 /* ImportReportView.swift */; };
 		B2492188CCEEED25730870A4 /* SystemLifecycleObserver.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCD9AC59EA9288D4DD88D1C4 /* SystemLifecycleObserver.swift */; };
 		B79FCD0A5C7285D8D6E64B53 /* ServiceManagement.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 64F1E1921188C50901B8DF17 /* ServiceManagement.framework */; };
 		DC3F526022A4889AE9C43E7B /* MenuBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC0929EEC9347A8DE2DD24F9 /* MenuBarView.swift */; };
@@ -28,16 +33,21 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		0F83A3E4A19DF91892B69365 /* InfParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InfParser.swift; sourceTree = "<group>"; };
 		2247E3400598E0A2ECC1D685 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		34B298CB0C78613C1809247B /* CursorController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CursorController.swift; sourceTree = "<group>"; };
 		3E2F45BE009A4E73C232C860 /* AuraCursorApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuraCursorApp.swift; sourceTree = "<group>"; };
 		40F76E4EDA7B318339796645 /* CursorLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CursorLibrary.swift; sourceTree = "<group>"; };
+		42C9C57BF89FBBD566FB4985 /* ImportReportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportReportView.swift; sourceTree = "<group>"; };
 		5EC1E1632ACE7C428E12974E /* AuraCursor.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AuraCursor.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		609703C292B4AE7E448B3A21 /* SchemePickerSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchemePickerSheet.swift; sourceTree = "<group>"; };
+		60A3FBFEC5F37A53843D1478 /* CursorRole.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CursorRole.swift; sourceTree = "<group>"; };
 		629E2E42465BC51363B3CEE1 /* CursorPlaygroundView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CursorPlaygroundView.swift; sourceTree = "<group>"; };
 		64F1E1921188C50901B8DF17 /* ServiceManagement.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ServiceManagement.framework; path = System/Library/Frameworks/ServiceManagement.framework; sourceTree = SDKROOT; };
 		7072F797D1502FFF0071FF9F /* CursorEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CursorEngine.swift; sourceTree = "<group>"; };
 		71F8580336D0537854C80E42 /* LoginItemManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginItemManager.swift; sourceTree = "<group>"; };
 		7357668E37ACEEAD4796F3F3 /* CoreGraphics.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreGraphics.framework; path = System/Library/Frameworks/CoreGraphics.framework; sourceTree = SDKROOT; };
+		8534AD00D8002A0F3156848E /* FolderPackImporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderPackImporter.swift; sourceTree = "<group>"; };
 		9044FF274925552FF61D4FAB /* CurFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurFile.swift; sourceTree = "<group>"; };
 		9290A50BF96E6BBE0D16840F /* HotspotCalibrationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HotspotCalibrationView.swift; sourceTree = "<group>"; };
 		A84890A95B9A45B6D58AAFF9 /* GlassSurface.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassSurface.swift; sourceTree = "<group>"; };
@@ -86,6 +96,9 @@
 			children = (
 				EAC404E0CB633BF7C5F38D43 /* AniFile.swift */,
 				9044FF274925552FF61D4FAB /* CurFile.swift */,
+				60A3FBFEC5F37A53843D1478 /* CursorRole.swift */,
+				8534AD00D8002A0F3156848E /* FolderPackImporter.swift */,
+				0F83A3E4A19DF91892B69365 /* InfParser.swift */,
 			);
 			path = AuraCursorCore;
 			sourceTree = "<group>";
@@ -101,8 +114,10 @@
 				A9C2AC4E064DF2FDF48E63ED /* CursorSessionStore.swift */,
 				A84890A95B9A45B6D58AAFF9 /* GlassSurface.swift */,
 				9290A50BF96E6BBE0D16840F /* HotspotCalibrationView.swift */,
+				42C9C57BF89FBBD566FB4985 /* ImportReportView.swift */,
 				71F8580336D0537854C80E42 /* LoginItemManager.swift */,
 				DC0929EEC9347A8DE2DD24F9 /* MenuBarView.swift */,
+				609703C292B4AE7E448B3A21 /* SchemePickerSheet.swift */,
 				BCD9AC59EA9288D4DD88D1C4 /* SystemLifecycleObserver.swift */,
 			);
 			path = Sources;
@@ -222,11 +237,16 @@
 				A33E963F636C6FBDA5AEFC2F /* CursorEngine.swift in Sources */,
 				F0D42A630D835BC605A6AD1C /* CursorLibrary.swift in Sources */,
 				F97F3851F6950983B479E31F /* CursorPlaygroundView.swift in Sources */,
+				278CF6E4A8A6899495E64F52 /* CursorRole.swift in Sources */,
 				9844EA61ABE6C50A0C08C13C /* CursorSessionStore.swift in Sources */,
+				26C4F7C039379A9DD86C14DD /* FolderPackImporter.swift in Sources */,
 				DC7024706A98F7621F0C8424 /* GlassSurface.swift in Sources */,
 				413C2BA84C224688AA44537C /* HotspotCalibrationView.swift in Sources */,
+				A48B3BFAA9E996FC0036915B /* ImportReportView.swift in Sources */,
+				8D3CEC1C99F2AFF3E98E719D /* InfParser.swift in Sources */,
 				92D0BF0B8BCC435071A83776 /* LoginItemManager.swift in Sources */,
 				DC3F526022A4889AE9C43E7B /* MenuBarView.swift in Sources */,
+				44851F8E891D13C107E43EB4 /* SchemePickerSheet.swift in Sources */,
 				B2492188CCEEED25730870A4 /* SystemLifecycleObserver.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

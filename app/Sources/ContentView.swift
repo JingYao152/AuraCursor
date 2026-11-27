@@ -12,14 +12,20 @@ struct ContentView: View {
         let ordered = Array(library.entries.reversed())
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else { return ordered }
-        return ordered.filter { $0.fileName.localizedCaseInsensitiveContains(query) }
+        return ordered.filter { entry in
+            entry.fileName.localizedCaseInsensitiveContains(query)
+                || (entry.packName?.localizedCaseInsensitiveContains(query) ?? false)
+                || (entry.schemeName?.localizedCaseInsensitiveContains(query) ?? false)
+                || (entry.role?.displayName.localizedCaseInsensitiveContains(query) ?? false)
+                || (entry.role?.shortBadgeName.localizedCaseInsensitiveContains(query) ?? false)
+        }
     }
 
     var body: some View {
         ZStack {
             NavigationSplitView {
                 sidebar
-                    .navigationSplitViewColumnWidth(min: 215, ideal: 255, max: 310)
+                    .navigationSplitViewColumnWidth(min: 225, ideal: 265, max: 320)
             } detail: {
                 detailWorkspace
             }
@@ -44,7 +50,7 @@ struct ContentView: View {
                 } label: {
                     Label("导入光标", systemImage: "plus")
                 }
-                .help("选择 .cur / .ani 文件导入")
+                .help("选择 .cur / .ani 文件或含 Install.inf 的文件夹导入")
 
                 if controller.appliedItemID != nil {
                     Button {
@@ -96,6 +102,17 @@ struct ContentView: View {
                 }
             }
         }
+        .sheet(item: $controller.pendingSchemeSelection) { selection in
+            SchemePickerSheet(
+                selection: selection,
+                onConfirm: { scheme in
+                    controller.confirmSchemeSelection(scheme)
+                },
+                onCancel: {
+                    controller.cancelSchemeSelection()
+                }
+            )
+        }
         .alert("确认恢复并移除？", isPresented: $controller.isConfirmingReset) {
             Button("恢复并移除", role: .destructive) {
                 controller.resetAndRemoveAll()
@@ -113,7 +130,7 @@ struct ContentView: View {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(.secondary)
                     .font(.callout)
-                TextField("搜索光标名称…", text: $searchText)
+                TextField("搜索名称、包名或角色…", text: $searchText)
                     .textFieldStyle(.plain)
                     .font(.callout)
                 if !searchText.isEmpty {
@@ -141,7 +158,7 @@ struct ContentView: View {
                         .foregroundStyle(.secondary)
                     Text("光标库为空")
                         .font(.headline)
-                    Text("拖入 .cur 或 .ani 文件即可开始试玩")
+                    Text("拖入 .cur / .ani 或含 Install.inf 的文件夹即可开始")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
@@ -180,7 +197,7 @@ struct ContentView: View {
                                     controller.selectEntry(entry)
                                     controller.apply()
                                 }
-                                .disabled(!controller.healthState.canApply)
+                                .disabled(!controller.healthState.canApply || !entry.isApplicableInMVP)
                                 Button("校准热点…") {
                                     controller.selectEntry(entry)
                                     controller.isCalibrating = true
@@ -254,6 +271,17 @@ struct ContentView: View {
                 }
 
                 HStack(spacing: 5) {
+                    if let role = entry.role {
+                        Text(role.shortBadgeName)
+                            .font(.caption2.weight(.medium))
+                            .foregroundStyle(role.isApplicableInMVP ? Color.accentColor : Color.secondary)
+                            .padding(.horizontal, 4)
+                            .padding(.vertical, 1)
+                            .background(
+                                (role.isApplicableInMVP ? Color.accentColor : Color.secondary).opacity(0.14),
+                                in: RoundedRectangle(cornerRadius: 4, style: .continuous)
+                            )
+                    }
                     if let summary {
                         Text("\(summary.width)×\(summary.height)")
                         Text("·")
@@ -264,6 +292,14 @@ struct ContentView: View {
                 }
                 .font(.caption2)
                 .foregroundStyle(.secondary)
+
+                if let packName = entry.packName {
+                    Text(entry.schemeName.map { "\(packName) · \($0)" } ?? packName)
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                }
             }
 
             Spacer(minLength: 4)
@@ -303,6 +339,24 @@ struct ContentView: View {
 
     @ViewBuilder
     private var feedbackBanners: some View {
+        if controller.isImporting {
+            HStack(spacing: 10) {
+                ProgressView()
+                    .controlSize(.small)
+                Text("正在解析指针包与校验路径安全…")
+                    .font(.callout)
+                Spacer()
+            }
+            .padding(10)
+            .auraGlassCard(cornerRadius: 12, style: .subtle)
+        }
+
+        if let report = controller.importReport {
+            ImportReportView(report: report) {
+                controller.dismissImportReport()
+            }
+        }
+
         if let crashNotice = controller.crashRecoveryNotice {
             HStack(spacing: 12) {
                 Image(systemName: "exclamationmark.shield.fill")
@@ -409,7 +463,7 @@ struct ContentView: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button("保留现有") {
+                Button("保留现有（含已校准热点）") {
                     controller.keepExistingDuplicate()
                 }
                 .auraGlassButtonStyle(prominent: false)
@@ -493,22 +547,22 @@ struct ContentView: View {
             }
 
             VStack(spacing: 6) {
-                Text("把 Windows .cur / .ani 光标拖到这里")
+                Text("拖入 .cur / .ani 或含 Install.inf 的指针包文件夹")
                     .font(.title2.bold())
                 Text("导入后可在 Live Cursor Playground 中安全试玩，校准热点后再应用到系统箭头。")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
-                    .frame(maxWidth: 420)
+                    .frame(maxWidth: 440)
             }
 
-            Button("选择 .cur / .ani 文件…") {
+            Button("选择光标文件或指针包文件夹…") {
                 chooseFile()
             }
             .auraGlassButtonStyle(prominent: true)
             .controlSize(.large)
 
-            Text("支持一次拖入多个文件；文件夹与 ZIP 将在后续版本加入")
+            Text("支持单个/多个 .cur、.ani 及含 Install.inf 的文件夹；ZIP 压缩包将在下一阶段加入")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -525,7 +579,7 @@ struct ContentView: View {
     }
 
     private func inspectorActionBar(_ item: ImportedCursor) -> some View {
-        let canApply = controller.healthState.canApply
+        let canApply = controller.healthState.canApply && item.isApplicableInMVP
 
         return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
@@ -533,6 +587,19 @@ struct ContentView: View {
                     .font(.headline)
                     .lineLimit(1)
                     .truncationMode(.middle)
+
+                if let role = item.role {
+                    Text(role.displayName)
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(role.isApplicableInMVP ? Color.accentColor : Color.secondary)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(
+                            (role.isApplicableInMVP ? Color.accentColor : Color.secondary).opacity(0.14),
+                            in: Capsule()
+                        )
+                        .fixedSize(horizontal: true, vertical: false)
+                }
 
                 if item.needsCalibration {
                     Label("热点越界，暂用中心", systemImage: "exclamationmark.triangle.fill")
@@ -569,7 +636,11 @@ struct ContentView: View {
             }
 
             HStack(spacing: 10) {
-                if let ani = item.asset.aniFile {
+                if !item.isApplicableInMVP {
+                    Label("已保存，MVP 暂不应用（可试玩与校准）", systemImage: "tray.full.fill")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else if let ani = item.asset.aniFile {
                     aniNotices(ani)
                 }
 
@@ -682,7 +753,7 @@ struct ContentView: View {
                 Image(systemName: "arrow.down.doc.fill")
                     .font(.system(size: 36))
                     .foregroundStyle(Color.accentColor)
-                Text("松开以导入 .cur / .ani 光标")
+                Text("松开以导入 .cur / .ani 或指针包文件夹")
                     .font(.title3.bold())
                 Text("不会打断当前预览或已应用的系统光标")
                     .font(.caption)
@@ -702,10 +773,11 @@ struct ContentView: View {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [
             UTType(filenameExtension: "cur") ?? .data,
-            UTType(filenameExtension: "ani") ?? .data
+            UTType(filenameExtension: "ani") ?? .data,
+            .folder
         ]
         panel.allowsMultipleSelection = true
-        panel.canChooseDirectories = false
+        panel.canChooseDirectories = true
         panel.canChooseFiles = true
         if panel.runModal() == .OK {
             controller.importFiles(panel.urls)

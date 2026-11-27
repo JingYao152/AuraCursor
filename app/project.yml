@@ -22,6 +22,9 @@ targets:
       - path: Sources
       - path: ../spike/Sources/AuraCursorCore/CurFile.swift
       - path: ../spike/Sources/AuraCursorCore/AniFile.swift
+      - path: ../spike/Sources/AuraCursorCore/CursorRole.swift
+      - path: ../spike/Sources/AuraCursorCore/InfParser.swift
+      - path: ../spike/Sources/AuraCursorCore/FolderPackImporter.swift
       - path: ../spike/Sources/AuraSpike/CursorEngine.swift
     settings:
       base:

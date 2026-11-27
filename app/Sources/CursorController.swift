@@ -134,6 +134,13 @@ struct ImportedCursor: Identifiable {
     let asset: CursorAsset
     let hotspot: CGPoint
     let needsCalibration: Bool
+    let packName: String?
+    let schemeName: String?
+    let role: CursorRole?
+
+    var isApplicableInMVP: Bool {
+        role?.isApplicableInMVP ?? true
+    }
 }
 
 struct ImportResult: Identifiable {
@@ -141,6 +148,72 @@ struct ImportResult: Identifiable {
     let fileName: String
     let message: String
     let isError: Bool
+}
+
+enum ImportReportStatus {
+    case success
+    case partialSuccess
+    case failed
+}
+
+enum ImportReportItemKind {
+    case imported
+    case keptExisting
+    case skipped
+    case failed
+
+    var label: String {
+        switch self {
+        case .imported: return "已入库"
+        case .keptExisting: return "保留现有"
+        case .skipped: return "已跳过"
+        case .failed: return "失败"
+        }
+    }
+
+    var iconName: String {
+        switch self {
+        case .imported: return "checkmark.circle.fill"
+        case .keptExisting: return "arrow.triangle.2.circlepath.circle.fill"
+        case .skipped: return "exclamationmark.triangle.fill"
+        case .failed: return "xmark.octagon.fill"
+        }
+    }
+
+    var color: Color {
+        switch self {
+        case .imported: return .green
+        case .keptExisting: return .accentColor
+        case .skipped: return .orange
+        case .failed: return .red
+        }
+    }
+}
+
+struct ImportReportItem: Identifiable {
+    let id = UUID()
+    let kind: ImportReportItemKind
+    let displayTarget: String
+    let message: String
+}
+
+struct ImportReport: Identifiable {
+    let id = UUID()
+    let status: ImportReportStatus
+    let title: String
+    let summaryLine: String
+    let items: [ImportReportItem]
+    let warnings: [String]
+    let nextStepSuggestion: String?
+}
+
+struct PendingSchemeSelection: Identifiable {
+    let id = UUID()
+    let inspection: FolderInspection
+    let remainingURLs: [URL]
+
+    var folderName: String { inspection.folderName }
+    var schemes: [InfScheme] { inspection.parseResult.schemes }
 }
 
 struct DuplicateRequest: Identifiable {
@@ -171,6 +244,10 @@ final class CursorController: ObservableObject {
     @Published private(set) var summaries: [UUID: LibraryEntrySummary] = [:]
     @Published var isCalibrating = false
 
+    @Published private(set) var isImporting = false
+    @Published var pendingSchemeSelection: PendingSchemeSelection?
+    @Published private(set) var importReport: ImportReport?
+
     @Published private(set) var healthState: EngineHealthState = .unavailable(reason: "正在检测 CGS 引擎状态…")
     @Published private(set) var crashRecoveryNotice: String?
     @Published private(set) var lifecycleNotice: String?
@@ -188,6 +265,15 @@ final class CursorController: ObservableObject {
     private var lifecycleObserver: SystemLifecycleObserver?
     private var retryWorkItem: DispatchWorkItem?
     private var crashRecoveredEntryID: UUID?
+
+    // 混合导入批次累积状态（遇到多方案文件夹暂停等待用户选择时暂存）
+    private var activeBatchItems: [ImportReportItem] = []
+    private var activeBatchWarnings: [String] = []
+    private var activeBatchSuccessCount = 0
+    private var activeBatchKeptCount = 0
+    private var activeBatchSkippedOrFailedCount = 0
+    private var activeBatchTitle: String?
+    private var activeBatchPreferredEntry: LibraryEntry?
 
     var isCurrentItemApplied: Bool {
         guard let item, let appliedItemID else { return false }
@@ -306,6 +392,10 @@ final class CursorController: ObservableObject {
         lifecycleNotice = nil
     }
 
+    func dismissImportReport() {
+        importReport = nil
+    }
+
     func requestResetConfirmation() {
         isConfirmingReset = true
     }
@@ -362,17 +452,38 @@ final class CursorController: ObservableObject {
         guard !urls.isEmpty else { return }
         results = []
         duplicateRequest = nil
+        importReport = nil
+        pendingSchemeSelection = nil
 
-        var lastImported: ImportedCursor?
-        let promptOnDuplicate = urls.count == 1
-        for url in urls {
-            if let imported = importOne(url, promptOnDuplicate: promptOnDuplicate) {
-                lastImported = imported
-            }
+        resetActiveBatchState()
+        isImporting = true
+        processImportQueue(urls, singleInputBatch: urls.count == 1)
+    }
+
+    func confirmSchemeSelection(_ scheme: InfScheme) {
+        guard let pending = pendingSchemeSelection else { return }
+        pendingSchemeSelection = nil
+        isImporting = true
+
+        commitFolderScheme(scheme, inspection: pending.inspection)
+        processImportQueue(pending.remainingURLs, singleInputBatch: false)
+    }
+
+    func cancelSchemeSelection() {
+        guard let pending = pendingSchemeSelection else { return }
+        pendingSchemeSelection = nil
+        if pending.remainingURLs.isEmpty && activeBatchItems.isEmpty {
+            isImporting = false
+            resetActiveBatchState()
+            return
         }
-        if let lastImported {
-            item = lastImported
-        }
+        activeBatchItems.append(ImportReportItem(
+            kind: .skipped,
+            displayTarget: pending.folderName,
+            message: "已取消多方案选择，未导入"
+        ))
+        activeBatchSkippedOrFailedCount += 1
+        processImportQueue(pending.remainingURLs, singleInputBatch: false)
     }
 
     func selectEntry(_ entry: LibraryEntry) {
@@ -391,7 +502,7 @@ final class CursorController: ObservableObject {
         results.removeDuplicateNotice(for: request.sourceURL.lastPathComponent)
         results.append(ImportResult(
             fileName: request.sourceURL.lastPathComponent,
-            message: "已保留现有条目",
+            message: "已保留现有条目与校准",
             isError: false
         ))
         selectEntry(request.existing)
@@ -527,6 +638,259 @@ final class CursorController: ObservableObject {
         sessionStore.save(sessionState)
     }
 
+    // MARK: - Import Pipeline
+
+    private func resetActiveBatchState() {
+        activeBatchItems = []
+        activeBatchWarnings = []
+        activeBatchSuccessCount = 0
+        activeBatchKeptCount = 0
+        activeBatchSkippedOrFailedCount = 0
+        activeBatchTitle = nil
+        activeBatchPreferredEntry = nil
+    }
+
+    private func processImportQueue(_ urls: [URL], singleInputBatch: Bool) {
+        var index = 0
+        while index < urls.count {
+            let url = urls[index]
+            let remaining = Array(urls[(index + 1)...])
+            var isDirectory: ObjCBool = false
+            let exists = FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory)
+
+            if exists && isDirectory.boolValue {
+                do {
+                    let inspection = try FolderPackImporter.inspect(folderURL: url)
+                    if inspection.isMultiScheme {
+                        isImporting = false
+                        pendingSchemeSelection = PendingSchemeSelection(
+                            inspection: inspection,
+                            remainingURLs: remaining
+                        )
+                        return
+                    }
+                    commitFolderScheme(inspection.parseResult.schemes[0], inspection: inspection)
+                } catch {
+                    let detail = errorDescription(error)
+                    activeBatchItems.append(ImportReportItem(
+                        kind: .failed,
+                        displayTarget: url.lastPathComponent,
+                        message: detail
+                    ))
+                    activeBatchSkippedOrFailedCount += 1
+                    if activeBatchTitle == nil {
+                        activeBatchTitle = url.lastPathComponent
+                    }
+                }
+            } else {
+                // 单文件或不支持格式（如 .zip）
+                if singleInputBatch && url.pathExtension.lowercased() != "zip" {
+                    // 单个 .cur/.ani 保留既有交互（含重复横幅询问）
+                    if let imported = importSingleFile(url, promptOnDuplicate: true) {
+                        item = imported
+                    }
+                    isImporting = false
+                    resetActiveBatchState()
+                    return
+                } else {
+                    importSingleFileIntoBatch(url)
+                }
+            }
+            index += 1
+        }
+
+        finishActiveBatchImport()
+    }
+
+    private func commitFolderScheme(_ scheme: InfScheme, inspection: FolderInspection) {
+        activeBatchTitle = "\(inspection.folderName) · \(scheme.name)"
+        do {
+            let outcome = try FolderPackImporter.importScheme(scheme, from: inspection)
+            activeBatchWarnings.append(contentsOf: outcome.warnings)
+
+            let commitItems = outcome.imported.map { parsed in
+                PackEntryCommitItem(
+                    role: parsed.role,
+                    fileName: parsed.fileName,
+                    data: parsed.data,
+                    hash: CursorLibrary.hash(parsed.data)
+                )
+            }
+            let summary = try library.addPackEntries(
+                packName: outcome.packName,
+                schemeName: outcome.schemeName,
+                items: commitItems
+            )
+
+            for entry in summary.addedEntries {
+                if let imported = try? makeImportedCursor(entry: entry) {
+                    cacheSummary(for: entry, asset: imported.asset, needsCalibration: imported.needsCalibration)
+                }
+                let roleText = entry.role?.displayName ?? "光标"
+                let applyNote = entry.isApplicableInMVP ? "可应用到系统箭头" : "已保存，MVP 暂不应用"
+                activeBatchItems.append(ImportReportItem(
+                    kind: .imported,
+                    displayTarget: "\(roleText)（\(entry.fileName)）",
+                    message: applyNote
+                ))
+                activeBatchSuccessCount += 1
+                updatePreferredSelection(with: entry)
+            }
+
+            for kept in summary.keptEntries {
+                let roleText = kept.role.displayName
+                let detail = kept.upgradedToApplicable
+                    ? "已保留现有条目与校准，并升级为可应用箭头"
+                    : "已保留现有条目与校准"
+                activeBatchItems.append(ImportReportItem(
+                    kind: .keptExisting,
+                    displayTarget: "\(roleText)（\(kept.entry.fileName)）",
+                    message: detail
+                ))
+                activeBatchKeptCount += 1
+                updatePreferredSelection(with: kept.entry)
+            }
+
+            for skipped in outcome.skipped {
+                let target = skipped.role.map { "\($0.displayName)（\(skipped.fileName)）" } ?? skipped.fileName
+                activeBatchItems.append(ImportReportItem(
+                    kind: .skipped,
+                    displayTarget: target,
+                    message: skipped.reason
+                ))
+                activeBatchSkippedOrFailedCount += 1
+            }
+        } catch let error as FolderPackError {
+            if case .noValidCursors(let skippedItems) = error {
+                for skipped in skippedItems {
+                    let target = skipped.role.map { "\($0.displayName)（\(skipped.fileName)）" } ?? skipped.fileName
+                    activeBatchItems.append(ImportReportItem(
+                        kind: .failed,
+                        displayTarget: target,
+                        message: skipped.reason
+                    ))
+                    activeBatchSkippedOrFailedCount += 1
+                }
+            } else {
+                activeBatchItems.append(ImportReportItem(
+                    kind: .failed,
+                    displayTarget: inspection.folderName,
+                    message: errorDescription(error)
+                ))
+                activeBatchSkippedOrFailedCount += 1
+            }
+        } catch {
+            activeBatchItems.append(ImportReportItem(
+                kind: .failed,
+                displayTarget: inspection.folderName,
+                message: errorDescription(error)
+            ))
+            activeBatchSkippedOrFailedCount += 1
+        }
+    }
+
+    private func importSingleFileIntoBatch(_ url: URL) {
+        if url.pathExtension.lowercased() == "zip" {
+            activeBatchItems.append(ImportReportItem(
+                kind: .skipped,
+                displayTarget: url.lastPathComponent,
+                message: "ZIP 压缩包导入将在下一阶段支持，请先解压文件夹（含 Install.inf）或拖入单个 .cur/.ani"
+            ))
+            activeBatchSkippedOrFailedCount += 1
+            if activeBatchTitle == nil {
+                activeBatchTitle = url.lastPathComponent
+            }
+            return
+        }
+
+        do {
+            let data = try Data(contentsOf: url)
+            let asset = try parseAsset(data)
+            let hash = CursorLibrary.hash(data)
+
+            if let existing = library.entry(matching: hash) {
+                activeBatchItems.append(ImportReportItem(
+                    kind: .keptExisting,
+                    displayTarget: url.lastPathComponent,
+                    message: "已保留现有条目与校准"
+                ))
+                activeBatchKeptCount += 1
+                updatePreferredSelection(with: existing)
+                return
+            }
+
+            let entry = try library.add(data: data, sourceURL: url, hash: hash)
+            let imported = try makeImportedCursor(entry: entry)
+            cacheSummary(for: entry, asset: imported.asset, needsCalibration: imported.needsCalibration)
+            activeBatchItems.append(ImportReportItem(
+                kind: .imported,
+                displayTarget: url.lastPathComponent,
+                message: summary(for: asset)
+            ))
+            activeBatchSuccessCount += 1
+            updatePreferredSelection(with: entry)
+        } catch {
+            activeBatchItems.append(ImportReportItem(
+                kind: .failed,
+                displayTarget: url.lastPathComponent,
+                message: errorDescription(error)
+            ))
+            activeBatchSkippedOrFailedCount += 1
+        }
+    }
+
+    private func updatePreferredSelection(with entry: LibraryEntry) {
+        if activeBatchPreferredEntry == nil {
+            activeBatchPreferredEntry = entry
+            return
+        }
+        // 优先选中可应用的 Normal Select 箭头
+        if let current = activeBatchPreferredEntry, !current.isApplicableInMVP && entry.isApplicableInMVP {
+            activeBatchPreferredEntry = entry
+        }
+    }
+
+    private func finishActiveBatchImport() {
+        isImporting = false
+
+        let totalEffective = activeBatchSuccessCount + activeBatchKeptCount
+        let status: ImportReportStatus
+        let nextStep: String?
+
+        if totalEffective == 0 {
+            status = .failed
+            nextStep = "请检查文件格式是否为有效 .cur/.ani，确认文件夹根目录包含正确的 Install.inf，或重新下载指针包后重试。"
+        } else if activeBatchSkippedOrFailedCount > 0 || !activeBatchWarnings.isEmpty {
+            status = .partialSuccess
+            nextStep = nil
+        } else {
+            status = .success
+            nextStep = nil
+        }
+
+        var summaryParts: [String] = []
+        if activeBatchSuccessCount > 0 { summaryParts.append("新入库 \(activeBatchSuccessCount)") }
+        if activeBatchKeptCount > 0 { summaryParts.append("保留现有 \(activeBatchKeptCount)") }
+        if activeBatchSkippedOrFailedCount > 0 { summaryParts.append("跳过/失败 \(activeBatchSkippedOrFailedCount)") }
+        let summaryLine = summaryParts.isEmpty ? "未导入任何条目" : summaryParts.joined(separator: " · ")
+
+        importReport = ImportReport(
+            status: status,
+            title: activeBatchTitle ?? "批量导入结果",
+            summaryLine: summaryLine,
+            items: activeBatchItems,
+            warnings: activeBatchWarnings,
+            nextStepSuggestion: nextStep
+        )
+
+        if let preferred = activeBatchPreferredEntry {
+            selectEntry(preferred)
+        }
+        resetActiveBatchState()
+    }
+
+    // MARK: - Lifecycle & CGS
+
     private func setupLifecycleObserver() {
         lifecycleObserver = SystemLifecycleObserver(
             onWake: { [weak self] in
@@ -574,7 +938,7 @@ final class CursorController: ObservableObject {
         }
 
         selectEntry(entry)
-        guard sessionState.cleanExit, let loaded = item else { return }
+        guard sessionState.cleanExit, let loaded = item, loaded.isApplicableInMVP else { return }
 
         guard healthState.canApply else {
             lifecycleNotice = "当前系统环境暂不支持自动恢复上次光标，系统箭头保持默认。"
@@ -594,6 +958,11 @@ final class CursorController: ObservableObject {
         retryWorkItem?.cancel()
         retryWorkItem = nil
 
+        guard cursor.isApplicableInMVP else {
+            errorMessage = "当前条目为“\(cursor.role?.displayName ?? "非箭头角色")”，已保存在本地库中可供试玩与校准，MVP 暂只支持应用常规选择（箭头）。"
+            return
+        }
+
         guard healthState.canApply else {
             errorMessage = healthState.noticeText ?? "当前系统不支持 CGS 光标替换，系统光标保持不变；你仍可导入、试玩与校准。"
             return
@@ -602,7 +971,6 @@ final class CursorController: ObservableObject {
         applyGeneration &+= 1
         let currentGeneration = applyGeneration
         let previousAppliedID = appliedItemID
-        let previousExpectation = appliedExpectation
 
         do {
             let expectation = try registerCursorToSystem(cursor)
@@ -642,7 +1010,7 @@ final class CursorController: ObservableObject {
             } else {
                 restoreSystemCursorSafely(clearPersistentSnapshot: true)
                 appliedItemID = nil
-                appliedExpectation = previousExpectation == nil ? nil : nil
+                appliedExpectation = nil
                 sessionState.activeSessionApplied = false
                 sessionState.cleanExit = true
                 sessionStore.save(sessionState)
@@ -833,20 +1201,8 @@ final class CursorController: ObservableObject {
         return (summary, nil)
     }
 
-    private func importOne(_ url: URL, promptOnDuplicate: Bool) -> ImportedCursor? {
+    private func importSingleFile(_ url: URL, promptOnDuplicate: Bool) -> ImportedCursor? {
         do {
-            var isDirectory: ObjCBool = false
-            if FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory),
-               isDirectory.boolValue {
-                throw ImportError.message("请拖入单个 .cur 文件；文件夹和 ZIP 将在后续版本支持")
-            }
-            switch url.pathExtension.lowercased() {
-            case "zip":
-                throw ImportError.message("当前版本先支持 .cur / .ani；ZIP 将在后续版本加入")
-            default:
-                break
-            }
-
             let data = try Data(contentsOf: url)
             let asset = try parseAsset(data)
             let hash = CursorLibrary.hash(data)
@@ -861,13 +1217,13 @@ final class CursorController: ObservableObject {
                     )
                     results.append(ImportResult(
                         fileName: url.lastPathComponent,
-                        message: "已存在相同内容，默认保留现有条目",
+                        message: "已存在相同内容，默认保留现有条目与校准",
                         isError: false
                     ))
                 } else {
                     results.append(ImportResult(
                         fileName: url.lastPathComponent,
-                        message: "已存在相同内容，已保留现有条目",
+                        message: "已保留现有条目与校准",
                         isError: false
                     ))
                 }
@@ -922,7 +1278,10 @@ final class CursorController: ObservableObject {
             byteCount: entry.byteCount,
             asset: asset,
             hotspot: hotspot,
-            needsCalibration: needsCalibration
+            needsCalibration: needsCalibration,
+            packName: entry.packName,
+            schemeName: entry.schemeName,
+            role: entry.role
         )
     }
 
@@ -981,16 +1340,5 @@ private extension Array where Element == ImportResult {
               last.fileName == fileName,
               last.message.hasPrefix("已存在相同内容") else { return }
         removeLast()
-    }
-}
-
-private enum ImportError: Error, LocalizedError {
-    case message(String)
-
-    var errorDescription: String? {
-        switch self {
-        case .message(let text):
-            return text
-        }
     }
 }
