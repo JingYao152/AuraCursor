@@ -40,7 +40,7 @@ struct SchemePickerSheet: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(scheme.name)
                             .font(.callout.weight(.medium))
-                        Text("识别到 \(scheme.references.count) 个角色引用" + (scheme.references.contains(where: { $0.role == .arrow }) ? "（含系统箭头）" : "（不含系统箭头）"))
+                        Text(schemeSummaryText(for: scheme))
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     }
@@ -79,5 +79,15 @@ struct SchemePickerSheet: View {
         .padding(20)
         .frame(width: 460)
         .auraWindowGlassBackground()
+    }
+
+    private func schemeSummaryText(for scheme: InfScheme) -> String {
+        let coreRoles = CursorRole.coreApplicableRoles.filter { role in
+            scheme.references.contains(where: { $0.role == role })
+        }
+        let suffix = coreRoles.isEmpty
+            ? "（不含核心可应用角色）"
+            : "（含" + coreRoles.map(\.shortBadgeName).joined(separator: "、") + "）"
+        return "识别到 \(scheme.references.count) 个角色引用\(suffix)"
     }
 }

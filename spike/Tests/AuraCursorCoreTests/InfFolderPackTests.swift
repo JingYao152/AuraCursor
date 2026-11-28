@@ -279,4 +279,17 @@ final class InfFolderPackTests: XCTestCase {
         XCTAssertEqual(outcome.skipped.count, 1)
         XCTAssertTrue(outcome.skipped[0].reason.contains("共用同一光标文件"))
     }
+
+    func testCoreApplicableRolesBoundary() {
+        XCTAssertEqual(CursorRole.coreApplicableRoles, [.arrow, .ibeam, .hand])
+        for role in CursorRole.allCases {
+            if role == .arrow || role == .ibeam || role == .hand {
+                XCTAssertTrue(role.isCoreApplicable, "\(role) should be core applicable")
+                XCTAssertTrue(role.isApplicableInMVP)
+            } else {
+                XCTAssertFalse(role.isCoreApplicable, "\(role) should not be core applicable in Beta")
+                XCTAssertFalse(role.isApplicableInMVP)
+            }
+        }
+    }
 }

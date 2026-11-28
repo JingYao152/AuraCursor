@@ -52,13 +52,13 @@ struct ContentView: View {
                 }
                 .help("选择 .cur / .ani、含 Install.inf 的文件夹或 .zip 指针包导入")
 
-                if controller.appliedItemID != nil {
+                if controller.hasAnyAppliedCursor {
                     Button {
                         controller.restore()
                     } label: {
-                        Label("恢复系统光标", systemImage: "arrow.uturn.backward")
+                        Label(controller.appliedRolesOrdered.count > 1 ? "恢复全部光标" : "恢复系统光标", systemImage: "arrow.uturn.backward")
                     }
-                    .help("恢复系统默认箭头")
+                    .help("恢复全部已修改的系统默认光标")
                 }
 
                 Menu {
@@ -119,7 +119,32 @@ struct ContentView: View {
             }
             Button("取消", role: .cancel) {}
         } message: {
-            Text("将立即恢复系统默认光标、注销登录自启项并清除本地应用会话状态。重启后不再自动应用自定义光标，你的光标库条目与原始指针文件不会被删除。")
+            Text("将立即恢复全部系统默认光标、注销登录自启项并清除本地应用会话状态。重启后不再自动应用自定义光标，你的光标库条目与原始指针文件不会被删除。")
+        }
+        .confirmationDialog(
+            (controller.pendingPackApplyConfirmation?.validEntries.isEmpty ?? false)
+                ? "核心角色热点越界未校准"
+                : "部分核心角色热点越界未校准",
+            isPresented: Binding(
+                get: { controller.pendingPackApplyConfirmation != nil },
+                set: { if !$0 { controller.pendingPackApplyConfirmation = nil } }
+            ),
+            presenting: controller.pendingPackApplyConfirmation
+        ) { pending in
+            if !pending.validEntries.isEmpty {
+                Button("仅应用有效角色（跳过越界项，共 \(pending.validEntries.count) 个）") {
+                    controller.executePackCoreRolesApply(includeUncalibrated: false)
+                }
+            }
+            Button("使用中心热点一并应用（共 \(pending.validEntries.count + pending.uncalibratedEntries.count) 个）") {
+                controller.executePackCoreRolesApply(includeUncalibrated: true)
+            }
+            Button("取消", role: .cancel) {
+                controller.pendingPackApplyConfirmation = nil
+            }
+        } message: { pending in
+            let badNames = pending.uncalibratedEntries.map { $0.role.shortBadgeName }.joined(separator: "、")
+            Text("“\(pending.packName)”中的 \(badNames) 原始热点越界且尚未校准，请选择处理方式：")
         }
         .animation(.easeInOut(duration: 0.16), value: controller.isTargeted)
     }
@@ -193,11 +218,16 @@ struct ContentView: View {
                                 Button("预览试玩") {
                                     controller.selectEntry(entry)
                                 }
-                                Button("应用到系统箭头") {
+                                Button((entry.role ?? .arrow).applyActionTitle) {
                                     controller.selectEntry(entry)
                                     controller.apply()
                                 }
-                                .disabled(!controller.healthState.canApply || !entry.isApplicableInMVP)
+                                .disabled(!entry.isApplicableInMVP || !controller.canApply(role: entry.role ?? .arrow))
+                                if let appliedRole = controller.appliedRole(for: entry) {
+                                    Button(appliedRole.restoreActionTitle) {
+                                        controller.restore(role: appliedRole)
+                                    }
+                                }
                                 Button("校准热点…") {
                                     controller.selectEntry(entry)
                                     controller.isCalibrating = true
@@ -237,7 +267,7 @@ struct ContentView: View {
 
     private func sidebarRow(_ entry: LibraryEntry) -> some View {
         let summary = controller.summary(for: entry)
-        let isApplied = controller.appliedItemID == entry.id
+        let isApplied = controller.appliedRole(for: entry) != nil
 
         return HStack(spacing: 10) {
             ZStack {
@@ -561,7 +591,7 @@ struct ContentView: View {
             VStack(spacing: 6) {
                 Text("拖入 .cur / .ani、指针包文件夹或 .zip 压缩包")
                     .font(.title2.bold())
-                Text("导入后可在 Live Cursor Playground 中安全试玩，校准热点后再应用到系统箭头。")
+                Text("导入后可在 Live Cursor Playground 中安全试玩，校准热点后再应用到系统光标（支持箭头、文本与手型）。")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -591,7 +621,10 @@ struct ContentView: View {
     }
 
     private func inspectorActionBar(_ item: ImportedCursor) -> some View {
-        let canApply = controller.healthState.canApply && item.isApplicableInMVP
+        let targetRole = item.targetRole
+        let canApply = item.isApplicableInMVP && controller.canApply(role: targetRole)
+        let packCoreEntries = controller.corePackEntries(for: item).filter { controller.canApply(role: $0.role) }
+        let roleNotice = controller.capabilityNotice(for: targetRole)
 
         return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
@@ -603,11 +636,11 @@ struct ContentView: View {
                 if let role = item.role {
                     Text(role.displayName)
                         .font(.caption2.weight(.medium))
-                        .foregroundStyle(role.isApplicableInMVP ? Color.accentColor : Color.secondary)
+                        .foregroundStyle(role.isCoreApplicable ? Color.accentColor : Color.secondary)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
                         .background(
-                            (role.isApplicableInMVP ? Color.accentColor : Color.secondary).opacity(0.14),
+                            (role.isCoreApplicable ? Color.accentColor : Color.secondary).opacity(0.14),
                             in: Capsule()
                         )
                         .fixedSize(horizontal: true, vertical: false)
@@ -649,9 +682,13 @@ struct ContentView: View {
 
             HStack(spacing: 10) {
                 if !item.isApplicableInMVP {
-                    Label("已保存，MVP 暂不应用（可试玩与校准）", systemImage: "tray.full.fill")
+                    Label("已保存，v1.1 支持应用（可试玩与校准）", systemImage: "tray.full.fill")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                } else if let roleNotice {
+                    Label(roleNotice, systemImage: "exclamationmark.triangle.fill")
+                        .font(.caption)
+                        .foregroundStyle(.orange)
                 } else if let ani = item.asset.aniFile {
                     aniNotices(ani)
                 }
@@ -660,6 +697,14 @@ struct ContentView: View {
 
                 AuraGlassContainer(spacing: 10) {
                     HStack(spacing: 10) {
+                        if packCoreEntries.count >= 2 && controller.healthState.canApply {
+                            Button("应用本包核心角色（\(packCoreEntries.count)）") {
+                                controller.applyPackCoreRoles()
+                            }
+                            .fixedSize(horizontal: true, vertical: false)
+                            .auraGlassButtonStyle(prominent: false)
+                        }
+
                         if item.needsCalibration {
                             Button("校准热点…") {
                                 controller.isCalibrating = true
@@ -680,7 +725,7 @@ struct ContentView: View {
                             .fixedSize(horizontal: true, vertical: false)
                             .auraGlassButtonStyle(prominent: false)
 
-                            Button(controller.isCurrentItemApplied ? "重新应用" : "应用到系统箭头") {
+                            Button(controller.isCurrentItemApplied ? "重新应用" : targetRole.applyActionTitle) {
                                 controller.apply()
                             }
                             .disabled(!canApply)
@@ -688,8 +733,14 @@ struct ContentView: View {
                             .auraGlassButtonStyle(prominent: true)
                         }
 
-                        if controller.appliedItemID != nil {
-                            Button("恢复系统光标") {
+                        if controller.isCurrentItemApplied {
+                            Button(targetRole.restoreActionTitle) {
+                                controller.restore(role: targetRole)
+                            }
+                            .fixedSize(horizontal: true, vertical: false)
+                            .auraGlassButtonStyle(prominent: false)
+                        } else if controller.hasAnyAppliedCursor {
+                            Button(controller.appliedRolesOrdered.count > 1 ? "恢复全部光标" : "恢复系统光标") {
                                 controller.restore()
                             }
                             .fixedSize(horizontal: true, vertical: false)
@@ -719,42 +770,66 @@ struct ContentView: View {
     }
 
     private var systemStatusCapsule: some View {
-        let appliedName = controller.appliedDisplayName
+        let appliedRoles = controller.appliedRolesOrdered
         let dotColor: Color
-        let labelText: String
         let style: GlassSurfaceStyle
+        let tooltip: String
 
         if !controller.healthState.canApply {
             dotColor = .red
-            labelText = "引擎受限：默认箭头"
             style = .tinted(.red)
-        } else if let appliedName {
+            tooltip = controller.healthState.noticeText ?? "CGS 引擎不可用"
+        } else if !appliedRoles.isEmpty {
             dotColor = .green
-            labelText = "系统箭头：\(appliedName)"
             style = .tinted(.green)
+            tooltip = appliedRoles.map { role in
+                "\(role.shortBadgeName)：\(controller.appliedDisplayName(for: role) ?? "已自定义")"
+            }.joined(separator: "\n")
         } else if case .readyWithNotice = controller.healthState {
             dotColor = .orange
-            labelText = "系统箭头：默认（未测试环境）"
             style = .tinted(.orange)
+            tooltip = controller.healthState.noticeText ?? "当前环境未测试"
         } else {
             dotColor = .secondary.opacity(0.5)
-            labelText = "系统箭头：默认"
             style = .subtle
+            tooltip = "全部系统光标保持默认"
         }
 
         return HStack(spacing: 6) {
             Circle()
                 .fill(dotColor)
                 .frame(width: 7, height: 7)
-            Text(labelText)
+
+            if !controller.healthState.canApply {
+                Text("引擎受限：默认光标")
+                    .lineLimit(1)
+            } else if !appliedRoles.isEmpty {
+                HStack(spacing: 4) {
+                    Text("已应用")
+                        .foregroundStyle(.secondary)
+                    ForEach(Array(appliedRoles.enumerated()), id: \.element) { idx, role in
+                        if idx > 0 {
+                            Text("·")
+                                .foregroundStyle(.tertiary)
+                        }
+                        Text(role.shortBadgeName)
+                            .fontWeight(.medium)
+                    }
+                }
                 .lineLimit(1)
-                .truncationMode(.middle)
-                .frame(maxWidth: 200)
+            } else if case .readyWithNotice = controller.healthState {
+                Text("系统光标：默认（未测试环境）")
+                    .lineLimit(1)
+            } else {
+                Text("系统光标：默认")
+                    .lineLimit(1)
+            }
         }
         .font(.caption)
         .padding(.horizontal, 10)
         .padding(.vertical, 4)
         .auraGlassSurface(style: style, in: Capsule())
+        .help(tooltip)
     }
 
     private var globalDropOverlay: some View {

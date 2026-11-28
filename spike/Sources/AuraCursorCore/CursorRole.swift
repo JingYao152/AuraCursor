@@ -63,9 +63,42 @@ public enum CursorRole: String, Codable, CaseIterable, Equatable, Hashable, Send
         }
     }
 
-    /// MVP 仅允许应用 Normal Select（系统箭头）
+    /// 公开 Beta 核心可应用角色（箭头 / 文本 / 手型）
+    public static let coreApplicableRoles: [CursorRole] = [.arrow, .ibeam, .hand]
+
+    /// 是否为公开 Beta 支持系统级应用的核心角色（箭头 / 文本 / 手型）
+    public var isCoreApplicable: Bool {
+        switch self {
+        case .arrow, .ibeam, .hand:
+            return true
+        default:
+            return false
+        }
+    }
+
+    /// 向后兼容别名：现覆盖箭头、文本与手型三个公开 Beta 核心角色
     public var isApplicableInMVP: Bool {
-        self == .arrow
+        isCoreApplicable
+    }
+
+    /// 底部操作栏“应用”按钮目标文案
+    public var applyActionTitle: String {
+        switch self {
+        case .arrow: return "应用到系统箭头"
+        case .ibeam: return "应用到系统文本光标"
+        case .hand: return "应用到系统手型光标"
+        default: return "暂不支持应用"
+        }
+    }
+
+    /// 恢复单个角色时的按钮文案
+    public var restoreActionTitle: String {
+        switch self {
+        case .arrow: return "恢复系统箭头"
+        case .ibeam: return "恢复文本光标"
+        case .hand: return "恢复手型光标"
+        default: return "恢复系统光标"
+        }
     }
 
     /// 同包多角色共用同一光标文件时的保留优先级（数值越小越优先）

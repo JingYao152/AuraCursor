@@ -126,6 +126,21 @@ struct LibraryEntrySummary {
     let needsCalibration: Bool
 }
 
+struct RoleEngineCapability: Equatable {
+    let role: CursorRole
+    let key: String
+    let isReadable: Bool
+    let errorMessage: String?
+}
+
+struct PendingPackApplyConfirmation: Identifiable {
+    let id = UUID()
+    let packName: String
+    let validEntries: [(role: CursorRole, entry: LibraryEntry)]
+    let uncalibratedEntries: [(role: CursorRole, entry: LibraryEntry)]
+    let unreadableEntries: [(role: CursorRole, entry: LibraryEntry)]
+}
+
 struct ImportedCursor: Identifiable {
     let id: UUID
     let url: URL
@@ -134,12 +149,17 @@ struct ImportedCursor: Identifiable {
     let asset: CursorAsset
     let hotspot: CGPoint
     let needsCalibration: Bool
+    let packID: UUID?
     let packName: String?
     let schemeName: String?
     let role: CursorRole?
 
+    var targetRole: CursorRole {
+        role ?? .arrow
+    }
+
     var isApplicableInMVP: Bool {
-        role?.isApplicableInMVP ?? true
+        role?.isCoreApplicable ?? true
     }
 }
 
@@ -234,10 +254,18 @@ struct DuplicateRequest: Identifiable {
 }
 
 private struct AppliedCursorExpectation {
+    let role: CursorRole
+    let key: String
     let entryID: UUID
     let size: CGSize
     let hotspot: CGPoint
     let frameCount: UInt
+}
+
+private enum SingleApplyOutcome {
+    case applied(warning: String?)
+    case failed(String)
+    case stale
 }
 
 @MainActor
@@ -247,7 +275,9 @@ final class CursorController: ObservableObject {
     @Published var item: ImportedCursor?
     @Published var errorMessage: String?
     @Published var isTargeted = false
-    @Published private(set) var appliedItemID: UUID?
+    @Published private(set) var appliedEntryIDsByRole: [CursorRole: UUID] = [:]
+    @Published private(set) var roleCapabilities: [CursorRole: RoleEngineCapability] = [:]
+    @Published var pendingPackApplyConfirmation: PendingPackApplyConfirmation?
     @Published private(set) var results: [ImportResult] = []
     @Published private(set) var duplicateRequest: DuplicateRequest?
     @Published private(set) var summaries: [UUID: LibraryEntrySummary] = [:]
@@ -268,13 +298,12 @@ final class CursorController: ObservableObject {
 
     private let sessionStore = CursorSessionStore()
     private let engine = CursorEngine()
-    private let key = "com.apple.coregraphics.Arrow"
     private var sessionState: CursorSessionState = .empty
-    private var appliedExpectation: AppliedCursorExpectation?
+    private var appliedExpectationsByRole: [CursorRole: AppliedCursorExpectation] = [:]
     private var applyGeneration: UInt64 = 0
     private var lifecycleObserver: SystemLifecycleObserver?
     private var retryWorkItem: DispatchWorkItem?
-    private var crashRecoveredEntryID: UUID?
+    private var crashRecoveredEntriesByRole: [CursorRole: UUID] = [:]
     private var activeImportTask: Task<Void, Never>?
 
     // 混合导入批次累积状态（遇到多方案文件夹/ZIP 暂停等待用户选择时暂存）
@@ -289,18 +318,65 @@ final class CursorController: ObservableObject {
     private var activeBatchDuplicateCopyBatches: [(packName: String, schemeName: String?, items: [PackEntryCommitItem])] = []
     private var pendingDuplicateCopyBatches: [(packName: String, schemeName: String?, items: [PackEntryCommitItem])] = []
 
+    var appliedItemID: UUID? {
+        CursorRole.coreApplicableRoles.compactMap { appliedEntryIDsByRole[$0] }.first
+    }
+
+    var hasAnyAppliedCursor: Bool {
+        !appliedEntryIDsByRole.isEmpty
+    }
+
+    var appliedRolesOrdered: [CursorRole] {
+        CursorRole.coreApplicableRoles.filter { appliedEntryIDsByRole[$0] != nil }
+    }
+
     var isCurrentItemApplied: Bool {
-        guard let item, let appliedItemID else { return false }
-        return item.id == appliedItemID
+        guard let item else { return false }
+        return appliedEntryIDsByRole[item.targetRole] == item.id
     }
 
     var appliedDisplayName: String? {
         appliedItemID.flatMap { library.entry(id: $0)?.fileName }
     }
 
+    func appliedDisplayName(for role: CursorRole) -> String? {
+        appliedEntryIDsByRole[role].flatMap { library.entry(id: $0)?.fileName }
+    }
+
+    func appliedRole(for entry: LibraryEntry) -> CursorRole? {
+        for role in CursorRole.coreApplicableRoles {
+            if appliedEntryIDsByRole[role] == entry.id {
+                return role
+            }
+        }
+        return nil
+    }
+
+    func canApply(role: CursorRole) -> Bool {
+        healthState.canApply && role.isCoreApplicable && (roleCapabilities[role]?.isReadable ?? false)
+    }
+
+    func capabilityNotice(for role: CursorRole) -> String? {
+        guard healthState.canApply, role.isCoreApplicable else { return nil }
+        guard let cap = roleCapabilities[role], !cap.isReadable else { return nil }
+        return "当前系统暂不支持替换\(role.displayName)（\(cap.key) 不可读），其余核心角色仍可正常使用。"
+    }
+
+    func corePackEntries(for cursor: ImportedCursor) -> [(role: CursorRole, entry: LibraryEntry)] {
+        guard let packID = cursor.packID else { return [] }
+        let samePack = library.entries.filter { $0.packID == packID }
+        var result: [(role: CursorRole, entry: LibraryEntry)] = []
+        for role in CursorRole.coreApplicableRoles {
+            if let match = samePack.first(where: { $0.role == role }) {
+                result.append((role: role, entry: match))
+            }
+        }
+        return result
+    }
+
     var canReapplyAfterCrash: Bool {
-        guard let id = crashRecoveredEntryID else { return false }
-        return healthState.canApply && library.entry(id: id) != nil
+        guard healthState.canApply, !crashRecoveredEntriesByRole.isEmpty else { return false }
+        return crashRecoveredEntriesByRole.values.contains { library.entry(id: $0) != nil }
     }
 
     private init() {
@@ -331,7 +407,8 @@ final class CursorController: ObservableObject {
             }
         } else if !recoveredFromCrash {
             restorePreviousSessionOnStartup()
-        } else if let crashedID = crashRecoveredEntryID, let entry = library.entry(id: crashedID) {
+        } else if let firstCrashed = CursorRole.coreApplicableRoles.compactMap({ crashRecoveredEntriesByRole[$0] }).first,
+                  let entry = library.entry(id: firstCrashed) {
             selectEntry(entry)
         } else if let latest = library.entries.last {
             selectEntry(latest)
@@ -339,18 +416,31 @@ final class CursorController: ObservableObject {
     }
 
     func runHealthCheck() {
-        let probe = engine.probeHealth(key: key)
+        let osVersion = ProcessInfo.processInfo.operatingSystemVersion
+        let osVersionString = ProcessInfo.processInfo.operatingSystemVersionString
         let displayEval = evaluateDisplayConfiguration()
 
-        if probe.osVersion.majorVersion < 15 {
+        if osVersion.majorVersion < 15 {
+            roleCapabilities = [:]
             healthState = .unavailable(
-                reason: "当前系统为 macOS \(probe.osVersion.majorVersion).\(probe.osVersion.minorVersion)，AuraCursor 需要 macOS 15 或更高版本。系统光标保持不变，仍可导入、试玩与校准。"
+                reason: "当前系统为 macOS \(osVersion.majorVersion).\(osVersion.minorVersion)，AuraCursor 需要 macOS 15 或更高版本。系统光标保持不变，仍可导入、试玩与校准。"
             )
             return
         }
 
-        guard probe.isReadable else {
-            let detail = probe.errorMessage ?? "CGS 光标探测失败"
+        let arrowProbe = engine.probeRoleKey(primary: "com.apple.coregraphics.Arrow", sVariant: "com.apple.coregraphics.ArrowS")
+        let ibeamProbe = engine.probeRoleKey(primary: "com.apple.coregraphics.IBeam", sVariant: "com.apple.coregraphics.IBeamS")
+        let handProbe = engine.probeRoleKey(primary: "com.apple.cursor.13", sVariant: nil)
+
+        roleCapabilities = [
+            .arrow: RoleEngineCapability(role: .arrow, key: arrowProbe.key, isReadable: arrowProbe.isReadable, errorMessage: arrowProbe.errorMessage),
+            .ibeam: RoleEngineCapability(role: .ibeam, key: ibeamProbe.key, isReadable: ibeamProbe.isReadable, errorMessage: ibeamProbe.errorMessage),
+            .hand: RoleEngineCapability(role: .hand, key: handProbe.key, isReadable: handProbe.isReadable, errorMessage: handProbe.errorMessage)
+        ]
+
+        let anyReadable = roleCapabilities.values.contains { $0.isReadable }
+        guard anyReadable else {
+            let detail = arrowProbe.errorMessage ?? "CGS 光标探测失败"
             healthState = .unavailable(
                 reason: "当前系统暂不支持 CGS 光标替换（\(detail)）。系统光标保持不变，你仍可导入、试玩与校准。"
             )
@@ -358,18 +448,18 @@ final class CursorController: ObservableObject {
         }
 
         var notices: [String] = []
-        if probe.osVersion.majorVersion != 15 {
-            notices.append("当前 macOS \(probe.osVersion.majorVersion) 尚未在支持矩阵内完整验证，如遇光标异常可随时通过菜单栏恢复。")
+        if osVersion.majorVersion != 15 {
+            notices.append("当前 macOS \(osVersion.majorVersion) 尚未在支持矩阵内完整验证，如遇光标异常可随时通过菜单栏恢复。")
         }
         if let displayNotice = displayEval.notice {
             notices.append(displayNotice)
         }
 
         if notices.isEmpty {
-            healthState = .ready(osVersion: probe.osVersionString, displaySummary: displayEval.summary)
+            healthState = .ready(osVersion: osVersionString, displaySummary: displayEval.summary)
         } else {
             healthState = .readyWithNotice(
-                osVersion: probe.osVersionString,
+                osVersion: osVersionString,
                 displaySummary: displayEval.summary,
                 notice: notices.joined(separator: " ")
             )
@@ -388,19 +478,51 @@ final class CursorController: ObservableObject {
     }
 
     func reapplyLastEntryAfterCrash() {
-        guard let id = crashRecoveredEntryID, let entry = library.entry(id: id) else {
-            crashRecoveryNotice = nil
-            return
-        }
-        selectEntry(entry)
+        let entriesToRestore = crashRecoveredEntriesByRole
         crashRecoveryNotice = nil
-        crashRecoveredEntryID = nil
-        apply()
+        crashRecoveredEntriesByRole = [:]
+        guard !entriesToRestore.isEmpty else { return }
+
+        var appliedRoles: [String] = []
+        var failureDetails: [String] = []
+        var warnings: [String] = []
+        var selectedAny = false
+        for role in CursorRole.coreApplicableRoles {
+            guard let id = entriesToRestore[role] else { continue }
+            guard let entry = library.entry(id: id),
+                  let cursor = try? makeImportedCursor(entry: entry) else {
+                failureDetails.append("\(role.displayName)：光标文件不可读或已移除")
+                continue
+            }
+            if !selectedAny {
+                selectEntry(entry)
+                selectedAny = true
+            }
+            switch apply(cursor: cursor, targetRole: role, isAutomatic: false, refreshImmediately: false, manageUIState: false) {
+            case .applied(let warning):
+                appliedRoles.append(role.shortBadgeName)
+                if let warning {
+                    warnings.append("\(role.shortBadgeName)：\(warning)")
+                }
+            case .failed(let detail):
+                failureDetails.append(detail)
+            case .stale:
+                break
+            }
+        }
+        if !appliedRoles.isEmpty {
+            engine.refreshCursor()
+        }
+        let combinedErrors = failureDetails + warnings
+        errorMessage = combinedErrors.isEmpty ? nil : combinedErrors.joined(separator: "；")
+        if !appliedRoles.isEmpty {
+            lifecycleNotice = "已重新应用 \(appliedRoles.joined(separator: "、"))。"
+        }
     }
 
     func dismissCrashRecoveryNotice() {
         crashRecoveryNotice = nil
-        crashRecoveredEntryID = nil
+        crashRecoveredEntriesByRole = [:]
     }
 
     func dismissLifecycleNotice() {
@@ -420,17 +542,17 @@ final class CursorController: ObservableObject {
         retryWorkItem = nil
         applyGeneration &+= 1
 
-        restoreSystemCursorSafely(clearPersistentSnapshot: true)
+        restoreAllSystemCursorsSafely(clearPersistentSnapshot: true)
         loginItemManager.unregisterIfNeeded()
 
         sessionState = .empty
         sessionStore.clearAll()
-        appliedItemID = nil
-        appliedExpectation = nil
+        appliedEntryIDsByRole = [:]
+        appliedExpectationsByRole = [:]
         crashRecoveryNotice = nil
-        crashRecoveredEntryID = nil
+        crashRecoveredEntriesByRole = [:]
         errorMessage = nil
-        lifecycleNotice = "已恢复系统默认光标、注销登录自启并清除应用会话状态（光标库与原始文件未删除）。"
+        lifecycleNotice = "已恢复全部系统默认光标、注销登录自启并清除应用会话状态（光标库与原始文件未删除）。"
     }
 
     func handleDrop(providers: [NSItemProvider]) -> Bool {
@@ -671,10 +793,14 @@ final class CursorController: ObservableObject {
 
     func removeEntry(_ entry: LibraryEntry) {
         do {
-            if appliedItemID == entry.id {
-                restore()
-            } else if sessionState.lastAppliedEntryID == entry.id {
-                sessionState.lastAppliedEntryID = nil
+            for role in CursorRole.coreApplicableRoles where appliedEntryIDsByRole[role] == entry.id {
+                restore(role: role)
+            }
+            var savedRoles = sessionState.resolvedEntriesByRole
+            let hadInSession = savedRoles.values.contains(entry.id)
+            if hadInSession {
+                savedRoles = savedRoles.filter { $0.value != entry.id }
+                sessionState.setAppliedEntries(savedRoles)
                 sessionStore.save(sessionState)
             }
             try library.remove(id: entry.id)
@@ -682,9 +808,7 @@ final class CursorController: ObservableObject {
             if duplicateRequest?.existing.id == entry.id {
                 duplicateRequest = nil
             }
-            if crashRecoveredEntryID == entry.id {
-                crashRecoveredEntryID = nil
-            }
+            crashRecoveredEntriesByRole = crashRecoveredEntriesByRole.filter { $0.value != entry.id }
             if item?.id == entry.id {
                 if let fallback = library.entries.last {
                     selectEntry(fallback)
@@ -720,7 +844,138 @@ final class CursorController: ObservableObject {
 
     func apply() {
         guard let item else { return }
-        apply(cursor: item, isAutomatic: false)
+        _ = apply(cursor: item, targetRole: item.targetRole, isAutomatic: false, refreshImmediately: true, manageUIState: true)
+    }
+
+    func applyPackCoreRoles() {
+        guard let item else { return }
+        let candidates = corePackEntries(for: item).filter { canApply(role: $0.role) }
+        guard !candidates.isEmpty else {
+            errorMessage = "当前指针包中没有可在本系统应用的核心角色。"
+            return
+        }
+
+        var validEntries: [(role: CursorRole, entry: LibraryEntry)] = []
+        var uncalibratedEntries: [(role: CursorRole, entry: LibraryEntry)] = []
+        var unreadableEntries: [(role: CursorRole, entry: LibraryEntry)] = []
+        for pair in candidates {
+            if let loaded = try? makeImportedCursor(entry: pair.entry) {
+                if loaded.needsCalibration {
+                    uncalibratedEntries.append(pair)
+                } else {
+                    validEntries.append(pair)
+                }
+            } else {
+                unreadableEntries.append(pair)
+            }
+        }
+
+        if validEntries.isEmpty && uncalibratedEntries.isEmpty {
+            let names = unreadableEntries.map { $0.role.shortBadgeName }.joined(separator: "、")
+            errorMessage = "当前指针包中的核心角色文件无法读取（\(names)），请重新导入后再试。"
+            return
+        }
+
+        if !uncalibratedEntries.isEmpty {
+            pendingPackApplyConfirmation = PendingPackApplyConfirmation(
+                packName: item.packName ?? item.displayName,
+                validEntries: validEntries,
+                uncalibratedEntries: uncalibratedEntries,
+                unreadableEntries: unreadableEntries
+            )
+            return
+        }
+
+        applyPackBatch(validEntries, skippedUncalibrated: [], unreadableEntries: unreadableEntries)
+    }
+
+    func executePackCoreRolesApply(includeUncalibrated: Bool) {
+        guard let pending = pendingPackApplyConfirmation else { return }
+        pendingPackApplyConfirmation = nil
+        if includeUncalibrated {
+            applyPackBatch(
+                pending.validEntries + pending.uncalibratedEntries,
+                skippedUncalibrated: [],
+                unreadableEntries: pending.unreadableEntries
+            )
+        } else {
+            applyPackBatch(
+                pending.validEntries,
+                skippedUncalibrated: pending.uncalibratedEntries,
+                unreadableEntries: pending.unreadableEntries
+            )
+        }
+    }
+
+    private func applyPackBatch(
+        _ targets: [(role: CursorRole, entry: LibraryEntry)],
+        skippedUncalibrated: [(role: CursorRole, entry: LibraryEntry)],
+        unreadableEntries: [(role: CursorRole, entry: LibraryEntry)] = []
+    ) {
+        var appliedRoles: [String] = []
+        var failedRoles: [String] = unreadableEntries.map { $0.role.shortBadgeName }
+        var failureDetails: [String] = unreadableEntries.map { "\($0.role.displayName)：文件不可读或已损坏" }
+        var warnings: [String] = []
+
+        for pair in targets {
+            guard let loaded = try? makeImportedCursor(entry: pair.entry) else {
+                failedRoles.append(pair.role.shortBadgeName)
+                failureDetails.append("\(pair.role.displayName)：文件不可读或已损坏")
+                continue
+            }
+            switch apply(cursor: loaded, targetRole: pair.role, isAutomatic: false, refreshImmediately: false, manageUIState: false) {
+            case .applied(let warning):
+                appliedRoles.append(pair.role.shortBadgeName)
+                if let warning {
+                    warnings.append("\(pair.role.shortBadgeName)：\(warning)")
+                }
+            case .failed(let detail):
+                failedRoles.append(pair.role.shortBadgeName)
+                failureDetails.append(detail)
+            case .stale:
+                break
+            }
+        }
+        if !appliedRoles.isEmpty {
+            engine.refreshCursor()
+        }
+
+        let combinedErrors = failureDetails + warnings
+        errorMessage = combinedErrors.isEmpty ? nil : combinedErrors.joined(separator: "；")
+
+        var parts: [String] = []
+        if !appliedRoles.isEmpty {
+            parts.append("已应用 \(appliedRoles.joined(separator: "、"))")
+        }
+        if !skippedUncalibrated.isEmpty {
+            let skippedNames = skippedUncalibrated.map { $0.role.shortBadgeName }.joined(separator: "、")
+            parts.append("已跳过越界未校准项（\(skippedNames)）")
+        }
+        if !failedRoles.isEmpty {
+            parts.append("失败（\(failedRoles.joined(separator: "、"))）")
+        }
+        if !parts.isEmpty {
+            lifecycleNotice = parts.joined(separator: "；") + "。"
+        }
+    }
+
+    func restore(role: CursorRole) {
+        retryWorkItem?.cancel()
+        retryWorkItem = nil
+        applyGeneration &+= 1
+
+        let cgsKey = cgsKey(for: role)
+        restoreSingleRoleSafely(key: cgsKey)
+        appliedEntryIDsByRole.removeValue(forKey: role)
+        appliedExpectationsByRole.removeValue(forKey: role)
+        sessionState.setAppliedEntries(appliedEntryIDsByRole)
+        if appliedEntryIDsByRole.isEmpty {
+            sessionState.activeSessionApplied = false
+            sessionState.cleanExit = true
+            sessionStore.clearSnapshot()
+        }
+        sessionStore.save(sessionState)
+        errorMessage = nil
     }
 
     func restore() {
@@ -728,10 +983,10 @@ final class CursorController: ObservableObject {
         retryWorkItem = nil
         applyGeneration &+= 1
 
-        restoreSystemCursorSafely(clearPersistentSnapshot: true)
-        appliedItemID = nil
-        appliedExpectation = nil
-        sessionState.lastAppliedEntryID = nil
+        restoreAllSystemCursorsSafely(clearPersistentSnapshot: true)
+        appliedEntryIDsByRole = [:]
+        appliedExpectationsByRole = [:]
+        sessionState.setAppliedEntries([:])
         sessionState.activeSessionApplied = false
         sessionState.cleanExit = true
         sessionState.lastFailureReason = nil
@@ -749,12 +1004,12 @@ final class CursorController: ObservableObject {
         retryWorkItem = nil
         applyGeneration &+= 1
 
-        let hadAppliedCursor = appliedItemID != nil || sessionState.activeSessionApplied
+        let hadAppliedCursor = !appliedEntryIDsByRole.isEmpty || sessionState.activeSessionApplied
         if hadAppliedCursor {
-            restoreSystemCursorSafely(clearPersistentSnapshot: true)
+            restoreAllSystemCursorsSafely(clearPersistentSnapshot: true)
         }
-        appliedItemID = nil
-        appliedExpectation = nil
+        appliedEntryIDsByRole = [:]
+        appliedExpectationsByRole = [:]
         sessionState.activeSessionApplied = false
         sessionState.cleanExit = true
         sessionStore.save(sessionState)
@@ -951,14 +1206,14 @@ final class CursorController: ObservableObject {
                     cacheSummary(for: entry, asset: imported.asset, needsCalibration: imported.needsCalibration)
                 }
                 if let role = entry.role {
-                    let applyNote = entry.isApplicableInMVP ? "可应用到系统箭头" : "已保存，MVP 暂不应用"
+                    let applyNote = role.isCoreApplicable ? "可\(role.applyActionTitle)" : "已保存，v1.1 支持应用"
                     activeBatchItems.append(ImportReportItem(
                         kind: .imported,
                         displayTarget: "\(role.displayName)（\(entry.fileName)）",
                         message: applyNote
                     ))
                 } else {
-                    let label = outcome.schemeName != nil ? "未关联角色（独立光标），可应用到系统箭头" : "散文件光标，可应用到系统箭头"
+                    let label = outcome.schemeName != nil ? "未关联角色（独立光标），默认可应用到系统箭头" : "散文件光标，默认可应用到系统箭头"
                     activeBatchItems.append(ImportReportItem(
                         kind: .imported,
                         displayTarget: entry.fileName,
@@ -972,7 +1227,7 @@ final class CursorController: ObservableObject {
             for kept in summary.keptEntries {
                 let target = kept.role.map { "\($0.displayName)（\(kept.entry.fileName)）" } ?? kept.entry.fileName
                 let detail = kept.upgradedToApplicable
-                    ? "已保留现有条目与校准，并升级为可应用箭头"
+                    ? "已保留现有条目与校准，并升级为可应用核心角色"
                     : "已保留现有条目与校准"
                 activeBatchItems.append(ImportReportItem(
                     kind: .keptExisting,
@@ -1048,7 +1303,7 @@ final class CursorController: ObservableObject {
                     cacheSummary(for: entry, asset: imported.asset, needsCalibration: imported.needsCalibration)
                 }
                 let roleText = entry.role?.displayName ?? "光标"
-                let applyNote = entry.isApplicableInMVP ? "可应用到系统箭头" : "已保存，MVP 暂不应用"
+                let applyNote = entry.role.map { $0.isCoreApplicable ? "可\($0.applyActionTitle)" : "已保存，v1.1 支持应用" } ?? "默认可应用到系统箭头"
                 activeBatchItems.append(ImportReportItem(
                     kind: .imported,
                     displayTarget: "\(roleText)（\(entry.fileName)）",
@@ -1061,7 +1316,7 @@ final class CursorController: ObservableObject {
             for kept in summary.keptEntries {
                 let target = kept.role.map { "\($0.displayName)（\(kept.entry.fileName)）" } ?? kept.entry.fileName
                 let detail = kept.upgradedToApplicable
-                    ? "已保留现有条目与校准，并升级为可应用箭头"
+                    ? "已保留现有条目与校准，并升级为可应用核心角色"
                     : "已保留现有条目与校准"
                 activeBatchItems.append(ImportReportItem(
                     kind: .keptExisting,
@@ -1229,6 +1484,18 @@ final class CursorController: ObservableObject {
         )
     }
 
+    private func cgsKey(for role: CursorRole) -> String {
+        if let cap = roleCapabilities[role] {
+            return cap.key
+        }
+        switch role {
+        case .arrow: return "com.apple.coregraphics.Arrow"
+        case .ibeam: return "com.apple.coregraphics.IBeam"
+        case .hand: return "com.apple.cursor.13"
+        default: return "com.apple.coregraphics.Arrow"
+        }
+    }
+
     private func handleStartupSessionRecoveryIfNeeded() -> Bool {
         if let previousError = sessionState.lastFailureReason, !previousError.isEmpty {
             lifecycleNotice = previousError
@@ -1240,8 +1507,10 @@ final class CursorController: ObservableObject {
             return false
         }
 
-        restoreSystemCursorSafely(clearPersistentSnapshot: true)
-        crashRecoveredEntryID = sessionState.lastAppliedEntryID
+        restoreAllSystemCursorsSafely(clearPersistentSnapshot: true)
+        crashRecoveredEntriesByRole = sessionState.resolvedEntriesByRole
+        // 清空持久化已应用条目，避免用户不重新应用而正常退出后在下次启动自动复活崩溃光标
+        sessionState.setAppliedEntries([:])
         sessionState.activeSessionApplied = false
         sessionState.cleanExit = true
         sessionStore.save(sessionState)
@@ -1251,97 +1520,181 @@ final class CursorController: ObservableObject {
     }
 
     private func restorePreviousSessionOnStartup() {
-        guard let lastID = sessionState.lastAppliedEntryID,
-              let entry = library.entry(id: lastID) else {
+        let savedMap = sessionState.resolvedEntriesByRole
+        guard !savedMap.isEmpty else {
             if let latest = library.entries.last {
                 selectEntry(latest)
             }
             return
         }
 
-        selectEntry(entry)
-        guard sessionState.cleanExit, let loaded = item, loaded.isApplicableInMVP else { return }
+        if let preferredID = CursorRole.coreApplicableRoles.compactMap({ savedMap[$0] }).first,
+           let entry = library.entry(id: preferredID) {
+            selectEntry(entry)
+        } else if let latest = library.entries.last {
+            selectEntry(latest)
+        }
 
+        guard sessionState.cleanExit else { return }
         guard healthState.canApply else {
-            lifecycleNotice = "当前系统环境暂不支持自动恢复上次光标，系统箭头保持默认。"
+            lifecycleNotice = "当前系统环境暂不支持自动恢复上次光标，系统光标保持默认。"
             return
         }
 
-        if loaded.needsCalibration {
-            lifecycleNotice = "上次使用的光标热点越界且未校准，未自动应用，请先校准后再启用。"
-            return
+        var appliedAny = false
+        var skippedCalibration: [String] = []
+        var notices: [String] = []
+        for role in CursorRole.coreApplicableRoles {
+            guard let entryID = savedMap[role],
+                  let entry = library.entry(id: entryID),
+                  let loaded = try? makeImportedCursor(entry: entry),
+                  canApply(role: role) else { continue }
+            if loaded.needsCalibration {
+                skippedCalibration.append(role.shortBadgeName)
+                continue
+            }
+            switch apply(cursor: loaded, targetRole: role, isAutomatic: true, refreshImmediately: false, manageUIState: false) {
+            case .applied(let warning):
+                appliedAny = true
+                if let warning {
+                    notices.append("\(role.shortBadgeName)：\(warning)")
+                }
+            case .failed(let detail):
+                notices.append(detail)
+            case .stale:
+                break
+            }
         }
-
-        apply(cursor: loaded, isAutomatic: true)
+        if appliedAny {
+            engine.refreshCursor()
+        }
+        if !skippedCalibration.isEmpty {
+            notices.append("上次使用的 \(skippedCalibration.joined(separator: "、")) 热点越界且未校准，未自动应用，请先校准后再启用。")
+        }
+        if !notices.isEmpty {
+            lifecycleNotice = notices.joined(separator: " ")
+        }
     }
 
-    private func apply(cursor: ImportedCursor, isAutomatic: Bool) {
+    @discardableResult
+    private func apply(
+        cursor: ImportedCursor,
+        targetRole: CursorRole,
+        isAutomatic: Bool,
+        refreshImmediately: Bool = true,
+        manageUIState: Bool = true
+    ) -> SingleApplyOutcome {
         duplicateRequest = nil
         retryWorkItem?.cancel()
         retryWorkItem = nil
 
-        guard cursor.isApplicableInMVP else {
-            errorMessage = "当前条目为“\(cursor.role?.displayName ?? "非箭头角色")”，已保存在本地库中可供试玩与校准，MVP 暂只支持应用常规选择（箭头）。"
-            return
+        guard targetRole.isCoreApplicable else {
+            let msg = "当前条目为“\(cursor.role?.displayName ?? "非核心角色")”，已保存在本地库中可供试玩与校准，v1.1 将支持应用。"
+            if manageUIState { errorMessage = msg }
+            return .failed(msg)
         }
 
         guard healthState.canApply else {
-            errorMessage = healthState.noticeText ?? "当前系统不支持 CGS 光标替换，系统光标保持不变；你仍可导入、试玩与校准。"
-            return
+            let msg = healthState.noticeText ?? "当前系统不支持 CGS 光标替换，系统光标保持不变；你仍可导入、试玩与校准。"
+            if manageUIState { errorMessage = msg }
+            return .failed(msg)
+        }
+
+        guard canApply(role: targetRole) else {
+            let msg = capabilityNotice(for: targetRole) ?? "当前系统暂不支持替换\(targetRole.displayName)。"
+            if manageUIState { errorMessage = msg }
+            return .failed(msg)
         }
 
         applyGeneration &+= 1
         let currentGeneration = applyGeneration
-        let previousAppliedID = appliedItemID
+        let previousAppliedID = appliedEntryIDsByRole[targetRole]
+        let key = cgsKey(for: targetRole)
 
         do {
-            let expectation = try registerCursorToSystem(cursor)
-            guard currentGeneration == applyGeneration else { return }
+            let result = try registerCursorToSystem(
+                cursor,
+                role: targetRole,
+                key: key,
+                refresh: refreshImmediately,
+                allowSnapshotCreation: previousAppliedID == nil
+            )
+            guard currentGeneration == applyGeneration else { return .stale }
 
-            appliedItemID = cursor.id
-            appliedExpectation = expectation
+            appliedEntryIDsByRole[targetRole] = cursor.id
+            appliedExpectationsByRole[targetRole] = result.expectation
             crashRecoveryNotice = nil
-            crashRecoveredEntryID = nil
-            sessionState.lastAppliedEntryID = cursor.id
+            crashRecoveredEntriesByRole = [:]
+            sessionState.setAppliedEntries(appliedEntryIDsByRole)
             sessionState.activeSessionApplied = true
             sessionState.cleanExit = false
             sessionState.lastFailureReason = nil
             sessionStore.save(sessionState)
+            if manageUIState {
+                errorMessage = result.warning
+            }
+            return .applied(warning: result.warning)
         } catch {
-            guard currentGeneration == applyGeneration else { return }
+            guard currentGeneration == applyGeneration else { return .stale }
             let message = errorDescription(error)
             if isAutomatic {
-                restoreSystemCursorSafely(clearPersistentSnapshot: true)
-                appliedItemID = nil
-                appliedExpectation = nil
-                sessionState.activeSessionApplied = false
-                sessionState.cleanExit = true
-                sessionState.lastFailureReason = "自动恢复上次光标失败，已保持系统默认光标：\(message)"
+                restoreSingleRoleSafely(key: key)
+                appliedEntryIDsByRole.removeValue(forKey: targetRole)
+                appliedExpectationsByRole.removeValue(forKey: targetRole)
+                sessionState.setAppliedEntries(appliedEntryIDsByRole)
+                if appliedEntryIDsByRole.isEmpty {
+                    sessionState.activeSessionApplied = false
+                    sessionState.cleanExit = true
+                }
+                let detail = "自动恢复\(targetRole.displayName)失败，已保持系统默认：\(message)"
+                sessionState.lastFailureReason = detail
                 sessionStore.save(sessionState)
-                lifecycleNotice = sessionState.lastFailureReason
-                return
+                if manageUIState {
+                    lifecycleNotice = detail
+                }
+                return .failed(detail)
             }
 
             if let previousAppliedID,
                let prevEntry = library.entry(id: previousAppliedID),
                let prevCursor = try? makeImportedCursor(entry: prevEntry),
-               let restoredExpectation = try? registerCursorToSystem(prevCursor) {
-                appliedItemID = previousAppliedID
-                appliedExpectation = restoredExpectation
-                errorMessage = "应用失败，已保持原自定义光标：\(message)"
+               let restored = try? registerCursorToSystem(
+                   prevCursor,
+                   role: targetRole,
+                   key: key,
+                   refresh: true,
+                   allowSnapshotCreation: false
+               ) {
+                appliedEntryIDsByRole[targetRole] = previousAppliedID
+                appliedExpectationsByRole[targetRole] = restored.expectation
+                let detail = "\(targetRole.displayName)应用失败，已保持原自定义光标：\(message)"
+                if manageUIState { errorMessage = detail }
+                return .failed(detail)
             } else {
-                restoreSystemCursorSafely(clearPersistentSnapshot: true)
-                appliedItemID = nil
-                appliedExpectation = nil
-                sessionState.activeSessionApplied = false
-                sessionState.cleanExit = true
+                restoreSingleRoleSafely(key: key)
+                appliedEntryIDsByRole.removeValue(forKey: targetRole)
+                appliedExpectationsByRole.removeValue(forKey: targetRole)
+                sessionState.setAppliedEntries(appliedEntryIDsByRole)
+                if appliedEntryIDsByRole.isEmpty {
+                    sessionState.activeSessionApplied = false
+                    sessionState.cleanExit = true
+                    sessionStore.clearSnapshot()
+                }
                 sessionStore.save(sessionState)
-                errorMessage = "应用失败，已回退系统默认光标：\(message)"
+                let detail = "\(targetRole.displayName)应用失败，已回退系统默认：\(message)"
+                if manageUIState { errorMessage = detail }
+                return .failed(detail)
             }
         }
     }
 
-    private func registerCursorToSystem(_ cursor: ImportedCursor) throws -> AppliedCursorExpectation {
+    private func registerCursorToSystem(
+        _ cursor: ImportedCursor,
+        role: CursorRole,
+        key: String,
+        refresh: Bool,
+        allowSnapshotCreation: Bool
+    ) throws -> (expectation: AppliedCursorExpectation, warning: String?) {
         let snapshotDir = sessionStore.snapshotDirectory
         switch cursor.asset {
         case .cur(let file):
@@ -1350,14 +1703,20 @@ final class CursorController: ObservableObject {
                 image: file.primary.image,
                 hotspot: cursor.hotspot,
                 snapshotDirectory: snapshotDir,
-                keep: true
+                keep: true,
+                refresh: refresh,
+                allowSnapshotCreation: allowSnapshotCreation
             )
-            errorMessage = nil
-            return AppliedCursorExpectation(
-                entryID: cursor.id,
-                size: CGSize(width: file.primary.width, height: file.primary.height),
-                hotspot: cursor.hotspot,
-                frameCount: 1
+            return (
+                AppliedCursorExpectation(
+                    role: role,
+                    key: key,
+                    entryID: cursor.id,
+                    size: CGSize(width: file.primary.width, height: file.primary.height),
+                    hotspot: cursor.hotspot,
+                    frameCount: 1
+                ),
+                nil
             )
 
         case .ani(let file):
@@ -1373,14 +1732,20 @@ final class CursorController: ObservableObject {
                     frameDuration: sheet.frameDuration,
                     additionalSheets: extras,
                     snapshotDirectory: snapshotDir,
-                    keep: true
+                    keep: true,
+                    refresh: refresh,
+                    allowSnapshotCreation: allowSnapshotCreation
                 )
-                errorMessage = nil
-                return AppliedCursorExpectation(
-                    entryID: cursor.id,
-                    size: CGSize(width: file.width, height: file.height),
-                    hotspot: cursor.hotspot,
-                    frameCount: UInt(sheet.frameCount)
+                return (
+                    AppliedCursorExpectation(
+                        role: role,
+                        key: key,
+                        entryID: cursor.id,
+                        size: CGSize(width: file.width, height: file.height),
+                        hotspot: cursor.hotspot,
+                        frameCount: UInt(sheet.frameCount)
+                    ),
+                    nil
                 )
             } catch {
                 _ = try engine.apply(
@@ -1388,37 +1753,44 @@ final class CursorController: ObservableObject {
                     image: file.frames[0].image,
                     hotspot: cursor.hotspot,
                     snapshotDirectory: snapshotDir,
-                    keep: true
+                    keep: true,
+                    refresh: refresh,
+                    allowSnapshotCreation: allowSnapshotCreation
                 )
-                errorMessage = "动画注册失败，已改用第一帧静态显示：\(errorDescription(error))"
-                return AppliedCursorExpectation(
-                    entryID: cursor.id,
-                    size: CGSize(width: file.frames[0].image.width, height: file.frames[0].image.height),
-                    hotspot: cursor.hotspot,
-                    frameCount: 1
+                return (
+                    AppliedCursorExpectation(
+                        role: role,
+                        key: key,
+                        entryID: cursor.id,
+                        size: CGSize(width: file.frames[0].image.width, height: file.frames[0].image.height),
+                        hotspot: cursor.hotspot,
+                        frameCount: 1
+                    ),
+                    "动画注册失败，已改用第一帧静态显示：\(errorDescription(error))"
                 )
             }
         }
     }
 
     private func handleSystemLifecycleEvent(reason: String) {
-        guard let appliedID = appliedItemID,
-              let expectation = appliedExpectation else {
-            return
-        }
-
+        guard !appliedExpectationsByRole.isEmpty else { return }
         let currentGeneration = applyGeneration
-        if engine.matchesCurrentCursor(
-            key: key,
-            expectedSize: expectation.size,
-            expectedHotspot: expectation.hotspot,
-            expectedFrameCount: expectation.frameCount
-        ) {
-            return
+
+        var driftedRoles: [CursorRole] = []
+        for (role, expectation) in appliedExpectationsByRole {
+            if !engine.matchesCurrentCursor(
+                key: expectation.key,
+                expectedSize: expectation.size,
+                expectedHotspot: expectation.hotspot,
+                expectedFrameCount: expectation.frameCount
+            ) {
+                driftedRoles.append(role)
+            }
         }
+        guard !driftedRoles.isEmpty else { return }
 
         attemptReapplyAfterSystemEvent(
-            entryID: appliedID,
+            roles: driftedRoles,
             reason: reason,
             generation: currentGeneration,
             allowRetry: true
@@ -1426,64 +1798,119 @@ final class CursorController: ObservableObject {
     }
 
     private func attemptReapplyAfterSystemEvent(
-        entryID: UUID,
+        roles: [CursorRole],
         reason: String,
         generation: UInt64,
         allowRetry: Bool
     ) {
-        guard generation == applyGeneration, appliedItemID == entryID else { return }
+        guard generation == applyGeneration else { return }
 
-        guard let entry = library.entry(id: entryID),
-              let cursor = try? makeImportedCursor(entry: entry) else {
-            fallbackAfterSystemEventFailure(reason: reason, detail: "库中找不到已应用的光标文件")
-            return
+        var failedRoles: [CursorRole] = []
+        var lastErrorDetail = ""
+        var appliedAny = false
+
+        for role in roles {
+            guard let entryID = appliedEntryIDsByRole[role],
+                  let entry = library.entry(id: entryID),
+                  let cursor = try? makeImportedCursor(entry: entry) else {
+                failedRoles.append(role)
+                lastErrorDetail = "库中找不到已应用的光标文件"
+                continue
+            }
+            let key = cgsKey(for: role)
+            do {
+                let result = try registerCursorToSystem(
+                    cursor,
+                    role: role,
+                    key: key,
+                    refresh: false,
+                    allowSnapshotCreation: false
+                )
+                guard generation == applyGeneration else { return }
+                appliedExpectationsByRole[role] = result.expectation
+                appliedAny = true
+            } catch {
+                failedRoles.append(role)
+                lastErrorDetail = errorDescription(error)
+            }
         }
 
-        do {
-            let newExpectation = try registerCursorToSystem(cursor)
-            guard generation == applyGeneration else { return }
-            appliedExpectation = newExpectation
-        } catch {
-            guard generation == applyGeneration else { return }
-            if allowRetry {
-                retryWorkItem?.cancel()
-                let workItem = DispatchWorkItem { [weak self] in
-                    self?.attemptReapplyAfterSystemEvent(
-                        entryID: entryID,
-                        reason: reason,
-                        generation: generation,
-                        allowRetry: false
-                    )
-                }
-                retryWorkItem = workItem
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8, execute: workItem)
-            } else {
-                fallbackAfterSystemEventFailure(reason: reason, detail: errorDescription(error))
+        if appliedAny {
+            engine.refreshCursor()
+        }
+
+        guard !failedRoles.isEmpty, generation == applyGeneration else { return }
+        if allowRetry {
+            retryWorkItem?.cancel()
+            let workItem = DispatchWorkItem { [weak self] in
+                self?.attemptReapplyAfterSystemEvent(
+                    roles: failedRoles,
+                    reason: reason,
+                    generation: generation,
+                    allowRetry: false
+                )
             }
+            retryWorkItem = workItem
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8, execute: workItem)
+        } else {
+            fallbackAfterSystemEventFailure(roles: failedRoles, reason: reason, detail: lastErrorDetail)
         }
     }
 
-    private func fallbackAfterSystemEventFailure(reason: String, detail: String) {
-        restoreSystemCursorSafely(clearPersistentSnapshot: true)
-        appliedItemID = nil
-        appliedExpectation = nil
-        sessionState.activeSessionApplied = false
-        sessionState.cleanExit = true
-        sessionState.lastFailureReason = "\(reason)后重应用失败，已自动回退系统默认光标：\(detail)"
+    private func fallbackAfterSystemEventFailure(roles: [CursorRole], reason: String, detail: String) {
+        for role in roles {
+            restoreSingleRoleSafely(key: cgsKey(for: role))
+            appliedEntryIDsByRole.removeValue(forKey: role)
+            appliedExpectationsByRole.removeValue(forKey: role)
+        }
+        sessionState.setAppliedEntries(appliedEntryIDsByRole)
+        if appliedEntryIDsByRole.isEmpty {
+            sessionState.activeSessionApplied = false
+            sessionState.cleanExit = true
+            sessionStore.clearSnapshot()
+        }
+        let names = roles.map(\.shortBadgeName).joined(separator: "、")
+        sessionState.lastFailureReason = "\(reason)后重应用 \(names) 失败，已自动回退系统默认：\(detail)"
         sessionStore.save(sessionState)
         lifecycleNotice = sessionState.lastFailureReason
     }
 
-    private func restoreSystemCursorSafely(clearPersistentSnapshot: Bool) {
+    private func restoreSingleRoleSafely(key: String) {
         let snapshotDir = sessionStore.snapshotDirectory
+        let hasOtherApplied = appliedEntryIDsByRole.keys.contains { cgsKey(for: $0) != key }
+        let hasOtherSnapshotted = engine.snapshotKeys(at: snapshotDir).contains { $0 != key }
+        let shouldDisableDock = !hasOtherApplied && !hasOtherSnapshotted
         if engine.hasValidSnapshot(at: snapshotDir, key: key) {
             do {
-                try engine.restore(keys: [key], from: snapshotDir)
+                try engine.restore(keys: [key], from: snapshotDir, pruneRestoredKeys: true)
             } catch {
-                engine.fallbackToSystemArrow(key: key)
+                engine.fallbackToSystemArrow(key: key, disableDockOverride: shouldDisableDock)
             }
         } else {
-            engine.fallbackToSystemArrow(key: key)
+            engine.fallbackToSystemArrow(key: key, disableDockOverride: shouldDisableDock)
+        }
+    }
+
+    private func restoreAllSystemCursorsSafely(clearPersistentSnapshot: Bool) {
+        let snapshotDir = sessionStore.snapshotDirectory
+        let snapKeys = engine.snapshotKeys(at: snapshotDir)
+        if !snapKeys.isEmpty {
+            do {
+                try engine.restoreAll(from: snapshotDir)
+            } catch {
+                for (idx, key) in snapKeys.enumerated() {
+                    engine.fallbackToSystemArrow(key: key, disableDockOverride: idx == snapKeys.count - 1)
+                }
+            }
+        } else {
+            let fallbackKeys = Array(Set(appliedEntryIDsByRole.keys.map { cgsKey(for: $0) }))
+            if fallbackKeys.isEmpty {
+                engine.fallbackToSystemArrow(key: "com.apple.coregraphics.Arrow", disableDockOverride: true)
+            } else {
+                for (idx, key) in fallbackKeys.enumerated() {
+                    engine.fallbackToSystemArrow(key: key, disableDockOverride: idx == fallbackKeys.count - 1)
+                }
+            }
         }
         if clearPersistentSnapshot {
             sessionStore.clearSnapshot()
@@ -1601,6 +2028,7 @@ final class CursorController: ObservableObject {
             asset: asset,
             hotspot: hotspot,
             needsCalibration: needsCalibration,
+            packID: entry.packID,
             packName: entry.packName,
             schemeName: entry.schemeName,
             role: entry.role

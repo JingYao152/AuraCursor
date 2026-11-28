@@ -8,12 +8,18 @@ struct MenuBarView: View {
 
     var body: some View {
         Group {
-            if !controller.healthState.canApply {
+            if !controller.appliedRolesOrdered.isEmpty {
+                ForEach(controller.appliedRolesOrdered, id: \.self) { role in
+                    let name = controller.appliedDisplayName(for: role) ?? "已自定义"
+                    Text("\(role.shortBadgeName)：\(name)")
+                }
+                if !controller.healthState.canApply {
+                    Text("引擎受限：新应用已禁用")
+                }
+            } else if !controller.healthState.canApply {
                 Text("引擎受限：系统光标保持默认")
-            } else if let name = controller.appliedDisplayName {
-                Text("已应用：\(name)")
             } else {
-                Text("系统箭头：默认")
+                Text("系统光标：默认")
             }
 
             if controller.crashRecoveryNotice != nil {
@@ -22,10 +28,26 @@ struct MenuBarView: View {
 
             Divider()
 
-            Button("恢复系统光标") {
-                controller.restore()
+            if controller.appliedRolesOrdered.count == 1, let onlyRole = controller.appliedRolesOrdered.first {
+                Button(onlyRole.restoreActionTitle) {
+                    controller.restore(role: onlyRole)
+                }
+            } else if controller.appliedRolesOrdered.count > 1 {
+                ForEach(controller.appliedRolesOrdered, id: \.self) { role in
+                    Button(role.restoreActionTitle) {
+                        controller.restore(role: role)
+                    }
+                }
+
+                Button("恢复全部系统光标") {
+                    controller.restore()
+                }
+            } else {
+                Button("恢复系统光标") {
+                    controller.restore()
+                }
+                .disabled(true)
             }
-            .disabled(controller.appliedItemID == nil)
 
             Button("打开 AuraCursor 主窗口") {
                 openMainWindow()

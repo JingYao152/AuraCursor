@@ -119,13 +119,36 @@ struct CursorEngineHealthProbe {
     let errorMessage: String?
 }
 
+struct RoleCGSProbeResult {
+    let key: String
+    let isReadable: Bool
+    let errorMessage: String?
+}
+
 final class CursorEngine {
     static let defaultKeys = [
         "com.apple.coregraphics.Arrow",
         "com.apple.coregraphics.ArrowS",
         "com.apple.coregraphics.IBeam",
-        "com.apple.coregraphics.IBeamS"
+        "com.apple.coregraphics.IBeamS",
+        "com.apple.cursor.13"
     ]
+
+    /// 按 macOS 版本与可读性解析核心角色对应的 CGS 键名
+    func probeRoleKey(primary: String, sVariant: String? = nil) -> RoleCGSProbeResult {
+        let osVersion = ProcessInfo.processInfo.operatingSystemVersion
+        if osVersion.majorVersion >= 26, let sVariant {
+            if (try? copy(key: sVariant)) != nil {
+                return RoleCGSProbeResult(key: sVariant, isReadable: true, errorMessage: nil)
+            }
+        }
+        do {
+            _ = try copy(key: primary)
+            return RoleCGSProbeResult(key: primary, isReadable: true, errorMessage: nil)
+        } catch {
+            return RoleCGSProbeResult(key: primary, isReadable: false, errorMessage: "\(error)")
+        }
+    }
 
     private let cid: CGSConnectionID
 
@@ -202,14 +225,38 @@ final class CursorEngine {
         }
     }
 
-    func snapshot(keys: [String], to directory: URL) throws {
+    /// 增量合并快照：若目标目录已有 `manifest.json`，保留已有键的原始系统快照，仅补充缺失键。
+    /// - Parameters:
+    ///   - keys: 需要快照的 CGS 光标键名列表
+    ///   - directory: 快照目录
+    ///   - requireAll: 为 `true` 时，任一请求键未能成功生成完整快照即抛出错误
+    func snapshot(keys: [String], to directory: URL, requireAll: Bool = false) throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        var manifest = SnapshotManifest(
-            createdAt: ISO8601DateFormatter().string(from: Date()),
-            entries: [:]
-        )
+        let manifestURL = directory.appendingPathComponent("manifest.json")
+        var manifest: SnapshotManifest
+        if let existingData = try? Data(contentsOf: manifestURL),
+           let decoded = try? JSONDecoder().decode(SnapshotManifest.self, from: existingData) {
+            manifest = decoded
+        } else {
+            manifest = SnapshotManifest(
+                createdAt: ISO8601DateFormatter().string(from: Date()),
+                entries: [:]
+            )
+        }
 
+        var newlySnapshotted = 0
+        var keyErrors: [String: Error] = [:]
         for key in keys {
+            if let existing = manifest.entries[key] {
+                let allExist = !existing.images.isEmpty && existing.images.allSatisfy {
+                    FileManager.default.fileExists(atPath: directory.appendingPathComponent($0).path)
+                }
+                if allExist {
+                    continue
+                }
+                // 防止已应用自定义光标但磁盘 PNG 被删时，误将当前自定义光标覆盖存为原始系统快照
+                throw SpikeError.message("\(key): 已有快照记录但 PNG 文件缺失，请先恢复该系统光标后再重新应用")
+            }
             do {
                 let cursor = try copy(key: key)
                 var names: [String] = []
@@ -227,17 +274,48 @@ final class CursorEngine {
                     frameDuration: Double(cursor.frameDuration),
                     images: names
                 )
+                newlySnapshotted += 1
                 print("snapshotted \(key): \(names.count) image(s)")
             } catch {
+                keyErrors[key] = error
                 print("snapshot skipped \(key): \(error)")
+            }
+        }
+
+        if requireAll {
+            let missing = keys.filter { key in
+                guard let entry = manifest.entries[key], !entry.images.isEmpty else { return true }
+                return !entry.images.allSatisfy {
+                    FileManager.default.fileExists(atPath: directory.appendingPathComponent($0).path)
+                }
+            }
+            if !missing.isEmpty {
+                let detail = missing.map { key in
+                    if let err = keyErrors[key] {
+                        return "\(key) (\(err))"
+                    }
+                    return key
+                }.joined(separator: ", ")
+                throw SpikeError.message("snapshot failed for required key(s): \(detail)")
             }
         }
 
         guard !manifest.entries.isEmpty else {
             throw SpikeError.message("no cursor could be snapshotted; refusing to continue")
         }
-        let data = try JSONEncoder().encode(manifest)
-        try data.write(to: directory.appendingPathComponent("manifest.json"), options: .atomic)
+        if newlySnapshotted > 0 || !FileManager.default.fileExists(atPath: manifestURL.path) {
+            let data = try JSONEncoder().encode(manifest)
+            try data.write(to: manifestURL, options: .atomic)
+        }
+    }
+
+    func snapshotKeys(at directory: URL) -> [String] {
+        let manifestURL = directory.appendingPathComponent("manifest.json")
+        guard let data = try? Data(contentsOf: manifestURL),
+              let manifest = try? JSONDecoder().decode(SnapshotManifest.self, from: data) else {
+            return []
+        }
+        return Array(manifest.entries.keys)
     }
 
     func apply(key: String, imageURL: URL, hotspot: CGPoint, keep: Bool, hold: Int = 0) throws -> URL {
@@ -296,10 +374,12 @@ final class CursorEngine {
         return sizeMatch && hotspotMatch && current.frameCount == expectedFrameCount
     }
 
-    func fallbackToSystemArrow(key: String) {
-        try? remove(key: key)
+    func fallbackToSystemArrow(key: String, disableDockOverride: Bool = true) {
+        try? remove(key: key, disableDockOverride: disableDockOverride)
         resetCoreCursors()
-        CGSSetDockCursorOverride(cid, false)
+        if disableDockOverride {
+            CGSSetDockCursorOverride(cid, false)
+        }
         _ = CGSSetSystemDefinedCursor(cid, 0)
     }
 
@@ -309,7 +389,9 @@ final class CursorEngine {
         hotspot: CGPoint,
         snapshotDirectory: URL? = nil,
         keep: Bool,
-        hold: Int = 0
+        hold: Int = 0,
+        refresh: Bool = true,
+        allowSnapshotCreation: Bool = true
     ) throws -> URL {
         try apply(
             key: key,
@@ -320,7 +402,9 @@ final class CursorEngine {
             frameDuration: 0,
             snapshotDirectory: snapshotDirectory,
             keep: keep,
-            hold: hold
+            hold: hold,
+            refresh: refresh,
+            allowSnapshotCreation: allowSnapshotCreation
         )
     }
 
@@ -334,7 +418,9 @@ final class CursorEngine {
         additionalSheets: [CGImage] = [],
         snapshotDirectory: URL? = nil,
         keep: Bool,
-        hold: Int = 0
+        hold: Int = 0,
+        refresh: Bool = true,
+        allowSnapshotCreation: Bool = true
     ) throws -> URL {
         let expectedHeight = size.height * CGFloat(frameCount)
         guard frameCount >= 1,
@@ -354,13 +440,16 @@ final class CursorEngine {
             .appendingPathComponent("aura-spike-\(UUID().uuidString)", isDirectory: true)
         let reusedExistingSnapshot = snapshotDirectory != nil && hasValidSnapshot(at: targetSnapshotDir, key: key)
         if !reusedExistingSnapshot {
-            try snapshot(keys: [key], to: targetSnapshotDir)
+            guard allowSnapshotCreation else {
+                throw SpikeError.message("\(key): 当前角色已处于自定义状态但原始快照缺失，请先恢复该系统光标后再重新应用")
+            }
+            try snapshot(keys: [key], to: targetSnapshotDir, requireAll: true)
         }
         resetCoreCursors()
         var applied = false
         defer {
             if !applied {
-                try? restore(keys: [key], from: targetSnapshotDir)
+                try? restore(keys: [key], from: targetSnapshotDir, pruneRestoredKeys: !reusedExistingSnapshot)
             }
         }
 
@@ -379,7 +468,9 @@ final class CursorEngine {
             frameCount: frameCount,
             frameDuration: CGFloat(frameDuration)
         )
-        refreshCursor()
+        if refresh {
+            refreshCursor()
+        }
         if hold > 0 {
             Thread.sleep(forTimeInterval: TimeInterval(hold))
         }
@@ -440,7 +531,7 @@ final class CursorEngine {
         }
     }
 
-    private func refreshCursor() {
+    func refreshCursor() {
         CGSSetDockCursorOverride(cid, true)
         var scale: Float = 1
         if CGSGetCursorScale(cid, &scale) == .success {
@@ -450,37 +541,78 @@ final class CursorEngine {
         _ = CGSSetSystemDefinedCursor(cid, 0)
     }
 
-    func restore(keys: [String], from directory: URL) throws {
+    func restore(keys: [String], from directory: URL, pruneRestoredKeys: Bool = false) throws {
         let manifestURL = directory.appendingPathComponent("manifest.json")
         let data = try Data(contentsOf: manifestURL)
-        let manifest = try JSONDecoder().decode(SnapshotManifest.self, from: data)
+        var manifest = try JSONDecoder().decode(SnapshotManifest.self, from: data)
+
+        var succeededKeys: [String] = []
+        var pngsToDelete: [String] = []
+        var errors: [(String, Error)] = []
 
         for key in keys {
-            guard let entry = manifest.entries[key] else {
-                print("no snapshot for \(key); removing registered cursor")
-                try remove(key: key)
-                continue
+            do {
+                guard let entry = manifest.entries[key] else {
+                    print("no snapshot for \(key); removing registered cursor")
+                    try remove(key: key, disableDockOverride: false)
+                    succeededKeys.append(key)
+                    continue
+                }
+                let images = try entry.images.map { name in
+                    try readPNG(directory.appendingPathComponent(name))
+                }
+                try register(
+                    key: key,
+                    images: images,
+                    size: CGSize(width: entry.width, height: entry.height),
+                    hotspot: CGPoint(x: entry.hotspotX, y: entry.hotspotY),
+                    frameCount: entry.frameCount,
+                    frameDuration: CGFloat(entry.frameDuration)
+                )
+                print("restored \(key)")
+                succeededKeys.append(key)
+                if pruneRestoredKeys {
+                    pngsToDelete.append(contentsOf: entry.images)
+                    manifest.entries.removeValue(forKey: key)
+                }
+            } catch {
+                errors.append((key, error))
             }
-            let images = try entry.images.map { name in
-                try readPNG(directory.appendingPathComponent(name))
+        }
+
+        if pruneRestoredKeys && !succeededKeys.isEmpty {
+            for name in pngsToDelete {
+                try? FileManager.default.removeItem(at: directory.appendingPathComponent(name))
             }
-            try register(
-                key: key,
-                images: images,
-                size: CGSize(width: entry.width, height: entry.height),
-                hotspot: CGPoint(x: entry.hotspotX, y: entry.hotspotY),
-                frameCount: entry.frameCount,
-                frameDuration: CGFloat(entry.frameDuration)
-            )
-            print("restored \(key)")
+            if manifest.entries.isEmpty && errors.isEmpty {
+                try? FileManager.default.removeItem(at: directory)
+            } else if let updated = try? JSONEncoder().encode(manifest) {
+                try? updated.write(to: manifestURL, options: .atomic)
+            }
         }
 
         resetCoreCursors()
-        CGSSetDockCursorOverride(cid, false)
+        let remainingKeys = pruneRestoredKeys
+            ? Set(manifest.entries.keys)
+            : Set(manifest.entries.keys).subtracting(succeededKeys)
+        if remainingKeys.isEmpty {
+            CGSSetDockCursorOverride(cid, false)
+        }
         _ = CGSSetSystemDefinedCursor(cid, 0)
+
+        if !errors.isEmpty {
+            let detail = errors.map { "\($0.0): \($0.1)" }.joined(separator: "; ")
+            throw SpikeError.message("failed to restore key(s): \(detail)")
+        }
     }
 
-    func remove(key: String) throws {
+    func restoreAll(from directory: URL) throws {
+        let keys = snapshotKeys(at: directory)
+        guard !keys.isEmpty else { return }
+        try restore(keys: keys, from: directory, pruneRestoredKeys: true)
+    }
+
+    func remove(key: String, disableDockOverride: Bool = true) throws {
         var name = Array(key.utf8CString)
         let error = name.withUnsafeMutableBufferPointer { buffer in
             CGSRemoveRegisteredCursor(cid, buffer.baseAddress!, false)
@@ -488,14 +620,18 @@ final class CursorEngine {
         if error == .success {
             print("removed \(key)")
             resetCoreCursors()
-            CGSSetDockCursorOverride(cid, false)
+            if disableDockOverride {
+                CGSSetDockCursorOverride(cid, false)
+            }
             _ = CGSSetSystemDefinedCursor(cid, 0)
             return
         }
 
         let fallback = CGSSetSystemDefinedCursor(cid, 0)
         resetCoreCursors()
-        CGSSetDockCursorOverride(cid, false)
+        if disableDockOverride {
+            CGSSetDockCursorOverride(cid, false)
+        }
         print("remove \(key) returned \(error.rawValue); system arrow fallback returned \(fallback.rawValue)")
     }
 
