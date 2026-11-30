@@ -98,14 +98,11 @@ struct HotspotCalibrationView: View {
             ZStack(alignment: .topLeading) {
                 CheckerboardBackground(tileSize: 10)
 
-                Image(nsImage: NSImage(
-                    cgImage: asset.primaryImage,
-                    size: NSSize(width: width, height: height)
-                ))
-                .resizable()
-                .interpolation(.none)
-                .frame(width: imageSize.width, height: imageSize.height)
-                .offset(x: origin.x, y: origin.y)
+                Image(nsImage: asset.makeMultiRepNSImage())
+                    .resizable()
+                    .interpolation(asset.isVector ? .high : .none)
+                    .frame(width: imageSize.width, height: imageSize.height)
+                    .offset(x: origin.x, y: origin.y)
 
                 if showPixelGrid && scale >= 4 {
                     pixelGridOverlay(origin: origin, imageSize: imageSize, scale: scale)

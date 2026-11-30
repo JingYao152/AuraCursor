@@ -62,6 +62,12 @@ public struct CurImage {
     }
 }
 
+public struct CurMultiScaleRepresentations {
+    public let base: CurImage
+    public let nativeAdditionalImages: [CGImage]
+    public let hasNativeMultiScale: Bool
+}
+
 public struct CurFile {
     public let images: [CurImage]
 
@@ -69,6 +75,56 @@ public struct CurFile {
         images.max { lhs, rhs in
             lhs.width * lhs.height < rhs.width * rhs.height
         } ?? images[0]
+    }
+
+    /// 为多尺寸 `.cur` 组装逻辑 1x 基准图与原生 2x / 3x 附加位图切片。
+    public func multiScaleRepresentations() -> CurMultiScaleRepresentations {
+        guard images.count > 1 else {
+            return CurMultiScaleRepresentations(base: primary, nativeAdditionalImages: [], hasNativeMultiScale: false)
+        }
+
+        // 按尺寸去重，同尺寸优先保留更高色深
+        var bestBySize: [String: CurImage] = [:]
+        for img in images {
+            let key = "\(img.width)x\(img.height)"
+            if let existing = bestBySize[key] {
+                if img.bitsPerPixel > existing.bitsPerPixel {
+                    bestBySize[key] = img
+                }
+            } else {
+                bestBySize[key] = img
+            }
+        }
+        let sorted = bestBySize.values.sorted { lhs, rhs in
+            lhs.width * lhs.height < rhs.width * rhs.height
+        }
+
+        // 优先寻找成倍关系（如 32x32 + 64x64 [+ 96x96]），选取边长 <= 64 的最大基准图
+        var chosenBase: CurImage?
+        var chosenExtras: [CGImage] = []
+        for candidate in sorted.reversed() where max(candidate.width, candidate.height) <= 64 {
+            let match2x = sorted.first {
+                abs($0.width - candidate.width * 2) <= 2 && abs($0.height - candidate.height * 2) <= 2
+            }
+            let match3x = sorted.first {
+                abs($0.width - candidate.width * 3) <= 3 && abs($0.height - candidate.height * 3) <= 3
+            }
+            if let match2x {
+                chosenBase = candidate
+                chosenExtras = [match2x.image] + (match3x.map { [$0.image] } ?? [])
+                break
+            }
+        }
+
+        if let chosenBase {
+            return CurMultiScaleRepresentations(
+                base: chosenBase,
+                nativeAdditionalImages: chosenExtras,
+                hasNativeMultiScale: true
+            )
+        }
+
+        return CurMultiScaleRepresentations(base: primary, nativeAdditionalImages: [], hasNativeMultiScale: false)
     }
 
     init(images: [CurImage]) {

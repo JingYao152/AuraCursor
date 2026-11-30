@@ -334,12 +334,15 @@ struct CursorPlaygroundView: View {
 
     private var stageCornerBadge: some View {
         HStack(spacing: 6) {
-            Text("\(item.asset.width)×\(item.asset.height) px")
+            Text("\(item.asset.width)×\(item.asset.height) \(item.asset.isVector ? "pt" : "px")")
             if let ani = item.asset.aniFile {
                 Text("·")
                 Text("\(ani.frameCount) 帧")
                 Text("·")
                 Text(String(format: "%.2fs", ani.totalDuration))
+            } else if let badge = item.asset.multiScaleBadge {
+                Text("·")
+                Text(badge)
             } else if let cur = item.asset.curFile {
                 Text("·")
                 Text("\(cur.primary.bitsPerPixel) bpp")
@@ -457,13 +460,10 @@ struct CursorAssetPreviewView: View {
                 height: asset.height
             )
         } else {
-            Image(nsImage: NSImage(
-                cgImage: asset.primaryImage,
-                size: NSSize(width: asset.width, height: asset.height)
-            ))
-            .resizable()
-            .interpolation(.none)
-            .scaledToFit()
+            Image(nsImage: asset.makeMultiRepNSImage())
+                .resizable()
+                .interpolation(asset.isVector ? .high : .none)
+                .scaledToFit()
         }
     }
 }
@@ -612,10 +612,7 @@ final class PlaygroundTrackingNSView: NSView {
             }
             delays = ani.frames.map { max($0.delay, 1.0 / 60.0) }
         } else {
-            let nsImage = NSImage(
-                cgImage: asset.primaryImage,
-                size: NSSize(width: asset.width, height: asset.height)
-            )
+            let nsImage = asset.makeMultiRepNSImage()
             cursors = [NSCursor(image: nsImage, hotSpot: clampedHotspot)]
             delays = []
         }

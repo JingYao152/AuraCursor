@@ -24,6 +24,7 @@
 		93D9488249981631DA84DFF2 /* AuraCursorApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E2F45BE009A4E73C232C860 /* AuraCursorApp.swift */; };
 		96E6570D2E74A9BC31CC3813 /* CoreGraphics.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 7357668E37ACEEAD4796F3F3 /* CoreGraphics.framework */; };
 		9844EA61ABE6C50A0C08C13C /* CursorSessionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9C2AC4E064DF2FDF48E63ED /* CursorSessionStore.swift */; };
+		9A6F357519F10E55DCD1DE49 /* SvgFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71412899569D7A121C672BC9 /* SvgFile.swift */; };
 		A33E963F636C6FBDA5AEFC2F /* CursorEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7072F797D1502FFF0071FF9F /* CursorEngine.swift */; };
 		A48B3BFAA9E996FC0036915B /* ImportReportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42C9C57BF89FBBD566FB4985 /* ImportReportView.swift */; };
 		A97FF793707566F98754EF24 /* DiagnosticLogger.swift in Sources */ = {isa = PBXBuildFile; fileRef = D30E7371CBC4BFD140FFE0C9 /* DiagnosticLogger.swift */; };
@@ -51,6 +52,7 @@
 		629E2E42465BC51363B3CEE1 /* CursorPlaygroundView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CursorPlaygroundView.swift; sourceTree = "<group>"; };
 		64F1E1921188C50901B8DF17 /* ServiceManagement.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ServiceManagement.framework; path = System/Library/Frameworks/ServiceManagement.framework; sourceTree = SDKROOT; };
 		7072F797D1502FFF0071FF9F /* CursorEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CursorEngine.swift; sourceTree = "<group>"; };
+		71412899569D7A121C672BC9 /* SvgFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SvgFile.swift; sourceTree = "<group>"; };
 		71F8580336D0537854C80E42 /* LoginItemManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginItemManager.swift; sourceTree = "<group>"; };
 		735342FD166515C2AE803795 /* ZipPackImporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZipPackImporter.swift; sourceTree = "<group>"; };
 		7357668E37ACEEAD4796F3F3 /* CoreGraphics.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreGraphics.framework; path = System/Library/Frameworks/CoreGraphics.framework; sourceTree = SDKROOT; };
@@ -110,6 +112,7 @@
 				D30E7371CBC4BFD140FFE0C9 /* DiagnosticLogger.swift */,
 				8534AD00D8002A0F3156848E /* FolderPackImporter.swift */,
 				0F83A3E4A19DF91892B69365 /* InfParser.swift */,
+				71412899569D7A121C672BC9 /* SvgFile.swift */,
 				89064207D59FF4E2063CFB85 /* ZipArchiveReader.swift */,
 				735342FD166515C2AE803795 /* ZipPackImporter.swift */,
 			);
@@ -265,6 +268,7 @@
 				92D0BF0B8BCC435071A83776 /* LoginItemManager.swift in Sources */,
 				DC3F526022A4889AE9C43E7B /* MenuBarView.swift in Sources */,
 				44851F8E891D13C107E43EB4 /* SchemePickerSheet.swift in Sources */,
+				9A6F357519F10E55DCD1DE49 /* SvgFile.swift in Sources */,
 				B2492188CCEEED25730870A4 /* SystemLifecycleObserver.swift in Sources */,
 				D5BD25E55ACDD99EC509CF64 /* ZipArchiveReader.swift in Sources */,
 				26CF49D9BA935410C4BA8ED2 /* ZipPackImporter.swift in Sources */,

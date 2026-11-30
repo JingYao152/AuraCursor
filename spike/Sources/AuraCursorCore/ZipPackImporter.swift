@@ -5,10 +5,33 @@ public struct ParsedZipLooseCursor: Sendable {
     public let relativePath: String
     public let data: Data
     public let isAnimated: Bool
+    public let isVector: Bool
     public let width: Int
     public let height: Int
     public let frameCount: Int
     public let needsCalibration: Bool
+
+    public init(
+        fileName: String,
+        relativePath: String,
+        data: Data,
+        isAnimated: Bool,
+        isVector: Bool = false,
+        width: Int,
+        height: Int,
+        frameCount: Int,
+        needsCalibration: Bool
+    ) {
+        self.fileName = fileName
+        self.relativePath = relativePath
+        self.data = data
+        self.isAnimated = isAnimated
+        self.isVector = isVector
+        self.width = width
+        self.height = height
+        self.frameCount = frameCount
+        self.needsCalibration = needsCalibration
+    }
 }
 
 public struct ZipInspection: Sendable {
@@ -98,7 +121,7 @@ public enum ZipPackImporter {
             let cursorURLs = extraction.extractedFileURLs
                 .filter {
                     let ext = $0.pathExtension.lowercased()
-                    return ext == "cur" || ext == "ani"
+                    return ext == "cur" || ext == "ani" || ext == "svg"
                 }
                 .sorted { $0.path.localizedStandardCompare($1.path) == .orderedAscending }
 
@@ -208,13 +231,28 @@ public enum ZipPackImporter {
 
             do {
                 let data = try Data(contentsOf: fileURL)
-                if AniParser.looksLikeANI(data) {
+                if fileURL.pathExtension.lowercased() == "svg" || SvgParser.looksLikeSVG(data) {
+                    let svg = try SvgParser.parse(data)
+                    let dims = svg.logicalDimensions()
+                    looseCursors.append(ParsedZipLooseCursor(
+                        fileName: fileURL.lastPathComponent,
+                        relativePath: relativePath,
+                        data: data,
+                        isAnimated: false,
+                        isVector: true,
+                        width: Int(dims.width),
+                        height: Int(dims.height),
+                        frameCount: 1,
+                        needsCalibration: false
+                    ))
+                } else if AniParser.looksLikeANI(data) {
                     let ani = try AniParser.parse(data)
                     looseCursors.append(ParsedZipLooseCursor(
                         fileName: fileURL.lastPathComponent,
                         relativePath: relativePath,
                         data: data,
                         isAnimated: true,
+                        isVector: false,
                         width: ani.width,
                         height: ani.height,
                         frameCount: ani.frameCount,
@@ -227,6 +265,7 @@ public enum ZipPackImporter {
                         relativePath: relativePath,
                         data: data,
                         isAnimated: false,
+                        isVector: false,
                         width: cur.primary.width,
                         height: cur.primary.height,
                         frameCount: 1,

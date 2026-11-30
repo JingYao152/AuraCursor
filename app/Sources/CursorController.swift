@@ -7,65 +7,76 @@ import UniformTypeIdentifiers
 enum CursorAsset {
     case cur(CurFile)
     case ani(AniFile)
+    case svg(SvgFile, logicalSize: Int, rendered: SvgMultiScaleImages)
 
     var isAnimated: Bool {
         if case .ani = self { return true }
         return false
     }
 
+    var isVector: Bool {
+        if case .svg = self { return true }
+        return false
+    }
+
     var primaryImage: CGImage {
         switch self {
-        case .cur(let file): return file.primary.image
+        case .cur(let file): return file.multiScaleRepresentations().base.image
         case .ani(let file): return file.frames[0].image
+        case .svg(_, _, let rendered): return rendered.image2x
         }
     }
 
     var width: Int {
         switch self {
-        case .cur(let file): return file.primary.width
+        case .cur(let file): return file.multiScaleRepresentations().base.width
         case .ani(let file): return file.width
+        case .svg(_, _, let rendered): return Int(rendered.logicalSize.width)
         }
     }
 
     var height: Int {
         switch self {
-        case .cur(let file): return file.primary.height
+        case .cur(let file): return file.multiScaleRepresentations().base.height
         case .ani(let file): return file.height
+        case .svg(_, _, let rendered): return Int(rendered.logicalSize.height)
         }
     }
 
     var frameCount: Int {
         switch self {
-        case .cur: return 1
+        case .cur, .svg: return 1
         case .ani(let file): return file.frameCount
         }
     }
 
     var frameDelays: [TimeInterval] {
         switch self {
-        case .cur: return []
+        case .cur, .svg: return []
         case .ani(let file): return file.frames.map(\.delay)
         }
     }
 
     var totalDuration: TimeInterval {
         switch self {
-        case .cur: return 0
+        case .cur, .svg: return 0
         case .ani(let file): return file.totalDuration
         }
     }
 
     var defaultHotspot: CGPoint {
         switch self {
-        case .cur(let file): return file.primary.hotspot
+        case .cur(let file): return file.multiScaleRepresentations().base.hotspot
         case .ani(let file): return file.hotspot
+        case .svg(let file, let logicalSize, _): return file.defaultHotspot(for: logicalSize)
         }
     }
 
     var needsCalibration: Bool {
         switch self {
-        case .cur(let file): return file.primary.needsCalibration
+        case .cur(let file): return file.multiScaleRepresentations().base.needsCalibration
         case .ani(let file): return file.needsCalibration
+        case .svg: return false
         }
     }
 
@@ -77,6 +88,57 @@ enum CursorAsset {
     var aniFile: AniFile? {
         if case .ani(let file) = self { return file }
         return nil
+    }
+
+    var svgFile: SvgFile? {
+        if case .svg(let file, _, _) = self { return file }
+        return nil
+    }
+
+    var svgLogicalSize: Int? {
+        if case .svg(_, let logicalSize, _) = self { return logicalSize }
+        return nil
+    }
+
+    var multiScaleBadge: String? {
+        switch self {
+        case .svg:
+            return "矢量 · 1x/2x/3x"
+        case .cur(let file):
+            let rep = file.multiScaleRepresentations()
+            if rep.hasNativeMultiScale {
+                return rep.nativeAdditionalImages.count >= 2 ? "多倍率 · 1x/2x/3x" : "多倍率 · 1x/2x"
+            }
+            return max(rep.base.width, rep.base.height) <= 64 ? "多倍率 · 2x" : nil
+        case .ani:
+            return nil
+        }
+    }
+
+    func makeMultiRepNSImage() -> NSImage {
+        switch self {
+        case .svg(_, _, let rendered):
+            let size = NSSize(width: rendered.logicalSize.width, height: rendered.logicalSize.height)
+            let nsImage = NSImage(size: size)
+            for cg in [rendered.image1x, rendered.image2x, rendered.image3x] {
+                let rep = NSBitmapImageRep(cgImage: cg)
+                rep.size = size
+                nsImage.addRepresentation(rep)
+            }
+            return nsImage
+        case .cur(let file):
+            let multi = file.multiScaleRepresentations()
+            let size = NSSize(width: multi.base.width, height: multi.base.height)
+            let nsImage = NSImage(size: size)
+            for cg in [multi.base.image] + multi.nativeAdditionalImages {
+                let rep = NSBitmapImageRep(cgImage: cg)
+                rep.size = size
+                nsImage.addRepresentation(rep)
+            }
+            return nsImage
+        case .ani:
+            return NSImage(cgImage: primaryImage, size: NSSize(width: width, height: height))
+        }
     }
 }
 
@@ -120,6 +182,7 @@ enum EngineHealthState: Equatable {
 struct LibraryEntrySummary {
     let thumbnail: NSImage
     let isAnimated: Bool
+    let isVector: Bool
     let width: Int
     let height: Int
     let frameCount: Int
@@ -823,6 +886,36 @@ final class CursorController: ObservableObject {
                 detail: "hotspot=(\(Int(hotspot.x)),\(Int(hotspot.y)))"
             )
             isCalibrating = false
+            errorMessage = nil
+            if wasApplied {
+                apply()
+            }
+        } catch {
+            errorMessage = errorDescription(error)
+        }
+    }
+
+    func updateLogicalSize(_ newSize: Int) {
+        guard let item, case .svg(let svg, let oldSize, _) = item.asset else { return }
+        let clamped = SvgFile.clampedLogicalSize(newSize)
+        guard clamped != oldSize else { return }
+        let wasApplied = isCurrentItemApplied
+        do {
+            let existingEntry = library.entry(id: item.id)
+            var scaledHotspot: CGPoint? = nil
+            if existingEntry?.hotspotX != nil && existingEntry?.hotspotY != nil {
+                let oldDims = svg.logicalDimensions(for: oldSize)
+                let newDims = svg.logicalDimensions(for: clamped)
+                let hx = min(max(0, (item.hotspot.x / max(1, oldDims.width) * newDims.width).rounded()), max(0, newDims.width - 1))
+                let hy = min(max(0, (item.hotspot.y / max(1, oldDims.height) * newDims.height).rounded()), max(0, newDims.height - 1))
+                scaledHotspot = CGPoint(x: hx, y: hy)
+            }
+            guard let entry = try library.updateLogicalSize(id: item.id, logicalSize: clamped, scaledHotspot: scaledHotspot) else {
+                return
+            }
+            let updated = try makeImportedCursor(entry: entry)
+            self.item = updated
+            cacheSummary(for: entry, asset: updated.asset, needsCalibration: updated.needsCalibration)
             errorMessage = nil
             if wasApplied {
                 apply()
@@ -1773,10 +1866,22 @@ final class CursorController: ObservableObject {
         let snapshotDir = sessionStore.snapshotDirectory
         switch cursor.asset {
         case .cur(let file):
+            let rep = file.multiScaleRepresentations()
+            let base = rep.base
+            var extras = rep.nativeAdditionalImages
+            if extras.isEmpty && max(base.width, base.height) <= 64,
+               let scaled2x = engine.scaled(base.image, factor: 2) {
+                extras = [scaled2x]
+            }
+            let logicalSize = CGSize(width: base.width, height: base.height)
             _ = try engine.apply(
                 key: key,
-                image: file.primary.image,
+                spriteSheet: base.image,
+                size: logicalSize,
                 hotspot: cursor.hotspot,
+                frameCount: 1,
+                frameDuration: 0,
+                additionalSheets: extras,
                 snapshotDirectory: snapshotDir,
                 keep: true,
                 refresh: refresh,
@@ -1787,12 +1892,67 @@ final class CursorController: ObservableObject {
                     role: role,
                     key: key,
                     entryID: cursor.id,
-                    size: CGSize(width: file.primary.width, height: file.primary.height),
+                    size: logicalSize,
                     hotspot: cursor.hotspot,
                     frameCount: 1
                 ),
                 nil
             )
+
+        case .svg(_, _, let rendered):
+            let logicalSize = rendered.logicalSize
+            do {
+                _ = try engine.apply(
+                    key: key,
+                    spriteSheet: rendered.image1x,
+                    size: logicalSize,
+                    hotspot: cursor.hotspot,
+                    frameCount: 1,
+                    frameDuration: 0,
+                    additionalSheets: [rendered.image2x, rendered.image3x],
+                    snapshotDirectory: snapshotDir,
+                    keep: true,
+                    refresh: refresh,
+                    allowSnapshotCreation: allowSnapshotCreation
+                )
+                return (
+                    AppliedCursorExpectation(
+                        role: role,
+                        key: key,
+                        entryID: cursor.id,
+                        size: logicalSize,
+                        hotspot: cursor.hotspot,
+                        frameCount: 1
+                    ),
+                    nil
+                )
+            } catch {
+                // 若当前系统版本不支持 3x 图像数组，自动降级为 1x/2x 注册
+                _ = try engine.apply(
+                    key: key,
+                    spriteSheet: rendered.image1x,
+                    size: logicalSize,
+                    hotspot: cursor.hotspot,
+                    frameCount: 1,
+                    frameDuration: 0,
+                    additionalSheets: [rendered.image2x],
+                    snapshotDirectory: snapshotDir,
+                    keep: true,
+                    refresh: refresh,
+                    allowSnapshotCreation: allowSnapshotCreation
+                )
+                return (
+                    AppliedCursorExpectation(
+                        role: role,
+                        key: key,
+                        entryID: cursor.id,
+                        size: logicalSize,
+                        hotspot: cursor.hotspot,
+                        frameCount: 1
+                    ),
+                    "系统暂不支持 3x 切片，已自动降级为 1x/2x 矢量渲染"
+                )
+            }
 
         case .ani(let file):
             do {
@@ -2116,7 +2276,7 @@ final class CursorController: ObservableObject {
     private func makeImportedCursor(entry: LibraryEntry) throws -> ImportedCursor {
         let url = library.fileURL(for: entry)
         let data = try Data(contentsOf: url)
-        let asset = try parseAsset(data)
+        let asset = try parseAsset(data, logicalSize: entry.logicalSize)
         let width = asset.width
         let height = asset.height
 
@@ -2150,7 +2310,13 @@ final class CursorController: ObservableObject {
         )
     }
 
-    private func parseAsset(_ data: Data) throws -> CursorAsset {
+    private func parseAsset(_ data: Data, logicalSize: Int? = nil) throws -> CursorAsset {
+        if SvgParser.looksLikeSVG(data) {
+            let svg = try SvgParser.parse(data)
+            let resolvedSize = SvgFile.clampedLogicalSize(logicalSize ?? svg.defaultLogicalSize)
+            let rendered = try svg.renderMultiScale(logicalSize: resolvedSize)
+            return .svg(svg, logicalSize: resolvedSize, rendered: rendered)
+        }
         if AniParser.looksLikeANI(data) {
             return .ani(try AniParser.parse(data))
         }
@@ -2160,10 +2326,13 @@ final class CursorController: ObservableObject {
     private func summary(for asset: CursorAsset) -> String {
         switch asset {
         case .cur(let file):
-            return "已导入 \(file.primary.width)×\(file.primary.height)，\(file.images.count) 个尺寸"
+            let rep = file.multiScaleRepresentations()
+            return "已导入 \(rep.base.width)×\(rep.base.height)，\(file.images.count) 个尺寸"
         case .ani(let file):
             let duration = String(format: "%.2f", file.totalDuration)
             return "已导入动画 \(file.width)×\(file.height)，\(file.frameCount) 帧，总时长 \(duration) s"
+        case .svg(_, _, let rendered):
+            return "已导入矢量 \(Int(rendered.logicalSize.width))×\(Int(rendered.logicalSize.height)) pt（1x/2x/3x）"
         }
     }
 
@@ -2180,13 +2349,11 @@ final class CursorController: ObservableObject {
     }
 
     private func makeSummary(asset: CursorAsset, needsCalibration: Bool) -> LibraryEntrySummary {
-        let thumbnail = NSImage(
-            cgImage: asset.primaryImage,
-            size: NSSize(width: asset.width, height: asset.height)
-        )
+        let thumbnail = asset.makeMultiRepNSImage()
         return LibraryEntrySummary(
             thumbnail: thumbnail,
             isAnimated: asset.isAnimated,
+            isVector: asset.isVector,
             width: asset.width,
             height: asset.height,
             frameCount: asset.frameCount,

@@ -10,6 +10,7 @@ struct LibraryEntry: Codable, Identifiable, Equatable {
     let importedAt: Date
     var hotspotX: Int?
     var hotspotY: Int?
+    var logicalSize: Int? = nil
     var packID: UUID?
     var packName: String?
     var schemeName: String?
@@ -205,6 +206,19 @@ final class CursorLibrary: ObservableObject {
         var updated = entries
         updated[index].hotspotX = Int(hotspot.x)
         updated[index].hotspotY = Int(hotspot.y)
+        try save(updated)
+        entries = updated
+        return updated[index]
+    }
+
+    func updateLogicalSize(id: UUID, logicalSize: Int, scaledHotspot: CGPoint? = nil) throws -> LibraryEntry? {
+        guard let index = entries.firstIndex(where: { $0.id == id }) else { return nil }
+        var updated = entries
+        updated[index].logicalSize = SvgFile.clampedLogicalSize(logicalSize)
+        if let scaledHotspot {
+            updated[index].hotspotX = Int(scaledHotspot.x)
+            updated[index].hotspotY = Int(scaledHotspot.y)
+        }
         try save(updated)
         entries = updated
         return updated[index]

@@ -50,7 +50,7 @@ struct ContentView: View {
                 } label: {
                     Label("导入光标", systemImage: "plus")
                 }
-                .help("选择 .cur / .ani、含 Install.inf 的文件夹或 .zip 指针包导入")
+                .help("选择 .cur / .ani / .svg、含 Install.inf 的文件夹或 .zip 指针包导入")
 
                 if controller.hasAnyAppliedCursor {
                     Button {
@@ -200,7 +200,7 @@ struct ContentView: View {
                         .foregroundStyle(.secondary)
                     Text("光标库为空")
                         .font(.headline)
-                    Text("拖入 .cur / .ani、指针包文件夹或 .zip 即可开始")
+                    Text("拖入 .cur / .ani / .svg、指针包文件夹或 .zip 即可开始")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
@@ -332,7 +332,7 @@ struct ContentView: View {
                     if let summary {
                         Text("\(summary.width)×\(summary.height)")
                         Text("·")
-                        Text(summary.isAnimated ? "动画 \(summary.frameCount)帧" : "静态")
+                        Text(summary.isVector ? "矢量" : (summary.isAnimated ? "动画 \(summary.frameCount)帧" : "静态"))
                     } else {
                         Text(ByteCountFormatter.string(fromByteCount: Int64(entry.byteCount), countStyle: .file))
                     }
@@ -606,13 +606,13 @@ struct ContentView: View {
             }
 
             VStack(spacing: 6) {
-                Text("拖入 .cur / .ani、指针包文件夹或 .zip 压缩包")
+                Text("拖入 .cur / .ani / .svg、指针包文件夹或 .zip 压缩包")
                     .font(.title2.bold())
-                Text("导入后可在 Live Cursor Playground 中安全试玩，校准热点后再应用到系统光标（支持箭头、文本与手型）。")
+                Text("导入后可在 Live Cursor Playground 中安全试玩，矢量光标自动按 1x/2x/3x 高清渲染，校准热点后即可应用到系统光标（支持箭头、文本与手型）。")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
-                    .frame(maxWidth: 440)
+                    .frame(maxWidth: 460)
             }
 
             Button("选择光标文件、文件夹或 ZIP…") {
@@ -621,7 +621,7 @@ struct ContentView: View {
             .auraGlassButtonStyle(prominent: true)
             .controlSize(.large)
 
-            Text("支持单个/多个 .cur、.ani、含 Install.inf 的文件夹及 .zip 指针压缩包")
+            Text("支持单个/多个 .cur、.ani、.svg、含 Install.inf 的文件夹及 .zip 指针压缩包")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -677,8 +677,21 @@ struct ContentView: View {
 
                 Spacer(minLength: 8)
 
+                if let badge = item.asset.multiScaleBadge {
+                    Text(badge)
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(item.asset.isVector ? Color.purple : Color.accentColor)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(
+                            (item.asset.isVector ? Color.purple : Color.accentColor).opacity(0.14),
+                            in: Capsule()
+                        )
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+
                 HStack(spacing: 8) {
-                    Text("\(item.asset.width)×\(item.asset.height) px")
+                    Text("\(item.asset.width)×\(item.asset.height) \(item.asset.isVector ? "pt" : "px")")
                     Text("·")
                     Text("热点 (\(Int(item.hotspot.x)), \(Int(item.hotspot.y)))")
                     Text("·")
@@ -695,6 +708,37 @@ struct ContentView: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)
+            }
+
+            if let currentSize = item.asset.svgLogicalSize {
+                HStack(spacing: 8) {
+                    Text("逻辑尺寸")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    ForEach(SvgFile.presetLogicalSizes, id: \.self) { preset in
+                        Button("\(preset) pt") {
+                            controller.updateLogicalSize(preset)
+                        }
+                        .font(.caption.monospacedDigit())
+                        .controlSize(.small)
+                        .auraGlassButtonStyle(prominent: currentSize == preset)
+                    }
+                    Stepper(
+                        value: Binding(
+                            get: { currentSize },
+                            set: { controller.updateLogicalSize($0) }
+                        ),
+                        in: SvgFile.minLogicalSize...SvgFile.maxLogicalSize,
+                        step: 2
+                    ) {
+                        Text("\(currentSize) pt")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
+                    .controlSize(.small)
+                    .help("在 \(SvgFile.minLogicalSize)–\(SvgFile.maxLogicalSize) pt 范围内自定义矢量光标逻辑尺寸")
+                    Spacer()
+                }
             }
 
             HStack(spacing: 10) {
@@ -857,7 +901,7 @@ struct ContentView: View {
                 Image(systemName: "arrow.down.doc.fill")
                     .font(.system(size: 36))
                     .foregroundStyle(Color.accentColor)
-                Text("松开以导入 .cur / .ani、文件夹或 .zip")
+                Text("松开以导入 .cur / .ani / .svg、文件夹或 .zip")
                     .font(.title3.bold())
                 Text("不会打断当前预览或已应用的系统光标")
                     .font(.caption)
@@ -878,6 +922,7 @@ struct ContentView: View {
         panel.allowedContentTypes = [
             UTType(filenameExtension: "cur") ?? .data,
             UTType(filenameExtension: "ani") ?? .data,
+            .svg,
             .folder,
             .zip
         ]
