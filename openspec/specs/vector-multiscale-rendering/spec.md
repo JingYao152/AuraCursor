@@ -1,7 +1,7 @@
 # vector-multiscale-rendering Specification
 
 ## Purpose
-TBD - created by archiving change vector-multiscale-rendering. Update Purpose after archive.
+为 AuraCursor 提供零第三方依赖的安全 `.svg` 矢量光标解析、1x/2x/3x 原生多倍率矢量及高分 `.cur` 光栅化与 CGS 注册，以及 16–64 pt 逻辑显示尺寸配置与热点比例联动。
 
 ## Requirements
 

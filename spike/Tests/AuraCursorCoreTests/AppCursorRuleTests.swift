@@ -106,4 +106,26 @@ final class AppCursorRuleTests: XCTestCase {
         let ids = presets.map(\.bundleIdentifier)
         XCTAssertEqual(Set(ids).count, ids.count)
     }
+
+    func testIsTargetMissingDetectsDeletedEntryOrPack() {
+        let validEntryID = UUID()
+        let deletedEntryID = UUID()
+        let validPackID = UUID()
+        let deletedPackID = UUID()
+
+        let fallbackRule = AppCursorRule(bundleIdentifier: "com.figma.Desktop", appName: "Figma", mode: .fallbackToSystem)
+        XCTAssertFalse(AppCursorRuleEngine.isTargetMissing(rule: fallbackRule, availableEntryIDs: [], availablePackIDs: []))
+
+        let validEntryRule = AppCursorRule(bundleIdentifier: "com.figma.Desktop", appName: "Figma", mode: .applyEntry, targetEntryID: validEntryID)
+        let missingEntryRule = AppCursorRule(bundleIdentifier: "com.figma.Desktop", appName: "Figma", mode: .applyEntry, targetEntryID: deletedEntryID)
+        let nilEntryRule = AppCursorRule(bundleIdentifier: "com.figma.Desktop", appName: "Figma", mode: .applyEntry, targetEntryID: nil)
+        XCTAssertFalse(AppCursorRuleEngine.isTargetMissing(rule: validEntryRule, availableEntryIDs: [validEntryID], availablePackIDs: []))
+        XCTAssertTrue(AppCursorRuleEngine.isTargetMissing(rule: missingEntryRule, availableEntryIDs: [validEntryID], availablePackIDs: []))
+        XCTAssertTrue(AppCursorRuleEngine.isTargetMissing(rule: nilEntryRule, availableEntryIDs: [validEntryID], availablePackIDs: []))
+
+        let validPackRule = AppCursorRule(bundleIdentifier: "org.blenderfoundation.blender", appName: "Blender", mode: .applyPack, targetPackID: validPackID)
+        let missingPackRule = AppCursorRule(bundleIdentifier: "org.blenderfoundation.blender", appName: "Blender", mode: .applyPack, targetPackID: deletedPackID)
+        XCTAssertFalse(AppCursorRuleEngine.isTargetMissing(rule: validPackRule, availableEntryIDs: [], availablePackIDs: [validPackID]))
+        XCTAssertTrue(AppCursorRuleEngine.isTargetMissing(rule: missingPackRule, availableEntryIDs: [], availablePackIDs: [validPackID]))
+    }
 }

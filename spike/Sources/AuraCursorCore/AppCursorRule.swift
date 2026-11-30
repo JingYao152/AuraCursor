@@ -169,6 +169,24 @@ public enum AppCursorRuleEngine {
         }
         return updated
     }
+
+    /// 检查规则引用的目标条目或指针包是否已从本地库中移除
+    public static func isTargetMissing(
+        rule: AppCursorRule,
+        availableEntryIDs: Set<UUID>,
+        availablePackIDs: Set<UUID>
+    ) -> Bool {
+        switch rule.mode {
+        case .fallbackToSystem:
+            return false
+        case .applyEntry:
+            guard let id = rule.targetEntryID else { return true }
+            return !availableEntryIDs.contains(id)
+        case .applyPack:
+            guard let id = rule.targetPackID else { return true }
+            return !availablePackIDs.contains(id)
+        }
+    }
 }
 
 public final class AppCursorRuleStore {

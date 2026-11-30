@@ -1,7 +1,7 @@
 # beta-hardening Specification
 
 ## Purpose
-TBD - created by archiving change beta-hardening. Update Purpose after archive.
+为 AuraCursor 公开 Beta 提供首次启动知情说明、本地脱敏 JSONL 诊断日志与导出、四形态语料及负向安全自动化回归，以及开启 Hardened Runtime 的 Release 签名公证发布准备。
 
 ## Requirements
 

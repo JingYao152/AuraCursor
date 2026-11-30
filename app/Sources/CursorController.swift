@@ -945,6 +945,7 @@ final class CursorController: ObservableObject {
             for role in CursorRole.systemApplicableRoles where appliedEntryIDsByRole[role] == entry.id {
                 restore(role: role)
             }
+            baselineEntriesByRole = baselineEntriesByRole.filter { $0.value != entry.id }
             var savedRoles = sessionState.resolvedEntriesByRole
             let hadInSession = savedRoles.values.contains(entry.id)
             if hadInSession {
@@ -1021,7 +1022,7 @@ final class CursorController: ObservableObject {
 
         if validEntries.isEmpty && uncalibratedEntries.isEmpty {
             let names = unreadableEntries.map { $0.role.shortBadgeName }.joined(separator: "、")
-            errorMessage = "当前指针包中的核心角色文件无法读取（\(names)），请重新导入后再试。"
+            errorMessage = "当前指针包中的角色文件无法读取（\(names)），请重新导入后再试。"
             return
         }
 
@@ -1855,6 +1856,7 @@ final class CursorController: ObservableObject {
                    allowSnapshotCreation: false
                ) {
                 appliedEntryIDsByRole[targetRole] = previousAppliedID
+                baselineEntriesByRole[targetRole] = previousAppliedID
                 appliedExpectationsByRole[targetRole] = restored.expectation
                 let detail = "\(targetRole.displayName)应用失败，已保持原自定义光标：\(message)"
                 if manageUIState { errorMessage = detail }
@@ -1862,9 +1864,10 @@ final class CursorController: ObservableObject {
             } else {
                 restoreSingleRoleSafely(key: key)
                 appliedEntryIDsByRole.removeValue(forKey: targetRole)
+                baselineEntriesByRole.removeValue(forKey: targetRole)
                 appliedExpectationsByRole.removeValue(forKey: targetRole)
-                sessionState.setAppliedEntries(appliedEntryIDsByRole)
-                if appliedEntryIDsByRole.isEmpty {
+                sessionState.setAppliedEntries(baselineEntriesByRole)
+                if baselineEntriesByRole.isEmpty && appliedEntryIDsByRole.isEmpty {
                     sessionState.activeSessionApplied = false
                     sessionState.cleanExit = true
                     sessionStore.clearSnapshot()

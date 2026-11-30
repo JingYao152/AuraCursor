@@ -163,13 +163,39 @@ struct AppRulesSheet: View {
 
             if rule.mode == .applyEntry {
                 let applicable = library.entries.filter { $0.isApplicableInMVP }
+                let missing = AppCursorRuleEngine.isTargetMissing(
+                    rule: rule,
+                    availableEntryIDs: Set(applicable.map(\.id)),
+                    availablePackIDs: []
+                )
                 if applicable.isEmpty {
                     Text("光标库中暂无可应用的光标条目，请先导入光标。")
                         .font(.caption2)
                         .foregroundStyle(.orange)
                 } else {
+                    if missing {
+                        HStack(spacing: 6) {
+                            Label("原目标光标已从库中移除", systemImage: "exclamationmark.triangle.fill")
+                                .font(.caption2)
+                                .foregroundStyle(.orange)
+                            Spacer()
+                            Button("绑定为 \(applicable[0].fileName)") {
+                                var updated = rule
+                                updated.targetEntryID = applicable[0].id
+                                updated.targetLabel = applicable[0].fileName
+                                controller.upsertAppRule(updated)
+                            }
+                            .font(.caption2)
+                            .auraGlassButtonStyle(prominent: false)
+                        }
+                    }
                     Picker("目标光标", selection: Binding(
-                        get: { rule.targetEntryID ?? applicable[0].id },
+                        get: {
+                            if let id = rule.targetEntryID, applicable.contains(where: { $0.id == id }) {
+                                return id
+                            }
+                            return applicable[0].id
+                        },
                         set: { newID in
                             var updated = rule
                             updated.targetEntryID = newID
@@ -186,13 +212,39 @@ struct AppRulesSheet: View {
                 }
             } else if rule.mode == .applyPack {
                 let packs = controller.availablePacksForRules
+                let missing = AppCursorRuleEngine.isTargetMissing(
+                    rule: rule,
+                    availableEntryIDs: [],
+                    availablePackIDs: Set(packs.map(\.id))
+                )
                 if packs.isEmpty {
                     Text("光标库中暂无指针包，请先导入含 Install.inf 的文件夹或 .zip 包。")
                         .font(.caption2)
                         .foregroundStyle(.orange)
                 } else {
+                    if missing {
+                        HStack(spacing: 6) {
+                            Label("原目标指针包已从库中移除", systemImage: "exclamationmark.triangle.fill")
+                                .font(.caption2)
+                                .foregroundStyle(.orange)
+                            Spacer()
+                            Button("绑定为 \(packs[0].name)") {
+                                var updated = rule
+                                updated.targetPackID = packs[0].id
+                                updated.targetLabel = packs[0].name
+                                controller.upsertAppRule(updated)
+                            }
+                            .font(.caption2)
+                            .auraGlassButtonStyle(prominent: false)
+                        }
+                    }
                     Picker("目标指针包", selection: Binding(
-                        get: { rule.targetPackID ?? packs[0].id },
+                        get: {
+                            if let id = rule.targetPackID, packs.contains(where: { $0.id == id }) {
+                                return id
+                            }
+                            return packs[0].id
+                        },
                         set: { newPackID in
                             var updated = rule
                             updated.targetPackID = newPackID

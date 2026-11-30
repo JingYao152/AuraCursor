@@ -61,6 +61,10 @@ struct MenuBarView: View {
                 Button("恢复全部系统光标") {
                     controller.restore()
                 }
+            } else if controller.hasActiveAppRuleOverride && !controller.baselineEntriesByRole.isEmpty {
+                Button("取消离开后自动恢复") {
+                    controller.restore()
+                }
             } else {
                 Button("恢复系统光标") {
                     controller.restore()
