@@ -40,6 +40,7 @@ extension CursorController {
                     message: applyNote
                 ))
                 activeBatchSuccessCount += 1
+                activeBatchAddedEntries.append(entry)
                 updatePreferredSelection(with: entry)
             }
 

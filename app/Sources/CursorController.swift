@@ -360,11 +360,15 @@ final class CursorController: ObservableObject {
     @Published var appRuleConfig: AppCursorRuleConfig = .default
     @Published var activeAppRule: AppCursorRule?
     @Published var isShowingAppRules = false
+    @Published var preferences: AuraPreferences = .default
+    @Published var savedSchemes: [SavedCursorScheme] = []
 
     let library = CursorLibrary()
     let loginItemManager = LoginItemManager()
     let sessionStore = CursorSessionStore()
     let appRuleStore = AppCursorRuleStore()
+    let preferencesStore = AuraPreferencesStore()
+    let savedSchemeStore = SavedSchemeStore()
     let diagnosticLogger = DiagnosticLogger()
     var sessionState: CursorSessionState = .empty
     var baselineEntriesByRole: [CursorRole: UUID] = [:]
@@ -386,6 +390,7 @@ final class CursorController: ObservableObject {
     var activeBatchTitle: String?
     var activeBatchSourceBadge: String?
     var activeBatchPreferredEntry: LibraryEntry?
+    var activeBatchAddedEntries: [LibraryEntry] = []
     private var activeBatchDuplicateCopyBatches: [(packName: String, schemeName: String?, items: [PackEntryCommitItem])] = []
     private var pendingDuplicateCopyBatches: [(packName: String, schemeName: String?, items: [PackEntryCommitItem])] = []
 
@@ -459,6 +464,8 @@ final class CursorController: ObservableObject {
         refreshSummaries()
         sessionState = sessionStore.load()
         appRuleConfig = appRuleStore.load()
+        preferences = preferencesStore.load()
+        savedSchemes = savedSchemeStore.load()
         loginItemManager.refreshStatus(expectedEnabled: sessionState.wantsLaunchAtLogin)
         runHealthCheck()
         setupLifecycleObserver()
@@ -1185,6 +1192,7 @@ final class CursorController: ObservableObject {
         activeBatchTitle = nil
         activeBatchSourceBadge = nil
         activeBatchPreferredEntry = nil
+        activeBatchAddedEntries = []
         activeBatchDuplicateCopyBatches = []
     }
 
@@ -1289,6 +1297,9 @@ final class CursorController: ObservableObject {
                 if singleInputBatch {
                     if let imported = importSingleFile(url, promptOnDuplicate: true) {
                         item = imported
+                        if duplicateRequest == nil, let entry = library.entry(id: imported.id) {
+                            autoApplyAfterImportIfEnabled(entries: [entry])
+                        }
                     }
                     isImporting = false
                     canCancelImport = false
@@ -1382,6 +1393,7 @@ final class CursorController: ObservableObject {
                     ))
                 }
                 activeBatchSuccessCount += 1
+                activeBatchAddedEntries.append(entry)
                 updatePreferredSelection(with: entry)
             }
 
@@ -1471,6 +1483,7 @@ final class CursorController: ObservableObject {
                     message: applyNote
                 ))
                 activeBatchSuccessCount += 1
+                activeBatchAddedEntries.append(entry)
                 updatePreferredSelection(with: entry)
             }
 
@@ -1552,6 +1565,7 @@ final class CursorController: ObservableObject {
                 message: summary(for: asset)
             ))
             activeBatchSuccessCount += 1
+            activeBatchAddedEntries.append(entry)
             updatePreferredSelection(with: entry)
         } catch {
             activeBatchItems.append(ImportReportItem(
@@ -1634,10 +1648,14 @@ final class CursorController: ObservableObject {
             canImportDuplicateCopy: isAllDuplicateZip
         )
 
+        let addedForAutoApply = activeBatchAddedEntries
         if let preferred = activeBatchPreferredEntry {
             selectEntry(preferred)
         }
         resetActiveBatchState()
+        if !addedForAutoApply.isEmpty {
+            autoApplyAfterImportIfEnabled(entries: addedForAutoApply)
+        }
     }
 
     // MARK: - Lifecycle & CGS

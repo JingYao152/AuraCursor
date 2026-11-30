@@ -7,17 +7,60 @@ struct ContentView: View {
     @ObservedObject private var library = CursorController.shared.library
     @ObservedObject private var loginItemManager = CursorController.shared.loginItemManager
     @State private var searchText = ""
+    @State private var isSavingSchemeAlert = false
+    @State private var newSchemeName = ""
+
+    private struct LibraryPackGroup: Identifiable {
+        let id: String
+        let packID: UUID?
+        let title: String
+        let entries: [LibraryEntry]
+    }
 
     private var filteredEntries: [LibraryEntry] {
         let ordered = Array(library.entries.reversed())
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !query.isEmpty else { return ordered }
         return ordered.filter { entry in
-            entry.fileName.localizedCaseInsensitiveContains(query)
+            let matchesFilter: Bool
+            switch controller.preferences.libraryFilter {
+            case .all:
+                matchesFilter = true
+            case .applicable:
+                matchesFilter = entry.isApplicableInMVP
+            case .needsCalibration:
+                let summary = controller.summary(for: entry)
+                matchesFilter = (summary?.needsCalibration == true && entry.hotspotX == nil)
+            }
+            guard matchesFilter else { return false }
+            guard !query.isEmpty else { return true }
+            return entry.fileName.localizedCaseInsensitiveContains(query)
                 || (entry.packName?.localizedCaseInsensitiveContains(query) ?? false)
                 || (entry.schemeName?.localizedCaseInsensitiveContains(query) ?? false)
                 || (entry.role?.displayName.localizedCaseInsensitiveContains(query) ?? false)
                 || (entry.role?.shortBadgeName.localizedCaseInsensitiveContains(query) ?? false)
+        }
+    }
+
+    private var groupedEntries: [LibraryPackGroup] {
+        var order: [String] = []
+        var buckets: [String: (packID: UUID?, title: String, entries: [LibraryEntry])] = [:]
+        for entry in filteredEntries {
+            let key = entry.packID?.uuidString ?? "standalone"
+            if buckets[key] == nil {
+                order.append(key)
+                let title: String
+                if let packName = entry.packName {
+                    title = entry.schemeName.map { "\(packName) · \($0)" } ?? packName
+                } else {
+                    title = "独立光标"
+                }
+                buckets[key] = (entry.packID, title, [])
+            }
+            buckets[key]?.entries.append(entry)
+        }
+        return order.compactMap { key in
+            guard let bucket = buckets[key] else { return nil }
+            return LibraryPackGroup(id: key, packID: bucket.packID, title: bucket.title, entries: bucket.entries)
         }
     }
 
@@ -59,6 +102,37 @@ struct ContentView: View {
                 }
                 .help("配置切入远程桌面、虚拟机或设计软件时的自动回退与切换规则")
 
+                Menu {
+                    Button("将当前已应用光标保存为方案…") {
+                        newSchemeName = controller.item?.packName ?? "我的光标方案"
+                        isSavingSchemeAlert = true
+                    }
+                    .disabled(!controller.hasAnyAppliedCursor)
+
+                    if !controller.savedSchemes.isEmpty {
+                        Divider()
+                        ForEach(controller.savedSchemes) { scheme in
+                            Button("切换：\(scheme.name)（\(scheme.roleCount) 角色）") {
+                                controller.applySavedScheme(scheme)
+                            }
+                        }
+                        Divider()
+                        Menu("删除已保存方案") {
+                            ForEach(controller.savedSchemes) { scheme in
+                                Button("删除“\(scheme.name)”", role: .destructive) {
+                                    controller.deleteSavedScheme(id: scheme.id)
+                                }
+                            }
+                        }
+                    } else {
+                        Divider()
+                        Text("暂无已保存方案")
+                    }
+                } label: {
+                    Label("方案", systemImage: "square.stack.3d.up")
+                }
+                .help("保存当前混搭或整包方案，并在多套方案间一键切换")
+
                 if controller.hasAnyAppliedCursor {
                     Button {
                         controller.restore()
@@ -86,6 +160,24 @@ struct ContentView: View {
                     Button("重新检测 CGS 引擎") {
                         controller.runHealthCheck()
                     }
+
+                    Toggle(
+                        "拖入后自动应用有效光标",
+                        isOn: Binding(
+                            get: { controller.preferences.autoApplyOnDrop },
+                            set: { controller.setAutoApplyOnDrop($0) }
+                        )
+                    )
+
+                    Toggle(
+                        "侧边栏按指针包分组",
+                        isOn: Binding(
+                            get: { controller.preferences.libraryViewMode == .groupedByPack },
+                            set: { controller.setLibraryViewMode($0 ? .groupedByPack : .flat) }
+                        )
+                    )
+
+                    Divider()
 
                     Button("导出当前已应用方案为 .cape…") {
                         controller.presentExportCapePanelForAppliedRoles()
@@ -144,6 +236,15 @@ struct ContentView: View {
                     controller.cancelSchemeSelection()
                 }
             )
+        }
+        .alert("保存当前光标方案", isPresented: $isSavingSchemeAlert) {
+            TextField("方案名称", text: $newSchemeName)
+            Button("保存") {
+                controller.saveCurrentAppliedAsScheme(name: newSchemeName)
+            }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text("将当前已应用的系统光标角色组合保存为可一键切换的命名方案。")
         }
         .alert("确认恢复并移除？", isPresented: $controller.isConfirmingReset) {
             Button("恢复并移除", role: .destructive) {
@@ -205,7 +306,36 @@ struct ContentView: View {
             .auraGlassCard(cornerRadius: 10, style: .subtle)
             .padding(.horizontal, 12)
             .padding(.top, 10)
-            .padding(.bottom, 8)
+            .padding(.bottom, 6)
+
+            if !library.entries.isEmpty {
+                HStack(spacing: 6) {
+                    Picker("筛选", selection: Binding(
+                        get: { controller.preferences.libraryFilter },
+                        set: { controller.setLibraryFilter($0) }
+                    )) {
+                        ForEach(LibraryFilterMode.allCases, id: \.self) { mode in
+                            Text(mode.displayName).tag(mode)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .controlSize(.small)
+
+                    Button {
+                        let next: LibraryViewMode = controller.preferences.libraryViewMode == .groupedByPack ? .flat : .groupedByPack
+                        controller.setLibraryViewMode(next)
+                    } label: {
+                        Image(systemName: controller.preferences.libraryViewMode == .groupedByPack ? "folder.fill" : "list.bullet")
+                            .font(.caption)
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Color.accentColor)
+                    .help(controller.preferences.libraryViewMode == .groupedByPack ? "当前：按指针包分组（点击切为平铺）" : "当前：全部列表（点击切为按包分组）")
+                }
+                .padding(.horizontal, 12)
+                .padding(.bottom, 6)
+            }
 
             if library.entries.isEmpty {
                 VStack(spacing: 10) {
@@ -243,32 +373,48 @@ struct ContentView: View {
                         controller.selectEntry(entry)
                     }
                 )) {
-                    ForEach(filteredEntries) { entry in
-                        sidebarRow(entry)
-                            .tag(entry.id)
-                            .contextMenu {
-                                Button("预览试玩") {
-                                    controller.selectEntry(entry)
+                    if controller.preferences.libraryViewMode == .groupedByPack {
+                        ForEach(groupedEntries) { group in
+                            Section {
+                                ForEach(group.entries) { entry in
+                                    sidebarRowItem(entry)
                                 }
-                                Button((entry.role ?? .arrow).applyActionTitle) {
-                                    controller.selectEntry(entry)
-                                    controller.apply()
-                                }
-                                .disabled(!entry.isApplicableInMVP || !controller.canApply(role: entry.role ?? .arrow))
-                                if let appliedRole = controller.appliedRole(for: entry) {
-                                    Button(appliedRole.restoreActionTitle) {
-                                        controller.restore(role: appliedRole)
+                            } header: {
+                                HStack(spacing: 6) {
+                                    Text(group.title)
+                                        .font(.caption.weight(.semibold))
+                                        .lineLimit(1)
+                                        .truncationMode(.tail)
+                                    Spacer()
+                                    Text("\(group.entries.count)")
+                                        .font(.caption2.monospacedDigit())
+                                        .foregroundStyle(.secondary)
+                                    if let packID = group.packID {
+                                        Button {
+                                            controller.applyPackEntriesDirectly(packID: packID)
+                                        } label: {
+                                            Image(systemName: "play.circle")
+                                                .font(.caption)
+                                        }
+                                        .buttonStyle(.plain)
+                                        .help("应用本包全部可应用角色")
+
+                                        Button {
+                                            controller.presentExportCapePanelForPack(packID: packID, packName: group.title)
+                                        } label: {
+                                            Image(systemName: "square.and.arrow.up")
+                                                .font(.caption)
+                                        }
+                                        .buttonStyle(.plain)
+                                        .help("导出本包为 .cape")
                                     }
                                 }
-                                Button("校准热点…") {
-                                    controller.selectEntry(entry)
-                                    controller.isCalibrating = true
-                                }
-                                Divider()
-                                Button("从库中移除", role: .destructive) {
-                                    controller.removeEntry(entry)
-                                }
                             }
+                        }
+                    } else {
+                        ForEach(filteredEntries) { entry in
+                            sidebarRowItem(entry)
+                        }
                     }
                 }
                 .listStyle(.sidebar)
@@ -295,6 +441,35 @@ struct ContentView: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
         }
+    }
+
+    @ViewBuilder
+    private func sidebarRowItem(_ entry: LibraryEntry) -> some View {
+        sidebarRow(entry)
+            .tag(entry.id)
+            .contextMenu {
+                Button("预览试玩") {
+                    controller.selectEntry(entry)
+                }
+                Button((entry.role ?? .arrow).applyActionTitle) {
+                    controller.selectEntry(entry)
+                    controller.apply()
+                }
+                .disabled(!entry.isApplicableInMVP || !controller.canApply(role: entry.role ?? .arrow))
+                if let appliedRole = controller.appliedRole(for: entry) {
+                    Button(appliedRole.restoreActionTitle) {
+                        controller.restore(role: appliedRole)
+                    }
+                }
+                Button("校准热点…") {
+                    controller.selectEntry(entry)
+                    controller.isCalibrating = true
+                }
+                Divider()
+                Button("从库中移除", role: .destructive) {
+                    controller.removeEntry(entry)
+                }
+            }
     }
 
     private func sidebarRow(_ entry: LibraryEntry) -> some View {

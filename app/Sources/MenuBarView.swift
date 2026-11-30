@@ -89,6 +89,16 @@ struct MenuBarView: View {
                 controller.isShowingAppRules = true
             }
 
+            if !controller.savedSchemes.isEmpty {
+                Menu("切换已保存方案（\(controller.savedSchemes.count)）") {
+                    ForEach(controller.savedSchemes) { scheme in
+                        Button("\(scheme.name)（\(scheme.roleCount) 角色）") {
+                            controller.applySavedScheme(scheme)
+                        }
+                    }
+                }
+            }
+
             Divider()
 
             Toggle(
