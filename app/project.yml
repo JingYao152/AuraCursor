@@ -32,6 +32,7 @@ targets:
       - path: ../spike/Sources/AuraCursorCore/AppCursorRule.swift
       - path: ../spike/Sources/AuraCursorCore/CapeFile.swift
       - path: ../spike/Sources/AuraCursorCore/XcursorFile.swift
+      - path: ../spike/Sources/AuraCursorCore/MediaCursorConverter.swift
       - path: ../spike/Sources/AuraCursorCore/UserPreferences.swift
       - path: ../spike/Sources/AuraCursorCore/InfParser.swift
       - path: ../spike/Sources/AuraCursorCore/FolderPackImporter.swift

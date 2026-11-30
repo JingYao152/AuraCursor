@@ -30,6 +30,7 @@
 		93D9488249981631DA84DFF2 /* AuraCursorApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E2F45BE009A4E73C232C860 /* AuraCursorApp.swift */; };
 		96E6570D2E74A9BC31CC3813 /* CoreGraphics.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 7357668E37ACEEAD4796F3F3 /* CoreGraphics.framework */; };
 		9844EA61ABE6C50A0C08C13C /* CursorSessionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9C2AC4E064DF2FDF48E63ED /* CursorSessionStore.swift */; };
+		9A09F9DCA306DADEED651BD3 /* MediaCursorConverter.swift in Sources */ = {isa = PBXBuildFile; fileRef = C310404CA62CCEB97943884E /* MediaCursorConverter.swift */; };
 		9A6F357519F10E55DCD1DE49 /* SvgFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71412899569D7A121C672BC9 /* SvgFile.swift */; };
 		9CBA4C81E304853B32F639C6 /* AppRulesSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8945BBD040ADBB55A79221CD /* AppRulesSheet.swift */; };
 		9E9307C1D222F838DA42B785 /* AppCursorRule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 686773F5BF85A026743575AF /* AppCursorRule.swift */; };
@@ -78,6 +79,7 @@
 		A9348950AD0A68B089B98A45 /* CursorController+Preferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CursorController+Preferences.swift"; sourceTree = "<group>"; };
 		A9C2AC4E064DF2FDF48E63ED /* CursorSessionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CursorSessionStore.swift; sourceTree = "<group>"; };
 		BCD9AC59EA9288D4DD88D1C4 /* SystemLifecycleObserver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemLifecycleObserver.swift; sourceTree = "<group>"; };
+		C310404CA62CCEB97943884E /* MediaCursorConverter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaCursorConverter.swift; sourceTree = "<group>"; };
 		C6F13E687B3A14ECC835BF61 /* XcursorFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = XcursorFile.swift; sourceTree = "<group>"; };
 		D30E7371CBC4BFD140FFE0C9 /* DiagnosticLogger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiagnosticLogger.swift; sourceTree = "<group>"; };
 		D7EF8289D0E438885D375F7D /* ImageIO.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ImageIO.framework; path = System/Library/Frameworks/ImageIO.framework; sourceTree = SDKROOT; };
@@ -132,6 +134,7 @@
 				D30E7371CBC4BFD140FFE0C9 /* DiagnosticLogger.swift */,
 				8534AD00D8002A0F3156848E /* FolderPackImporter.swift */,
 				0F83A3E4A19DF91892B69365 /* InfParser.swift */,
+				C310404CA62CCEB97943884E /* MediaCursorConverter.swift */,
 				71412899569D7A121C672BC9 /* SvgFile.swift */,
 				4BA18DBDC963084DB5F276D2 /* UserPreferences.swift */,
 				C6F13E687B3A14ECC835BF61 /* XcursorFile.swift */,
@@ -300,6 +303,7 @@
 				A48B3BFAA9E996FC0036915B /* ImportReportView.swift in Sources */,
 				8D3CEC1C99F2AFF3E98E719D /* InfParser.swift in Sources */,
 				92D0BF0B8BCC435071A83776 /* LoginItemManager.swift in Sources */,
+				9A09F9DCA306DADEED651BD3 /* MediaCursorConverter.swift in Sources */,
 				DC3F526022A4889AE9C43E7B /* MenuBarView.swift in Sources */,
 				44851F8E891D13C107E43EB4 /* SchemePickerSheet.swift in Sources */,
 				9A6F357519F10E55DCD1DE49 /* SvgFile.swift in Sources */,

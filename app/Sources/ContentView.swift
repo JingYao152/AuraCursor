@@ -1134,6 +1134,8 @@ struct ContentView: View {
             UTType(filenameExtension: "cur") ?? .data,
             UTType(filenameExtension: "ani") ?? .data,
             .svg,
+            .png,
+            .gif,
             UTType(filenameExtension: "cape") ?? .propertyList,
             .folder,
             .zip

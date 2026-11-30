@@ -87,11 +87,19 @@ extension CursorController {
     }
 
     func convertSingleXcursorIfApplicable(data: Data, sourceURL: URL) throws -> (data: Data, virtualURL: URL, note: String)? {
-        guard XcursorParser.looksLikeXcursor(data) else { return nil }
-        let name = sourceURL.lastPathComponent
-        let role = XcursorRoleMapper.role(forXcursorName: name)
-        let converted = try XcursorParser.parseAndConvert(data, sourceName: name, role: role)
-        let virtualURL = sourceURL.deletingLastPathComponent().appendingPathComponent(converted.fileName)
-        return (converted.data, virtualURL, "已从 Xcursor 转换")
+        if XcursorParser.looksLikeXcursor(data) {
+            let name = sourceURL.lastPathComponent
+            let role = XcursorRoleMapper.role(forXcursorName: name)
+            let converted = try XcursorParser.parseAndConvert(data, sourceName: name, role: role)
+            let virtualURL = sourceURL.deletingLastPathComponent().appendingPathComponent(converted.fileName)
+            return (converted.data, virtualURL, "已从 Xcursor 转换")
+        }
+        if MediaCursorConverter.isSupportedExtension(sourceURL.pathExtension) {
+            let baseName = sourceURL.deletingPathExtension().lastPathComponent
+            let converted = try MediaCursorConverter.convert(data, baseName: baseName)
+            let virtualURL = sourceURL.deletingLastPathComponent().appendingPathComponent(converted.fileName)
+            return (converted.data, virtualURL, converted.sourceNote)
+        }
+        return nil
     }
 }
