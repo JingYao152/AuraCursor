@@ -176,22 +176,31 @@ struct LibrarySidebarView: View {
                 .font(.caption2.monospacedDigit())
                 .foregroundStyle(.secondary)
             if let packID = group.packID {
+                let packApplicable = group.entries.contains(where: \.isApplicableInMVP)
                 Button {
                     controller.applyPackEntriesDirectly(packID: packID)
                 } label: {
                     Image(systemName: "play.circle")
                         .font(.caption)
+                        .frame(minWidth: 22, minHeight: 22)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help("应用本包全部可应用角色")
+                .disabled(!controller.healthState.canApply || !packApplicable)
+                .accessibilityLabel("应用「\(group.title)」全部可应用角色")
+                .help(controller.healthState.canApply ? "应用本包全部可应用角色" : (controller.healthState.noticeText ?? "当前引擎不可用"))
 
                 Button {
                     controller.presentExportCapePanelForPack(packID: packID, packName: group.title)
                 } label: {
                     Image(systemName: "square.and.arrow.up")
                         .font(.caption)
+                        .frame(minWidth: 22, minHeight: 22)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .disabled(!packApplicable)
+                .accessibilityLabel("导出「\(group.title)」为 .cape")
                 .help("导出本包为 .cape")
             }
         }

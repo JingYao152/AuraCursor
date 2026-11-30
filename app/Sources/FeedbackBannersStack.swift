@@ -4,8 +4,33 @@ struct FeedbackBannersStack: View {
     @ObservedObject var controller: CursorController
     @ObservedObject var loginItemManager: LoginItemManager
 
+    private var hasAnyBanner: Bool {
+        controller.isImporting
+            || controller.importReport != nil
+            || controller.crashRecoveryNotice != nil
+            || controller.accessibilityPointerConflict != nil
+            || controller.healthState.noticeText != nil
+            || loginItemManager.externalNotice != nil
+            || controller.lifecycleNotice != nil
+            || controller.duplicateRequest != nil
+            || (!controller.results.isEmpty && controller.duplicateRequest == nil)
+            || controller.errorMessage != nil
+    }
+
     var body: some View {
-        Group {
+        if hasAnyBanner {
+            ViewThatFits(in: .vertical) {
+                bannersContent
+                ScrollView(.vertical, showsIndicators: true) {
+                    bannersContent
+                }
+                .frame(maxHeight: 168)
+            }
+        }
+    }
+
+    private var bannersContent: some View {
+        VStack(spacing: AuraSpacing.sm) {
             if controller.isImporting {
                 HStack(spacing: AuraSpacing.sm + 2) {
                     ProgressView()

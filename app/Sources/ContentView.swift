@@ -19,7 +19,7 @@ struct ContentView: View {
                     searchText: $searchText,
                     onChooseFile: chooseFile
                 )
-                .navigationSplitViewColumnWidth(min: 225, ideal: 265, max: 320)
+                .navigationSplitViewColumnWidth(min: 236, ideal: 265, max: 320)
             } detail: {
                 detailWorkspace
             }
@@ -173,26 +173,30 @@ struct ContentView: View {
                     )
                     Divider()
                     Menu("浅色模式方案") {
-                        Button(controller.preferences.lightSchemeID == nil ? "✓ 未绑定" : "未绑定") {
-                            controller.setLightSchemeID(nil)
-                        }
-                        ForEach(controller.savedSchemes) { scheme in
-                            let selected = controller.preferences.lightSchemeID == scheme.id
-                            Button(selected ? "✓ \(scheme.name)" : scheme.name) {
-                                controller.setLightSchemeID(scheme.id)
+                        Picker("浅色模式方案", selection: Binding<UUID?>(
+                            get: { controller.preferences.lightSchemeID },
+                            set: { controller.setLightSchemeID($0) }
+                        )) {
+                            Text("未绑定").tag(Optional<UUID>.none)
+                            ForEach(controller.savedSchemes) { scheme in
+                                Text(scheme.name).tag(Optional(scheme.id))
                             }
                         }
+                        .pickerStyle(.inline)
+                        .labelsHidden()
                     }
                     Menu("深色模式方案") {
-                        Button(controller.preferences.darkSchemeID == nil ? "✓ 未绑定" : "未绑定") {
-                            controller.setDarkSchemeID(nil)
-                        }
-                        ForEach(controller.savedSchemes) { scheme in
-                            let selected = controller.preferences.darkSchemeID == scheme.id
-                            Button(selected ? "✓ \(scheme.name)" : scheme.name) {
-                                controller.setDarkSchemeID(scheme.id)
+                        Picker("深色模式方案", selection: Binding<UUID?>(
+                            get: { controller.preferences.darkSchemeID },
+                            set: { controller.setDarkSchemeID($0) }
+                        )) {
+                            Text("未绑定").tag(Optional<UUID>.none)
+                            ForEach(controller.savedSchemes) { scheme in
+                                Text(scheme.name).tag(Optional(scheme.id))
                             }
                         }
+                        .pickerStyle(.inline)
+                        .labelsHidden()
                     }
                 }
                 Divider()
@@ -298,7 +302,7 @@ struct ContentView: View {
     }
 
     private var detailWorkspace: some View {
-        VStack(spacing: AuraSpacing.sm + 2) {
+        VStack(spacing: AuraSpacing.sm) {
             FeedbackBannersStack(
                 controller: controller,
                 loginItemManager: loginItemManager
@@ -319,7 +323,7 @@ struct ContentView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .padding(AuraRadius.md)
+        .padding(AuraSpacing.md)
     }
 
     private var emptyStageDropZone: some View {
@@ -334,8 +338,9 @@ struct ContentView: View {
             }
 
             VStack(spacing: AuraSpacing.xs + 2) {
-                Text("拖入 .cur / .ani / .svg / .cape、指针包文件夹或 .zip 压缩包")
+                Text("拖入 .cur / .ani / .svg / .png / .gif / .cape、指针包文件夹或 .zip 压缩包")
                     .font(.title2.bold())
+                    .multilineTextAlignment(.center)
                 Text("导入后可在 Live Cursor Playground 中安全试玩，矢量光标自动按 1x/2x/3x 高清渲染，校准热点后即可应用到系统光标（支持箭头、文本、手型、等待、调整等 13 个角色）。")
                     .font(.callout)
                     .foregroundStyle(.secondary)
@@ -447,7 +452,7 @@ struct ContentView: View {
                 Image(systemName: "arrow.down.doc.fill")
                     .font(.system(size: 36))
                     .foregroundStyle(AuraPalette.primaryAccent)
-                Text("松开以导入 .cur / .ani / .svg / .cape、文件夹或 .zip")
+                Text("松开以导入 .cur / .ani / .svg / .png / .gif / .cape、文件夹或 .zip")
                     .font(.title3.bold())
                 Text("不会打断当前预览或已应用的系统光标")
                     .font(.caption)

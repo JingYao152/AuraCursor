@@ -125,7 +125,7 @@ struct CursorPlaygroundView: View {
                     .transition(.opacity.combined(with: .move(edge: .bottom)))
                 }
             }
-            .padding(AuraRadius.md)
+            .padding(AuraSpacing.md)
             .environment(\.colorScheme, usesDarkForeground ? .dark : .light)
         }
         .frame(maxWidth: .infinity, minHeight: 260, maxHeight: .infinity)
@@ -280,7 +280,7 @@ struct CursorPlaygroundView: View {
                 }
             }
         }
-        .padding(AuraRadius.md)
+        .padding(AuraSpacing.md)
         .frame(minWidth: 230, maxWidth: 280)
         .auraGlassCard(cornerRadius: AuraRadius.md, style: .regular)
     }

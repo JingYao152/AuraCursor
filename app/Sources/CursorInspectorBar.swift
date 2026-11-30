@@ -10,7 +10,7 @@ struct CursorInspectorBar: View {
         let packCoreEntries = controller.corePackEntries(for: item).filter { controller.canApply(role: $0.role) }
         let roleNotice = controller.capabilityNotice(for: targetRole)
 
-        VStack(alignment: .leading, spacing: AuraSpacing.sm + 2) {
+        VStack(alignment: .leading, spacing: AuraSpacing.sm) {
             metadataRow
             if let currentSize = item.asset.svgLogicalSize {
                 svgLogicalSizeRow(currentSize: currentSize)
@@ -22,12 +22,12 @@ struct CursorInspectorBar: View {
                 roleNotice: roleNotice
             )
         }
-        .padding(AuraRadius.md)
-        .auraGlassCard(cornerRadius: AuraRadius.md + 2, style: .regular)
+        .padding(AuraSpacing.md)
+        .auraGlassCard(cornerRadius: AuraRadius.md, style: .regular)
     }
 
     private var metadataRow: some View {
-        HStack(spacing: AuraSpacing.sm + 2) {
+        HStack(spacing: AuraSpacing.sm) {
             Text(item.displayName)
                 .font(.headline)
                 .lineLimit(1)
@@ -61,24 +61,26 @@ struct CursorInspectorBar: View {
                 )
             }
 
-            HStack(spacing: AuraSpacing.sm) {
+            HStack(spacing: AuraSpacing.xs + 2) {
                 Text("\(item.asset.width)×\(item.asset.height) \(item.asset.isVector ? "pt" : "px")")
-                Text("·")
+                Text("·").accessibilityHidden(true)
                 Text("热点 (\(Int(item.hotspot.x)), \(Int(item.hotspot.y)))")
-                Text("·")
+                Text("·").accessibilityHidden(true)
                 Text(ByteCountFormatter.string(fromByteCount: Int64(item.byteCount), countStyle: .file))
                 if let ani = item.asset.aniFile {
-                    Text("·")
+                    Text("·").accessibilityHidden(true)
                     Text("\(ani.frameCount) 帧 / \(String(format: "%.2f", ani.totalDuration))s")
                 } else if let cur = item.asset.curFile, cur.images.count > 1 {
-                    Text("·")
+                    Text("·").accessibilityHidden(true)
                     Text("\(cur.images.count) 尺寸")
                 }
             }
             .font(.caption.monospacedDigit())
             .foregroundStyle(.secondary)
             .lineLimit(1)
-            .fixedSize(horizontal: true, vertical: false)
+            .truncationMode(.tail)
+            .layoutPriority(-1)
+            .accessibilityElement(children: .combine)
         }
     }
 
@@ -119,82 +121,144 @@ struct CursorInspectorBar: View {
         packCoreEntriesCount: Int,
         roleNotice: String?
     ) -> some View {
-        HStack(spacing: AuraSpacing.sm + 2) {
+        HStack(spacing: AuraSpacing.sm) {
             if !item.isApplicableInMVP {
                 Label("macOS 无对应系统光标（已保存，可试玩与校准）", systemImage: "tray.full.fill")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
             } else if let roleNotice {
                 Label(roleNotice, systemImage: "exclamationmark.triangle.fill")
                     .font(.caption)
                     .foregroundStyle(AuraPalette.warning)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
             } else if let ani = item.asset.aniFile {
                 aniNotices(ani)
             }
 
-            Spacer(minLength: AuraSpacing.sm)
+            Spacer(minLength: AuraSpacing.xs)
 
-            AuraGlassContainer(spacing: AuraSpacing.sm + 2) {
-                HStack(spacing: AuraSpacing.sm + 2) {
-                    if packCoreEntriesCount >= 2 && controller.healthState.canApply {
-                        Button("应用本包全部角色（\(packCoreEntriesCount)）") {
-                            controller.applyPackCoreRoles()
-                        }
-                        .fixedSize(horizontal: true, vertical: false)
-                        .auraGlassButtonStyle(prominent: false)
-                    }
-
-                    if item.isApplicableInMVP {
-                        Button("导出 .cape…") {
-                            controller.presentExportCapePanelForCurrentPack()
-                        }
-                        .fixedSize(horizontal: true, vertical: false)
-                        .auraGlassButtonStyle(prominent: false)
-                    }
-
-                    if item.needsCalibration {
-                        Button("校准热点…") {
-                            controller.isCalibrating = true
-                        }
-                        .fixedSize(horizontal: true, vertical: false)
-                        .auraGlassButtonStyle(prominent: true)
-
-                        Button("仍要应用（中心热点）") {
-                            controller.apply()
-                        }
-                        .disabled(!canApply)
-                        .fixedSize(horizontal: true, vertical: false)
-                        .auraGlassButtonStyle(prominent: false)
-                    } else {
-                        Button("校准热点…") {
-                            controller.isCalibrating = true
-                        }
-                        .fixedSize(horizontal: true, vertical: false)
-                        .auraGlassButtonStyle(prominent: false)
-
-                        Button(controller.isCurrentItemApplied ? "重新应用" : targetRole.applyActionTitle) {
-                            controller.apply()
-                        }
-                        .disabled(!canApply)
-                        .fixedSize(horizontal: true, vertical: false)
-                        .auraGlassButtonStyle(prominent: true)
-                    }
-
-                    if controller.isCurrentItemApplied {
-                        Button(targetRole.restoreActionTitle) {
-                            controller.restore(role: targetRole)
-                        }
-                        .fixedSize(horizontal: true, vertical: false)
-                        .auraGlassButtonStyle(prominent: false)
-                    } else if controller.hasAnyAppliedCursor {
-                        Button(controller.appliedRolesOrdered.count > 1 ? "恢复全部光标" : "恢复系统光标") {
-                            controller.restore()
-                        }
-                        .fixedSize(horizontal: true, vertical: false)
-                        .auraGlassButtonStyle(prominent: false)
-                    }
-                }
+            ViewThatFits(in: .horizontal) {
+                expandedButtonsRow(
+                    targetRole: targetRole,
+                    canApply: canApply,
+                    packCoreEntriesCount: packCoreEntriesCount
+                )
+                compactButtonsRow(
+                    targetRole: targetRole,
+                    canApply: canApply,
+                    packCoreEntriesCount: packCoreEntriesCount
+                )
             }
+        }
+    }
+
+    private func expandedButtonsRow(
+        targetRole: CursorRole,
+        canApply: Bool,
+        packCoreEntriesCount: Int
+    ) -> some View {
+        AuraGlassContainer(spacing: AuraSpacing.sm) {
+            HStack(spacing: AuraSpacing.sm) {
+                if packCoreEntriesCount >= 2 && controller.healthState.canApply {
+                    Button("应用本包全部角色（\(packCoreEntriesCount)）") {
+                        controller.applyPackCoreRoles()
+                    }
+                    .fixedSize(horizontal: true, vertical: false)
+                    .auraGlassButtonStyle(prominent: false)
+                }
+
+                if item.isApplicableInMVP {
+                    Button("导出 .cape…") {
+                        controller.presentExportCapePanelForCurrentPack()
+                    }
+                    .fixedSize(horizontal: true, vertical: false)
+                    .auraGlassButtonStyle(prominent: false)
+                }
+
+                primaryActionButtons(targetRole: targetRole, canApply: canApply)
+            }
+        }
+    }
+
+    private func compactButtonsRow(
+        targetRole: CursorRole,
+        canApply: Bool,
+        packCoreEntriesCount: Int
+    ) -> some View {
+        let hasOverflowActions = (packCoreEntriesCount >= 2 && controller.healthState.canApply) || item.isApplicableInMVP
+        return AuraGlassContainer(spacing: AuraSpacing.sm) {
+            HStack(spacing: AuraSpacing.sm) {
+                if hasOverflowActions {
+                    Menu {
+                        if packCoreEntriesCount >= 2 && controller.healthState.canApply {
+                            Button("应用本包全部角色（\(packCoreEntriesCount)）") {
+                                controller.applyPackCoreRoles()
+                            }
+                        }
+                        if item.isApplicableInMVP {
+                            Button("导出 .cape…") {
+                                controller.presentExportCapePanelForCurrentPack()
+                            }
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                    }
+                    .menuStyle(.borderlessButton)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .accessibilityLabel("更多光标操作")
+                    .help("整包应用与导出 .cape")
+                }
+
+                primaryActionButtons(targetRole: targetRole, canApply: canApply)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func primaryActionButtons(targetRole: CursorRole, canApply: Bool) -> some View {
+        if item.needsCalibration {
+            Button("校准热点…") {
+                controller.isCalibrating = true
+            }
+            .fixedSize(horizontal: true, vertical: false)
+            .auraGlassButtonStyle(prominent: true)
+
+            Button("仍要应用（中心热点）") {
+                controller.apply()
+            }
+            .disabled(!canApply)
+            .fixedSize(horizontal: true, vertical: false)
+            .auraGlassButtonStyle(prominent: false)
+        } else {
+            Button("校准热点…") {
+                controller.isCalibrating = true
+            }
+            .fixedSize(horizontal: true, vertical: false)
+            .auraGlassButtonStyle(prominent: false)
+
+            Button(controller.isCurrentItemApplied ? "重新应用" : targetRole.applyActionTitle) {
+                controller.apply()
+            }
+            .disabled(!canApply)
+            .fixedSize(horizontal: true, vertical: false)
+            .auraGlassButtonStyle(prominent: true)
+        }
+
+        if controller.isCurrentItemApplied {
+            Button(targetRole.restoreActionTitle) {
+                controller.restore(role: targetRole)
+            }
+            .fixedSize(horizontal: true, vertical: false)
+            .auraGlassButtonStyle(prominent: false)
+        } else if controller.hasAnyAppliedCursor {
+            Button(controller.appliedRolesOrdered.count > 1 ? "恢复全部光标" : "恢复系统光标") {
+                controller.restore()
+            }
+            .fixedSize(horizontal: true, vertical: false)
+            .auraGlassButtonStyle(prominent: false)
         }
     }
 
@@ -210,6 +274,8 @@ struct CursorInspectorBar: View {
             Text(notes.joined(separator: " · "))
                 .font(.caption2)
                 .foregroundStyle(AuraPalette.warning)
+                .lineLimit(1)
+                .truncationMode(.tail)
         }
     }
 }

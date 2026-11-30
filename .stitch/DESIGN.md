@@ -41,10 +41,11 @@ AuraCursor embodies a **Precision Native Craft Studio** aesthetic designed for m
 ## 4. Component Stylings
 - **Buttons**: Native macOS 26 `.glass` / `.glassProminent` with graceful macOS 15 `.bordered` / `.borderedProminent` fallback via `auraGlassButtonStyle`; primary CTA always uniquely highlighted per surface.
 - **Cards & Containers**: Continuous rounded corners strictly tokenized into 4 tiers — `xs (6pt)` for inline chips, `sm (10pt)` for inputs and compact banners, `md (14pt)` for inspector and preview cards, `lg (18pt)` for the Live Cursor Playground stage and drop overlay.
-- **Unified Status Banners (`AuraBannerCard`)**: Consistent `10pt` padding, `12pt` continuous radius, leading semantic SF Symbol icon, concise body text, right-aligned action buttons, and optional dismiss control.
+- **Unified Status Banners (`AuraBannerCard`)**: Consistent `AuraSpacing.md` horizontal / `10pt` vertical padding, `12pt` continuous radius, leading semantic SF Symbol icon, concise body text, right-aligned action buttons, optional dismiss control, and bounded stack height (`maxHeight: 168pt` scroll fallback).
 - **Semantic Pills (`AuraBadge`)**: Capsule or 5pt rounded pill with calibrated `14%` tinted fill and crisp foreground label, never relying on color alone when conveying warnings/errors.
-- **Modal Sheets (`AuraSheetHeader` & `AuraSectionHeader`)**: Consistent `20pt` outer padding over `.auraWindowGlassBackground()`, standardized leading tinted icon badge (`AuraRadius.sm`), title/subtitle pairing, trailing switch/toggle slot, and right-aligned Cancel / Primary CTA footer.
+- **Modal Sheets (`AuraSheetHeader` & `AuraSectionHeader`)**: Consistent `18–22pt` outer padding over `.auraWindowGlassBackground()`, standardized leading tinted icon badge (`AuraRadius.sm`), title/subtitle pairing, trailing switch/toggle slot, and right-aligned Cancel / Primary CTA footer.
 - **Live Status Dots (`AuraStatusDot`)**: 7–8pt semantic dot with optional live glow used in the toolbar status capsule and Live Cursor Playground hover pill.
+- **Responsive Inspector (`CursorInspectorBar`)**: Uses `ViewThatFits(in: .horizontal)` so secondary actions tuck into an overflow `Menu` at `780×540` while primary CTAs stay unobstructed.
 - **Menu Bar (`MenuBarView`)**: Uses native macOS `MenuBarExtra(.menu)` system menu chrome for zero-latency access to restore, mirror mode, cursor scale, and saved schemes.
 - **Inputs & Search**: Compact frosted search bar (`10pt` radius, `.subtle` material) paired with a 3-segment filter control and view-mode toggle.
 

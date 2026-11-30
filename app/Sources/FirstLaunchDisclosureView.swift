@@ -42,7 +42,7 @@ struct FirstLaunchDisclosureView: View {
                     body: "系统光标替换依赖 macOS 私有 CoreGraphics 接口，不同系统版本可能存在行为差异。若探测受限或任一步骤失败，应用将保持或回退为系统默认光标，不会留下空白光标。"
                 )
             }
-            .padding(AuraRadius.md)
+            .padding(AuraSpacing.md)
             .auraGlassCard(cornerRadius: AuraRadius.md, style: .subtle)
 
             HStack {

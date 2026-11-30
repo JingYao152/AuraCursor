@@ -10,7 +10,7 @@ struct AppRulesSheet: View {
     @State private var runningApps: [(bundleID: String, name: String)] = []
 
     var body: some View {
-        VStack(alignment: .leading, spacing: AuraRadius.md) {
+        VStack(alignment: .leading, spacing: AuraSpacing.md) {
             AuraSheetHeader(
                 title: "按前台应用自动规则",
                 subtitle: "零辅助功能权限：切入指定应用时自动回退系统默认或切换光标，离开后自动恢复原自定义光标。",
@@ -36,7 +36,7 @@ struct AppRulesSheet: View {
             }
 
             ScrollView {
-                VStack(alignment: .leading, spacing: AuraRadius.md) {
+                VStack(alignment: .leading, spacing: AuraSpacing.md) {
                     configuredRulesSection
                     quickAddSection
                     recommendedPresetsSection
