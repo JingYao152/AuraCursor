@@ -29,6 +29,7 @@ targets:
       - path: ../spike/Sources/AuraCursorCore/AniFile.swift
       - path: ../spike/Sources/AuraCursorCore/SvgFile.swift
       - path: ../spike/Sources/AuraCursorCore/CursorRole.swift
+      - path: ../spike/Sources/AuraCursorCore/AppCursorRule.swift
       - path: ../spike/Sources/AuraCursorCore/InfParser.swift
       - path: ../spike/Sources/AuraCursorCore/FolderPackImporter.swift
       - path: ../spike/Sources/AuraCursorCore/ZipArchiveReader.swift

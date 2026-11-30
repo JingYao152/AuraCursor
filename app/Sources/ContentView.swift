@@ -52,6 +52,13 @@ struct ContentView: View {
                 }
                 .help("选择 .cur / .ani / .svg、含 Install.inf 的文件夹或 .zip 指针包导入")
 
+                Button {
+                    controller.isShowingAppRules = true
+                } label: {
+                    Label("按应用规则", systemImage: controller.hasActiveAppRuleOverride ? "bolt.badge.checkmark" : "app.badge.checkmark")
+                }
+                .help("配置切入远程桌面、虚拟机或设计软件时的自动回退与切换规则")
+
                 if controller.hasAnyAppliedCursor {
                     Button {
                         controller.restore()
@@ -107,6 +114,9 @@ struct ContentView: View {
                 }
             )
             .interactiveDismissDisabled(controller.isFirstLaunchDisclosureMandatory)
+        }
+        .sheet(isPresented: $controller.isShowingAppRules) {
+            AppRulesSheet()
         }
         .sheet(isPresented: $controller.isCalibrating) {
             if let item = controller.item {
@@ -840,6 +850,10 @@ struct ContentView: View {
             dotColor = .red
             style = .tinted(.red)
             tooltip = controller.healthState.noticeText ?? "CGS 引擎不可用"
+        } else if let activeRule = controller.activeAppRule {
+            dotColor = .orange
+            style = .tinted(.orange)
+            tooltip = "已触发按应用规则：\(activeRule.appName)（\(activeRule.actionSummary)）"
         } else if !appliedRoles.isEmpty {
             dotColor = .green
             style = .tinted(.green)
@@ -863,6 +877,9 @@ struct ContentView: View {
 
             if !controller.healthState.canApply {
                 Text("引擎受限：默认光标")
+                    .lineLimit(1)
+            } else if let activeRule = controller.activeAppRule {
+                Text("规则生效：\(activeRule.appName)")
                     .lineLimit(1)
             } else if !appliedRoles.isEmpty {
                 if appliedRoles.count <= 3 {

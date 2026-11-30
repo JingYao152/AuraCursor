@@ -26,6 +26,10 @@ struct MenuBarView: View {
                 Text("系统光标：默认")
             }
 
+            if let activeRule = controller.activeAppRule {
+                Text("按应用规则生效：\(activeRule.appName)（\(activeRule.actionSummary)）")
+            }
+
             if controller.crashRecoveryNotice != nil {
                 Text("上次异常退出，已恢复系统光标")
             }
@@ -66,6 +70,19 @@ struct MenuBarView: View {
 
             Button("打开 AuraCursor 主窗口") {
                 openMainWindow()
+            }
+
+            Toggle(
+                "按前台应用自动规则（\(controller.appRuleConfig.rules.filter(\.isEnabled).count) 条）",
+                isOn: Binding(
+                    get: { controller.appRuleConfig.isEnabled },
+                    set: { controller.setAppRulesGlobalEnabled($0) }
+                )
+            )
+
+            Button("管理按应用规则…") {
+                openMainWindow()
+                controller.isShowingAppRules = true
             }
 
             Divider()

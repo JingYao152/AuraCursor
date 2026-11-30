@@ -1,0 +1,206 @@
+import Foundation
+
+public enum AppRuleActionMode: String, Codable, Equatable, Sendable, CaseIterable {
+    case fallbackToSystem
+    case applyEntry
+    case applyPack
+
+    public var displayName: String {
+        switch self {
+        case .fallbackToSystem: return "自动回退系统默认"
+        case .applyEntry: return "切换为指定光标"
+        case .applyPack: return "切换为指定指针包"
+        }
+    }
+}
+
+public struct AppCursorRule: Codable, Identifiable, Equatable, Sendable {
+    public let id: UUID
+    public var bundleIdentifier: String
+    public var appName: String
+    public var mode: AppRuleActionMode
+    public var targetEntryID: UUID?
+    public var targetPackID: UUID?
+    public var targetLabel: String?
+    public var isEnabled: Bool
+    public var createdAt: Date
+
+    public init(
+        id: UUID = UUID(),
+        bundleIdentifier: String,
+        appName: String,
+        mode: AppRuleActionMode = .fallbackToSystem,
+        targetEntryID: UUID? = nil,
+        targetPackID: UUID? = nil,
+        targetLabel: String? = nil,
+        isEnabled: Bool = true,
+        createdAt: Date = Date()
+    ) {
+        self.id = id
+        self.bundleIdentifier = AppCursorRuleEngine.normalizeBundleID(bundleIdentifier)
+        self.appName = appName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            ? bundleIdentifier
+            : appName.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.mode = mode
+        self.targetEntryID = targetEntryID
+        self.targetPackID = targetPackID
+        self.targetLabel = targetLabel
+        self.isEnabled = isEnabled
+        self.createdAt = createdAt
+    }
+
+    public var actionSummary: String {
+        switch mode {
+        case .fallbackToSystem:
+            return "自动回退系统默认"
+        case .applyEntry:
+            if let label = targetLabel, !label.isEmpty {
+                return "切换光标：\(label)"
+            }
+            return "切换为指定光标（未指定）"
+        case .applyPack:
+            if let label = targetLabel, !label.isEmpty {
+                return "切换指针包：\(label)"
+            }
+            return "切换为指定指针包（未指定）"
+        }
+    }
+}
+
+public struct AppCursorRuleConfig: Codable, Equatable, Sendable {
+    public var isEnabled: Bool
+    public var rules: [AppCursorRule]
+
+    public init(isEnabled: Bool = true, rules: [AppCursorRule] = []) {
+        self.isEnabled = isEnabled
+        self.rules = rules
+    }
+
+    public static let `default` = AppCursorRuleConfig(isEnabled: true, rules: [])
+}
+
+public struct AppCursorRulePreset: Identifiable, Equatable, Sendable {
+    public let id: String
+    public let bundleIdentifier: String
+    public let appName: String
+    public let category: String
+    public let defaultMode: AppRuleActionMode
+
+    public init(
+        bundleIdentifier: String,
+        appName: String,
+        category: String,
+        defaultMode: AppRuleActionMode = .fallbackToSystem
+    ) {
+        self.id = AppCursorRuleEngine.normalizeBundleID(bundleIdentifier)
+        self.bundleIdentifier = self.id
+        self.appName = appName
+        self.category = category
+        self.defaultMode = defaultMode
+    }
+
+    public static let recommended: [AppCursorRulePreset] = [
+        AppCursorRulePreset(
+            bundleIdentifier: "com.microsoft.rdc.macos",
+            appName: "Windows App / Remote Desktop",
+            category: "远程桌面"
+        ),
+        AppCursorRulePreset(
+            bundleIdentifier: "com.parallels.desktop.console",
+            appName: "Parallels Desktop",
+            category: "虚拟机"
+        ),
+        AppCursorRulePreset(
+            bundleIdentifier: "com.vmware.fusion",
+            appName: "VMware Fusion",
+            category: "虚拟机"
+        ),
+        AppCursorRulePreset(
+            bundleIdentifier: "com.figma.Desktop",
+            appName: "Figma",
+            category: "设计软件"
+        ),
+        AppCursorRulePreset(
+            bundleIdentifier: "org.blenderfoundation.blender",
+            appName: "Blender",
+            category: "3D 设计"
+        )
+    ]
+}
+
+public enum AppCursorRuleEngine {
+    public static func normalizeBundleID(_ raw: String) -> String {
+        raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    }
+
+    /// 评估当前前台应用是否命中某条已启用规则。
+    /// - 当全局开关关闭、前台 Bundle ID 为空、或前台应用为 AuraCursor 自身时，返回 nil。
+    public static func matchingRule(
+        for frontmostBundleID: String?,
+        selfBundleID: String?,
+        config: AppCursorRuleConfig
+    ) -> AppCursorRule? {
+        guard config.isEnabled, let rawFrontmost = frontmostBundleID else {
+            return nil
+        }
+        let normalizedFrontmost = normalizeBundleID(rawFrontmost)
+        guard !normalizedFrontmost.isEmpty else {
+            return nil
+        }
+        if let rawSelf = selfBundleID {
+            let normalizedSelf = normalizeBundleID(rawSelf)
+            if !normalizedSelf.isEmpty && normalizedFrontmost == normalizedSelf {
+                return nil
+            }
+        }
+        return config.rules.first { rule in
+            rule.isEnabled && normalizeBundleID(rule.bundleIdentifier) == normalizedFrontmost
+        }
+    }
+
+    /// 将规则按归一化 Bundle ID 去重追加或更新
+    public static func upsert(_ rule: AppCursorRule, in rules: [AppCursorRule]) -> [AppCursorRule] {
+        var updated = rules
+        let key = normalizeBundleID(rule.bundleIdentifier)
+        if let index = updated.firstIndex(where: { $0.id == rule.id || normalizeBundleID($0.bundleIdentifier) == key }) {
+            updated[index] = rule
+        } else {
+            updated.append(rule)
+        }
+        return updated
+    }
+}
+
+public final class AppCursorRuleStore {
+    public let baseDirectory: URL
+    private let fileURL: URL
+
+    public init(baseDirectory: URL? = nil) {
+        let base = baseDirectory ?? FileManager.default
+            .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("AuraCursor", isDirectory: true)
+        self.baseDirectory = base
+        self.fileURL = base.appendingPathComponent("app-rules.json", isDirectory: false)
+        try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+    }
+
+    public func load() -> AppCursorRuleConfig {
+        guard let data = try? Data(contentsOf: fileURL),
+              let decoded = try? JSONDecoder().decode(AppCursorRuleConfig.self, from: data) else {
+            return .default
+        }
+        return decoded
+    }
+
+    public func save(_ config: AppCursorRuleConfig) {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        guard let data = try? encoder.encode(config) else { return }
+        try? FileManager.default.createDirectory(at: baseDirectory, withIntermediateDirectories: true)
+        try? data.write(to: fileURL, options: .atomic)
+    }
+
+    public func clear() {
+        try? FileManager.default.removeItem(at: fileURL)
+    }
+}

@@ -316,7 +316,7 @@ struct DuplicateRequest: Identifiable {
     let existing: LibraryEntry
 }
 
-private struct AppliedCursorExpectation {
+struct AppliedCursorExpectation {
     let role: CursorRole
     let key: String
     let entryID: UUID
@@ -338,7 +338,7 @@ final class CursorController: ObservableObject {
     @Published var item: ImportedCursor?
     @Published var errorMessage: String?
     @Published var isTargeted = false
-    @Published private(set) var appliedEntryIDsByRole: [CursorRole: UUID] = [:]
+    @Published var appliedEntryIDsByRole: [CursorRole: UUID] = [:]
     @Published private(set) var roleCapabilities: [CursorRole: RoleEngineCapability] = [:]
     @Published var pendingPackApplyConfirmation: PendingPackApplyConfirmation?
     @Published private(set) var results: [ImportResult] = []
@@ -357,18 +357,23 @@ final class CursorController: ObservableObject {
     @Published var isConfirmingReset = false
     @Published var isShowingFirstLaunchDisclosure = false
     @Published var isFirstLaunchDisclosureMandatory = false
+    @Published var appRuleConfig: AppCursorRuleConfig = .default
+    @Published var activeAppRule: AppCursorRule?
+    @Published var isShowingAppRules = false
 
     let library = CursorLibrary()
     let loginItemManager = LoginItemManager()
     let sessionStore = CursorSessionStore()
+    let appRuleStore = AppCursorRuleStore()
     let diagnosticLogger = DiagnosticLogger()
     var sessionState: CursorSessionState = .empty
+    var baselineEntriesByRole: [CursorRole: UUID] = [:]
 
-    private let engine = CursorEngine()
-    private var appliedExpectationsByRole: [CursorRole: AppliedCursorExpectation] = [:]
-    private var applyGeneration: UInt64 = 0
+    let engine = CursorEngine()
+    var appliedExpectationsByRole: [CursorRole: AppliedCursorExpectation] = [:]
+    var applyGeneration: UInt64 = 0
     private var lifecycleObserver: SystemLifecycleObserver?
-    private var retryWorkItem: DispatchWorkItem?
+    var retryWorkItem: DispatchWorkItem?
     private var crashRecoveredEntriesByRole: [CursorRole: UUID] = [:]
     private var activeImportTask: Task<Void, Never>?
 
@@ -453,6 +458,7 @@ final class CursorController: ObservableObject {
         ZipPackImporter.cleanupStaleTemporaryDirectories()
         refreshSummaries()
         sessionState = sessionStore.load()
+        appRuleConfig = appRuleStore.load()
         loginItemManager.refreshStatus(expectedEnabled: sessionState.wantsLaunchAtLogin)
         runHealthCheck()
         setupLifecycleObserver()
@@ -652,6 +658,8 @@ final class CursorController: ObservableObject {
         sessionState = .empty
         sessionStore.clearAll()
         appliedEntryIDsByRole = [:]
+        baselineEntriesByRole = [:]
+        activeAppRule = nil
         appliedExpectationsByRole = [:]
         crashRecoveryNotice = nil
         crashRecoveredEntriesByRole = [:]
@@ -1108,8 +1116,10 @@ final class CursorController: ObservableObject {
         let cgsKey = cgsKey(for: role)
         restoreSingleRoleSafely(key: cgsKey)
         appliedEntryIDsByRole.removeValue(forKey: role)
+        baselineEntriesByRole.removeValue(forKey: role)
+        activeAppRule = nil
         appliedExpectationsByRole.removeValue(forKey: role)
-        sessionState.setAppliedEntries(appliedEntryIDsByRole)
+        sessionState.setAppliedEntries(baselineEntriesByRole)
         if appliedEntryIDsByRole.isEmpty {
             sessionState.activeSessionApplied = false
             sessionState.cleanExit = true
@@ -1128,6 +1138,8 @@ final class CursorController: ObservableObject {
         let restoredCount = appliedEntryIDsByRole.count
         restoreAllSystemCursorsSafely(clearPersistentSnapshot: true)
         appliedEntryIDsByRole = [:]
+        baselineEntriesByRole = [:]
+        activeAppRule = nil
         appliedExpectationsByRole = [:]
         sessionState.setAppliedEntries([:])
         sessionState.activeSessionApplied = false
@@ -1148,11 +1160,13 @@ final class CursorController: ObservableObject {
         retryWorkItem = nil
         applyGeneration &+= 1
 
-        let hadAppliedCursor = !appliedEntryIDsByRole.isEmpty || sessionState.activeSessionApplied
+        let hadAppliedCursor = !appliedEntryIDsByRole.isEmpty || !baselineEntriesByRole.isEmpty || sessionState.activeSessionApplied
         if hadAppliedCursor {
             restoreAllSystemCursorsSafely(clearPersistentSnapshot: true)
         }
         appliedEntryIDsByRole = [:]
+        baselineEntriesByRole = [:]
+        activeAppRule = nil
         appliedExpectationsByRole = [:]
         sessionState.activeSessionApplied = false
         sessionState.cleanExit = true
@@ -1637,11 +1651,14 @@ final class CursorController: ObservableObject {
             onAppDidBecomeActive: { [weak self] in
                 guard let self else { return }
                 self.loginItemManager.refreshStatus(expectedEnabled: self.sessionState.wantsLaunchAtLogin)
+            },
+            onFrontmostAppChanged: { [weak self] bundleID, appName in
+                self?.handleFrontmostAppChanged(bundleID: bundleID, appName: appName)
             }
         )
     }
 
-    private func cgsKey(for role: CursorRole) -> String {
+    func cgsKey(for role: CursorRole) -> String {
         if let cap = roleCapabilities[role] {
             return cap.key
         }
@@ -1780,10 +1797,12 @@ final class CursorController: ObservableObject {
             guard currentGeneration == applyGeneration else { return .stale }
 
             appliedEntryIDsByRole[targetRole] = cursor.id
+            baselineEntriesByRole[targetRole] = cursor.id
+            activeAppRule = nil
             appliedExpectationsByRole[targetRole] = result.expectation
             crashRecoveryNotice = nil
             crashRecoveredEntriesByRole = [:]
-            sessionState.setAppliedEntries(appliedEntryIDsByRole)
+            sessionState.setAppliedEntries(baselineEntriesByRole)
             sessionState.activeSessionApplied = true
             sessionState.cleanExit = false
             sessionState.lastFailureReason = nil
@@ -1858,7 +1877,7 @@ final class CursorController: ObservableObject {
         }
     }
 
-    private func registerCursorToSystem(
+    func registerCursorToSystem(
         _ cursor: ImportedCursor,
         role: CursorRole,
         key: String,
@@ -2133,7 +2152,7 @@ final class CursorController: ObservableObject {
         lifecycleNotice = sessionState.lastFailureReason
     }
 
-    private func restoreSingleRoleSafely(key: String) {
+    func restoreSingleRoleSafely(key: String) {
         let snapshotDir = sessionStore.snapshotDirectory
         let hasOtherApplied = appliedEntryIDsByRole.keys.contains { cgsKey(for: $0) != key }
         let hasOtherSnapshotted = engine.snapshotKeys(at: snapshotDir).contains { $0 != key }
@@ -2151,7 +2170,7 @@ final class CursorController: ObservableObject {
         }
     }
 
-    private func restoreAllSystemCursorsSafely(clearPersistentSnapshot: Bool) {
+    func restoreAllSystemCursorsSafely(clearPersistentSnapshot: Bool) {
         let snapshotDir = sessionStore.snapshotDirectory
         let snapKeys = engine.snapshotKeys(at: snapshotDir)
         if !snapKeys.isEmpty {
@@ -2275,7 +2294,7 @@ final class CursorController: ObservableObject {
         }
     }
 
-    private func makeImportedCursor(entry: LibraryEntry) throws -> ImportedCursor {
+    func makeImportedCursor(entry: LibraryEntry) throws -> ImportedCursor {
         let url = library.fileURL(for: entry)
         let data = try Data(contentsOf: url)
         let asset = try parseAsset(data, logicalSize: entry.logicalSize)
