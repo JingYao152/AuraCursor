@@ -23,6 +23,9 @@ extension CursorController {
         preferencesStore.save(preferences)
 
         guard healthState.canApply, !appliedEntryIDsByRole.isEmpty else { return }
+        retryWorkItem?.cancel()
+        retryWorkItem = nil
+        applyGeneration &+= 1
         var refreshedAny = false
         for role in CursorRole.systemApplicableRoles where role.shouldMirrorInLeftHandedMode {
             guard let entryID = appliedEntryIDsByRole[role],
@@ -48,7 +51,10 @@ extension CursorController {
     }
 
     func saveCurrentAppliedAsScheme(name: String) {
-        let sourceMap = !appliedEntryIDsByRole.isEmpty ? appliedEntryIDsByRole : baselineEntriesByRole
+        // 若处于按应用规则临时覆盖期间，默认以用户基线为保存源，避免临时覆盖污染永久命名方案
+        let sourceMap = hasActiveAppRuleOverride
+            ? baselineEntriesByRole
+            : (!appliedEntryIDsByRole.isEmpty ? appliedEntryIDsByRole : baselineEntriesByRole)
         guard !sourceMap.isEmpty else {
             errorMessage = "当前没有已应用的系统光标，无法保存为方案。"
             return
@@ -91,21 +97,30 @@ extension CursorController {
     }
 
     func setCursorScale(_ newScale: Float) {
+        guard healthState.canApply else {
+            errorMessage = healthState.noticeText ?? "当前系统不支持调整 CGS 光标缩放。"
+            return
+        }
         let clamped = CursorScaleBounds.clamp(newScale)
-        if sessionState.originalSystemCursorScale == nil {
-            sessionState.originalSystemCursorScale = engine.currentCursorScale()
-            sessionStore.save(sessionState)
-        }
-        if engine.setCursorScale(clamped) {
-            currentCursorScale = clamped
-        } else {
+        let previousScale = engine.currentCursorScale()
+        guard engine.setCursorScale(clamped) else {
             errorMessage = "调整系统光标缩放倍率失败。"
+            return
         }
+        currentCursorScale = clamped
+        if sessionState.originalSystemCursorScale == nil {
+            sessionState.originalSystemCursorScale = previousScale
+        }
+        sessionState.cleanExit = false
+        sessionStore.save(sessionState)
     }
 
     func restoreOriginalCursorScaleIfNeeded(saveSession: Bool = true) {
         guard let original = sessionState.originalSystemCursorScale else { return }
-        _ = engine.setCursorScale(original)
+        guard engine.setCursorScale(original) else {
+            errorMessage = "还原初始系统光标缩放失败，已保留原始倍率记录以便重试。"
+            return
+        }
         currentCursorScale = CursorScaleBounds.clamp(engine.currentCursorScale())
         sessionState.originalSystemCursorScale = nil
         if saveSession {
@@ -190,11 +205,17 @@ extension CursorController {
         retryWorkItem = nil
         applyGeneration &+= 1
         activeAppRule = nil
+        pendingBaselineRestoreAfterHealthRecovery = false
 
-        // 先恢复不在目标方案中的已应用角色
-        let rolesToRemove = appliedEntryIDsByRole.keys.filter { targetMap[$0] == nil }
+        // 按已应用与基线角色并集清理不在目标方案中的角色，防止覆盖态切换方案残留幽灵基线
+        let existingRoles = Set(appliedEntryIDsByRole.keys).union(baselineEntriesByRole.keys)
+        let rolesToRemove = existingRoles.filter { targetMap[$0] == nil }
+        var removedAnyApplied = false
         for role in rolesToRemove {
-            restoreSingleRoleSafely(key: cgsKey(for: role))
+            if appliedEntryIDsByRole[role] != nil {
+                restoreSingleRoleSafely(key: cgsKey(for: role))
+                removedAnyApplied = true
+            }
             appliedEntryIDsByRole.removeValue(forKey: role)
             baselineEntriesByRole.removeValue(forKey: role)
             appliedExpectationsByRole.removeValue(forKey: role)
@@ -211,10 +232,24 @@ extension CursorController {
                   let loaded = try? makeImportedCursor(entry: entry),
                   canApply(role: role) else {
                 skippedMissing += 1
+                if appliedEntryIDsByRole[role] != nil {
+                    restoreSingleRoleSafely(key: cgsKey(for: role))
+                    removedAnyApplied = true
+                }
+                appliedEntryIDsByRole.removeValue(forKey: role)
+                baselineEntriesByRole.removeValue(forKey: role)
+                appliedExpectationsByRole.removeValue(forKey: role)
                 continue
             }
             if loaded.needsCalibration {
                 skippedUncalibrated += 1
+                if appliedEntryIDsByRole[role] != nil {
+                    restoreSingleRoleSafely(key: cgsKey(for: role))
+                    removedAnyApplied = true
+                }
+                appliedEntryIDsByRole.removeValue(forKey: role)
+                baselineEntriesByRole.removeValue(forKey: role)
+                appliedExpectationsByRole.removeValue(forKey: role)
                 continue
             }
             if selectedFirst == nil {
@@ -233,6 +268,14 @@ extension CursorController {
                 baselineEntriesByRole[role] = entryID
                 appliedExpectationsByRole[role] = result.expectation
                 appliedCount += 1
+            } else {
+                if appliedEntryIDsByRole[role] != nil {
+                    restoreSingleRoleSafely(key: key)
+                    removedAnyApplied = true
+                }
+                appliedEntryIDsByRole.removeValue(forKey: role)
+                baselineEntriesByRole.removeValue(forKey: role)
+                appliedExpectationsByRole.removeValue(forKey: role)
             }
         }
 
@@ -243,18 +286,36 @@ extension CursorController {
             sessionState.cleanExit = false
             sessionState.lastFailureReason = nil
             sessionStore.save(sessionState)
-        } else if !rolesToRemove.isEmpty {
-            sessionState.setAppliedEntries(baselineEntriesByRole)
-            if baselineEntriesByRole.isEmpty {
-                sessionState.activeSessionApplied = false
-                sessionState.cleanExit = true
-                sessionStore.clearSnapshot()
+        } else {
+            if removedAnyApplied {
+                engine.refreshCursor()
             }
-            sessionStore.save(sessionState)
+            if !rolesToRemove.isEmpty || removedAnyApplied {
+                sessionState.setAppliedEntries(baselineEntriesByRole)
+                if baselineEntriesByRole.isEmpty {
+                    sessionState.activeSessionApplied = false
+                    sessionState.cleanExit = true
+                    sessionStore.clearSnapshot()
+                }
+                sessionStore.save(sessionState)
+            }
         }
 
         if let selectedFirst {
             selectEntry(selectedFirst)
+        }
+
+        if appliedCount == 0 {
+            var reasons: [String] = []
+            if skippedUncalibrated > 0 {
+                reasons.append("\(skippedUncalibrated) 个未校准")
+            }
+            if skippedMissing > 0 {
+                reasons.append("\(skippedMissing) 个条目已不存在")
+            }
+            let detail = reasons.isEmpty ? "目标角色均注册失败" : reasons.joined(separator: "，")
+            errorMessage = "未能切换方案“\(scheme.name)”（\(detail)）。"
+            return
         }
 
         var parts = ["已切换方案“\(scheme.name)”（应用 \(appliedCount) 个角色）"]

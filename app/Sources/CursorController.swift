@@ -377,6 +377,7 @@ final class CursorController: ObservableObject {
     let diagnosticLogger = DiagnosticLogger()
     var sessionState: CursorSessionState = .empty
     var baselineEntriesByRole: [CursorRole: UUID] = [:]
+    var pendingBaselineRestoreAfterHealthRecovery = false
 
     let engine = CursorEngine()
     var appliedExpectationsByRole: [CursorRole: AppliedCursorExpectation] = [:]
@@ -589,6 +590,11 @@ final class CursorController: ObservableObject {
             detail: displayEval.summary,
             metadata: ["readableRoles": readableRoles]
         )
+
+        if pendingBaselineRestoreAfterHealthRecovery && healthState.canApply && activeAppRule == nil {
+            pendingBaselineRestoreAfterHealthRecovery = false
+            restoreBaselineRolesAfterOverride(reason: "health_recovered")
+        }
     }
 
     func setLaunchAtLogin(_ enabled: Bool) {

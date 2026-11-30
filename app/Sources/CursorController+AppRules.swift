@@ -94,12 +94,13 @@ extension CursorController {
 
     private func enterAppRuleOverride(_ rule: AppCursorRule) {
         guard healthState.canApply else { return }
-        retryWorkItem?.cancel()
-        retryWorkItem = nil
-        applyGeneration &+= 1
 
         switch rule.mode {
         case .fallbackToSystem:
+            pendingBaselineRestoreAfterHealthRecovery = false
+            retryWorkItem?.cancel()
+            retryWorkItem = nil
+            applyGeneration &+= 1
             if !appliedEntryIDsByRole.isEmpty {
                 restoreAllSystemCursorsSafely(clearPersistentSnapshot: true)
                 appliedEntryIDsByRole = [:]
@@ -116,22 +117,37 @@ extension CursorController {
             guard let entryID = rule.targetEntryID,
                   let entry = library.entry(id: entryID),
                   let cursor = try? makeImportedCursor(entry: entry),
+                  !cursor.needsCalibration,
                   canApply(role: cursor.targetRole) else {
                 diagnosticLogger.log(
                     kind: .lifecycleEvent,
                     status: "app_rule_skipped",
-                    detail: "target entry unavailable"
+                    detail: "target entry unavailable or uncalibrated"
                 )
+                if activeAppRule != nil {
+                    exitActiveAppRuleOverride(reason: "target_unavailable")
+                }
                 return
             }
+            pendingBaselineRestoreAfterHealthRecovery = false
+            retryWorkItem?.cancel()
+            retryWorkItem = nil
+            applyGeneration &+= 1
             applyTemporaryOverrideMap([cursor.targetRole: entry], rule: rule)
 
         case .applyPack:
-            guard let packID = rule.targetPackID else { return }
+            guard let packID = rule.targetPackID else {
+                if activeAppRule != nil {
+                    exitActiveAppRuleOverride(reason: "target_unavailable")
+                }
+                return
+            }
             let packEntries = library.entries.filter { $0.packID == packID }
             var map: [CursorRole: LibraryEntry] = [:]
             for role in CursorRole.systemApplicableRoles where canApply(role: role) {
-                if let match = packEntries.first(where: { $0.role == role }) {
+                if let match = packEntries.first(where: { $0.role == role }),
+                   let cursor = try? makeImportedCursor(entry: match),
+                   !cursor.needsCalibration {
                     map[role] = match
                 }
             }
@@ -139,10 +155,17 @@ extension CursorController {
                 diagnosticLogger.log(
                     kind: .lifecycleEvent,
                     status: "app_rule_skipped",
-                    detail: "target pack unavailable"
+                    detail: "target pack unavailable or uncalibrated"
                 )
+                if activeAppRule != nil {
+                    exitActiveAppRuleOverride(reason: "target_unavailable")
+                }
                 return
             }
+            pendingBaselineRestoreAfterHealthRecovery = false
+            retryWorkItem?.cancel()
+            retryWorkItem = nil
+            applyGeneration &+= 1
             applyTemporaryOverrideMap(map, rule: rule)
         }
     }
@@ -193,6 +216,7 @@ extension CursorController {
         applyGeneration &+= 1
 
         if baselineEntriesByRole.isEmpty {
+            pendingBaselineRestoreAfterHealthRecovery = false
             if !appliedEntryIDsByRole.isEmpty {
                 restoreAllSystemCursorsSafely(clearPersistentSnapshot: true)
                 appliedEntryIDsByRole = [:]
@@ -206,22 +230,55 @@ extension CursorController {
             return
         }
 
-        guard healthState.canApply else { return }
+        guard healthState.canApply else {
+            pendingBaselineRestoreAfterHealthRecovery = true
+            diagnosticLogger.log(
+                kind: .lifecycleEvent,
+                status: "app_rule_restore_deferred",
+                detail: reason
+            )
+            return
+        }
 
+        pendingBaselineRestoreAfterHealthRecovery = false
+        restoreBaselineRolesAfterOverride(reason: reason)
+    }
+
+    func restoreBaselineRolesAfterOverride(reason: String) {
+        guard healthState.canApply else {
+            if !baselineEntriesByRole.isEmpty {
+                pendingBaselineRestoreAfterHealthRecovery = true
+            }
+            return
+        }
+
+        var changedAny = false
         let rolesToRemove = appliedEntryIDsByRole.keys.filter { baselineEntriesByRole[$0] == nil }
         for role in rolesToRemove {
             restoreSingleRoleSafely(key: cgsKey(for: role))
             appliedEntryIDsByRole.removeValue(forKey: role)
             appliedExpectationsByRole.removeValue(forKey: role)
+            changedAny = true
         }
 
-        var restoredAny = false
         for role in CursorRole.systemApplicableRoles {
-            guard let entryID = baselineEntriesByRole[role],
-                  let entry = library.entry(id: entryID),
+            guard let entryID = baselineEntriesByRole[role] else { continue }
+            guard let entry = library.entry(id: entryID),
                   let cursor = try? makeImportedCursor(entry: entry),
                   !cursor.needsCalibration,
-                  canApply(role: role) else { continue }
+                  canApply(role: role) else {
+                // 基线条目已失效或未校准：清除可能残留的临时覆盖角色，避免临时光标泄漏
+                if appliedEntryIDsByRole[role] != nil {
+                    restoreSingleRoleSafely(key: cgsKey(for: role))
+                    appliedEntryIDsByRole.removeValue(forKey: role)
+                    appliedExpectationsByRole.removeValue(forKey: role)
+                    changedAny = true
+                }
+                if library.entry(id: entryID) == nil {
+                    baselineEntriesByRole.removeValue(forKey: role)
+                }
+                continue
+            }
             let key = cgsKey(for: role)
             let alreadyCustom = appliedEntryIDsByRole[role] != nil
             if let result = try? registerCursorToSystem(
@@ -233,10 +290,15 @@ extension CursorController {
             ) {
                 appliedEntryIDsByRole[role] = entryID
                 appliedExpectationsByRole[role] = result.expectation
-                restoredAny = true
+                changedAny = true
+            } else if appliedEntryIDsByRole[role] != nil {
+                restoreSingleRoleSafely(key: key)
+                appliedEntryIDsByRole.removeValue(forKey: role)
+                appliedExpectationsByRole.removeValue(forKey: role)
+                changedAny = true
             }
         }
-        if restoredAny {
+        if changedAny {
             engine.refreshCursor()
         }
         diagnosticLogger.log(

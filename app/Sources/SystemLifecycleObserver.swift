@@ -7,12 +7,13 @@ final class SystemLifecycleObserver {
     private var screenObserver: NSObjectProtocol?
     private var activeObserver: NSObjectProtocol?
     private var frontmostAppObserver: NSObjectProtocol?
+    private var launchObserver: NSObjectProtocol?
     private var appearanceObservation: NSKeyValueObservation?
     private var wakeWorkItem: DispatchWorkItem?
     private var screenWorkItem: DispatchWorkItem?
     private var frontmostWorkItem: DispatchWorkItem?
     private var appearanceWorkItem: DispatchWorkItem?
-    private var lastObservedIsDark: Bool?
+    private var committedIsDark: Bool?
 
     private let onWake: () -> Void
     private let onScreenParametersChanged: () -> Void
@@ -76,7 +77,16 @@ final class SystemLifecycleObserver {
             }
         }
 
-        // 延至 NSApp 就绪后注册 effectiveAppearance KVO，避免 @main 早期初始化时 NSApp 为 nil
+        // 延至 NSApp 就绪后注册 effectiveAppearance KVO；若此时 NSApp 仍为 nil，则在 didFinishLaunching 时兜底补注册
+        launchObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didFinishLaunchingNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                self?.installAppearanceObserverIfReady()
+            }
+        }
         DispatchQueue.main.async { [weak self] in
             self?.installAppearanceObserverIfReady()
         }
@@ -100,25 +110,30 @@ final class SystemLifecycleObserver {
         if let frontmostAppObserver {
             NSWorkspace.shared.notificationCenter.removeObserver(frontmostAppObserver)
         }
+        if let launchObserver {
+            NotificationCenter.default.removeObserver(launchObserver)
+        }
     }
 
     private func installAppearanceObserverIfReady() {
         guard appearanceObservation == nil, let app = NSApp else { return }
-        lastObservedIsDark = Self.isDarkAppearance(app.effectiveAppearance)
-        appearanceObservation = app.observe(\.effectiveAppearance, options: [.new]) { [weak self] app, _ in
-            let isDark = Self.isDarkAppearance(app.effectiveAppearance)
-            Task { @MainActor [weak self] in
-                self?.scheduleAppearanceChange(isDark: isDark)
+        committedIsDark = Self.isDarkAppearance(app.effectiveAppearance)
+        appearanceObservation = app.observe(\.effectiveAppearance, options: [.new]) { [weak self] _, _ in
+            // 始终通过主队列 FIFO 顺序读取最新 effectiveAppearance，避免无序 Task 竞态与非主线程读取
+            DispatchQueue.main.async { [weak self] in
+                self?.scheduleAppearanceChange()
             }
         }
     }
 
-    private func scheduleAppearanceChange(isDark: Bool) {
-        guard lastObservedIsDark != isDark else { return }
-        lastObservedIsDark = isDark
+    private func scheduleAppearanceChange() {
         appearanceWorkItem?.cancel()
         let workItem = DispatchWorkItem { [weak self] in
-            self?.onAppearanceChanged(isDark)
+            guard let self, let app = NSApp else { return }
+            let latestIsDark = Self.isDarkAppearance(app.effectiveAppearance)
+            guard self.committedIsDark != latestIsDark else { return }
+            self.committedIsDark = latestIsDark
+            self.onAppearanceChanged(latestIsDark)
         }
         appearanceWorkItem = workItem
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: workItem)
