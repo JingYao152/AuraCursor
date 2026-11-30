@@ -68,6 +68,27 @@ final class CapeFileTests: XCTestCase {
         }
     }
 
+    func testRejectsNonDivisibleAnimatedSpriteSheetHeight() throws {
+        let oddSheet = makeSolidImage(width: 32, height: 65, r: 0, g: 128, b: 255)
+        let capeData = try CapeExporter.export(
+            capeName: "BadAnimCape",
+            roles: [
+                CapeExportRoleInput(
+                    role: .wait,
+                    hotspot: CGPoint(x: 16, y: 16),
+                    frameCount: 2,
+                    frameDuration: 0.1,
+                    pointsWidth: 32,
+                    pointsHeight: 32,
+                    representations: [oddSheet]
+                )
+            ]
+        )
+        XCTAssertThrowsError(try CapeParser.parse(capeData)) { error in
+            XCTAssertEqual(error as? CapeParseError, .noValidCursors)
+        }
+    }
+
     private func makeSolidImage(width: Int, height: Int, r: UInt8, g: UInt8, b: UInt8) -> CGImage {
         let ctx = CGContext(
             data: nil,

@@ -107,6 +107,14 @@ extension CursorController {
             sessionState.cleanExit = false
             sessionState.lastFailureReason = nil
             sessionStore.save(sessionState)
+        } else if !rolesToRemove.isEmpty {
+            sessionState.setAppliedEntries(baselineEntriesByRole)
+            if baselineEntriesByRole.isEmpty {
+                sessionState.activeSessionApplied = false
+                sessionState.cleanExit = true
+                sessionStore.clearSnapshot()
+            }
+            sessionStore.save(sessionState)
         }
 
         if let selectedFirst {

@@ -217,8 +217,9 @@ public enum CapeParser {
         for repData in reps {
             if let source = CGImageSourceCreateWithData(repData as CFData, nil),
                let img = CGImageSourceCreateImageAtIndex(source, 0, nil) {
+                let isDivisible = rawFrameCount == 1 || (img.height % rawFrameCount == 0)
                 let perFrameH = img.height / rawFrameCount
-                if img.width > 0, img.width <= maxImageEdge, perFrameH > 0, perFrameH <= maxImageEdge {
+                if isDivisible, img.width > 0, img.width <= maxImageEdge, perFrameH > 0, perFrameH <= maxImageEdge {
                     decodedImages.append(img)
                 }
             }
