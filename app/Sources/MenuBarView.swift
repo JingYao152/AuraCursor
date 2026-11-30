@@ -84,6 +84,20 @@ struct MenuBarView: View {
                 )
             )
 
+            Menu(String(format: "光标缩放（%.2f×）", controller.currentCursorScale)) {
+                ForEach(CursorScaleBounds.presets, id: \.self) { preset in
+                    Button(String(format: "%.1f×", preset)) {
+                        controller.setCursorScale(preset)
+                    }
+                }
+                if controller.sessionState.originalSystemCursorScale != nil {
+                    Divider()
+                    Button("还原初始系统缩放") {
+                        controller.restoreOriginalCursorScaleIfNeeded()
+                    }
+                }
+            }
+
             Toggle(
                 "按前台应用自动规则（\(controller.appRuleConfig.rules.filter(\.isEnabled).count) 条）",
                 isOn: Binding(

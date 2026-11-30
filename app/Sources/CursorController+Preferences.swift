@@ -66,6 +66,112 @@ extension CursorController {
     func deleteSavedScheme(id: UUID) {
         savedSchemes.removeAll { $0.id == id }
         savedSchemeStore.save(savedSchemes)
+        var prefsChanged = false
+        if preferences.lightSchemeID == id {
+            preferences.lightSchemeID = nil
+            prefsChanged = true
+        }
+        if preferences.darkSchemeID == id {
+            preferences.darkSchemeID = nil
+            prefsChanged = true
+        }
+        if prefsChanged {
+            preferencesStore.save(preferences)
+        }
+    }
+
+    func refreshAccessibilityPointerConflict() {
+        accessibilityPointerConflict = AccessibilityPointerDetector.detectCurrentSystem()
+    }
+
+    func openAccessibilityDisplaySettings() {
+        if !NSWorkspace.shared.open(AccessibilityPointerDetector.primarySettingsURL) {
+            NSWorkspace.shared.open(AccessibilityPointerDetector.fallbackSettingsURL)
+        }
+    }
+
+    func setCursorScale(_ newScale: Float) {
+        let clamped = CursorScaleBounds.clamp(newScale)
+        if sessionState.originalSystemCursorScale == nil {
+            sessionState.originalSystemCursorScale = engine.currentCursorScale()
+            sessionStore.save(sessionState)
+        }
+        if engine.setCursorScale(clamped) {
+            currentCursorScale = clamped
+        } else {
+            errorMessage = "调整系统光标缩放倍率失败。"
+        }
+    }
+
+    func restoreOriginalCursorScaleIfNeeded(saveSession: Bool = true) {
+        guard let original = sessionState.originalSystemCursorScale else { return }
+        _ = engine.setCursorScale(original)
+        currentCursorScale = CursorScaleBounds.clamp(engine.currentCursorScale())
+        sessionState.originalSystemCursorScale = nil
+        if saveSession {
+            sessionStore.save(sessionState)
+        }
+    }
+
+    func setAppearanceAutoSwitchEnabled(_ enabled: Bool) {
+        preferences.appearanceAutoSwitchEnabled = enabled
+        preferencesStore.save(preferences)
+        if enabled, let app = NSApp {
+            let isDark = SystemLifecycleObserver.isDarkAppearance(app.effectiveAppearance)
+            handleSystemAppearanceChanged(isDark: isDark)
+        }
+    }
+
+    func setLightSchemeID(_ id: UUID?) {
+        preferences.lightSchemeID = id
+        preferencesStore.save(preferences)
+    }
+
+    func setDarkSchemeID(_ id: UUID?) {
+        preferences.darkSchemeID = id
+        preferencesStore.save(preferences)
+    }
+
+    func boundSchemeForCurrentAppearance() -> SavedCursorScheme? {
+        guard preferences.appearanceAutoSwitchEnabled, let app = NSApp else { return nil }
+        let isDark = SystemLifecycleObserver.isDarkAppearance(app.effectiveAppearance)
+        let targetID = isDark ? preferences.darkSchemeID : preferences.lightSchemeID
+        guard let targetID else { return nil }
+        return savedSchemes.first { $0.id == targetID }
+    }
+
+    func handleSystemAppearanceChanged(isDark: Bool) {
+        guard preferences.appearanceAutoSwitchEnabled, healthState.canApply else { return }
+        // 崩溃恢复未确认期间，以及用户处于全系统默认态时保持静默
+        guard crashRecoveryNotice == nil else { return }
+        guard !appliedEntryIDsByRole.isEmpty || !baselineEntriesByRole.isEmpty else { return }
+
+        let targetID = isDark ? preferences.darkSchemeID : preferences.lightSchemeID
+        guard let targetID, let scheme = savedSchemes.first(where: { $0.id == targetID }) else { return }
+
+        let resolved = scheme.resolvedMap()
+        guard !resolved.isEmpty else { return }
+
+        // 若当前处于按应用规则临时覆盖态，仅更新基准状态而不打断当前临时覆盖
+        if hasActiveAppRuleOverride {
+            var newBaseline: [CursorRole: UUID] = [:]
+            for (role, entryID) in resolved {
+                if let entry = library.entry(id: entryID),
+                   let loaded = try? makeImportedCursor(entry: entry),
+                   !loaded.needsCalibration,
+                   canApply(role: role) {
+                    newBaseline[role] = entryID
+                }
+            }
+            if !newBaseline.isEmpty {
+                baselineEntriesByRole = newBaseline
+                sessionState.setAppliedEntries(newBaseline)
+                sessionStore.save(sessionState)
+            }
+            return
+        }
+
+        applySavedScheme(scheme)
     }
 
     func applySavedScheme(_ scheme: SavedCursorScheme) {

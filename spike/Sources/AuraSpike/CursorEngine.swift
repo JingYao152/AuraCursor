@@ -569,6 +569,20 @@ final class CursorEngine {
         _ = CGSSetSystemDefinedCursor(cid, 0)
     }
 
+    func currentCursorScale() -> Float {
+        var scale: Float = 1.0
+        guard CGSGetCursorScale(cid, &scale) == .success, scale.isFinite, scale > 0 else {
+            return 1.0
+        }
+        return scale
+    }
+
+    @discardableResult
+    func setCursorScale(_ scale: Float) -> Bool {
+        let clamped = min(max(scale.isFinite ? scale : 1.0, 1.0), 3.0)
+        return CGSSetCursorScale(cid, clamped) == .success
+    }
+
     func restore(keys: [String], from directory: URL, pruneRestoredKeys: Bool = false) throws {
         let manifestURL = directory.appendingPathComponent("manifest.json")
         let data = try Data(contentsOf: manifestURL)

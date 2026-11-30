@@ -117,6 +117,39 @@ struct ContentView: View {
                             }
                         }
                         Divider()
+                        Menu("浅/深色外观自动切换") {
+                            Toggle(
+                                "跟随系统外观自动切换",
+                                isOn: Binding(
+                                    get: { controller.preferences.appearanceAutoSwitchEnabled },
+                                    set: { controller.setAppearanceAutoSwitchEnabled($0) }
+                                )
+                            )
+                            Divider()
+                            Menu("浅色模式方案") {
+                                Button(controller.preferences.lightSchemeID == nil ? "✓ 未绑定" : "未绑定") {
+                                    controller.setLightSchemeID(nil)
+                                }
+                                ForEach(controller.savedSchemes) { scheme in
+                                    let selected = controller.preferences.lightSchemeID == scheme.id
+                                    Button(selected ? "✓ \(scheme.name)" : scheme.name) {
+                                        controller.setLightSchemeID(scheme.id)
+                                    }
+                                }
+                            }
+                            Menu("深色模式方案") {
+                                Button(controller.preferences.darkSchemeID == nil ? "✓ 未绑定" : "未绑定") {
+                                    controller.setDarkSchemeID(nil)
+                                }
+                                ForEach(controller.savedSchemes) { scheme in
+                                    let selected = controller.preferences.darkSchemeID == scheme.id
+                                    Button(selected ? "✓ \(scheme.name)" : scheme.name) {
+                                        controller.setDarkSchemeID(scheme.id)
+                                    }
+                                }
+                            }
+                        }
+                        Divider()
                         Menu("删除已保存方案") {
                             ForEach(controller.savedSchemes) { scheme in
                                 Button("删除“\(scheme.name)”", role: .destructive) {
@@ -168,6 +201,20 @@ struct ContentView: View {
                             set: { controller.setLeftHandedMode($0) }
                         )
                     )
+
+                    Menu(String(format: "系统光标缩放（%.2f×）", controller.currentCursorScale)) {
+                        ForEach(CursorScaleBounds.presets, id: \.self) { preset in
+                            Button(String(format: "%.1f×", preset)) {
+                                controller.setCursorScale(preset)
+                            }
+                        }
+                        if controller.sessionState.originalSystemCursorScale != nil {
+                            Divider()
+                            Button("还原初始系统缩放") {
+                                controller.restoreOriginalCursorScaleIfNeeded()
+                            }
+                        }
+                    }
 
                     Toggle(
                         "拖入后自动应用有效光标",
@@ -637,6 +684,26 @@ struct ContentView: View {
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
+            }
+            .padding(10)
+            .auraGlassCard(cornerRadius: 12, style: .tinted(.orange))
+        }
+
+        if let conflict = controller.accessibilityPointerConflict {
+            HStack(spacing: 10) {
+                Image(systemName: "paintbrush.pointed.fill")
+                    .foregroundStyle(.orange)
+                Text(conflict.summaryMessage)
+                    .font(.caption)
+                Spacer()
+                Button("打开辅助功能设置") {
+                    controller.openAccessibilityDisplaySettings()
+                }
+                .auraGlassButtonStyle(prominent: false)
+                Button("重新检测") {
+                    controller.refreshAccessibilityPointerConflict()
+                }
+                .auraGlassButtonStyle(prominent: false)
             }
             .padding(10)
             .auraGlassCard(cornerRadius: 12, style: .tinted(.orange))

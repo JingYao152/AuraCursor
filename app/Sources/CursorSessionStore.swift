@@ -7,6 +7,7 @@ struct CursorSessionState: Codable, Equatable {
     var cleanExit: Bool
     var wantsLaunchAtLogin: Bool
     var hasAcknowledgedFirstLaunchDisclosure: Bool?
+    var originalSystemCursorScale: Float?
     var lastFailureReason: String?
     var updatedAt: Date
 
@@ -17,6 +18,7 @@ struct CursorSessionState: Codable, Equatable {
         cleanExit: true,
         wantsLaunchAtLogin: false,
         hasAcknowledgedFirstLaunchDisclosure: nil,
+        originalSystemCursorScale: nil,
         lastFailureReason: nil,
         updatedAt: Date()
     )

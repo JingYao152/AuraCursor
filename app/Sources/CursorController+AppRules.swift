@@ -220,6 +220,7 @@ extension CursorController {
             guard let entryID = baselineEntriesByRole[role],
                   let entry = library.entry(id: entryID),
                   let cursor = try? makeImportedCursor(entry: entry),
+                  !cursor.needsCalibration,
                   canApply(role: role) else { continue }
             let key = cgsKey(for: role)
             let alreadyCustom = appliedEntryIDsByRole[role] != nil

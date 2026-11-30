@@ -365,6 +365,8 @@ final class CursorController: ObservableObject {
     @Published var isShowingAppRules = false
     @Published var preferences: AuraPreferences = .default
     @Published var savedSchemes: [SavedCursorScheme] = []
+    @Published var accessibilityPointerConflict: AccessibilityPointerConflict?
+    @Published var currentCursorScale: Float = 1.0
 
     let library = CursorLibrary()
     let loginItemManager = LoginItemManager()
@@ -469,6 +471,7 @@ final class CursorController: ObservableObject {
         appRuleConfig = appRuleStore.load()
         preferences = preferencesStore.load()
         savedSchemes = savedSchemeStore.load()
+        currentCursorScale = CursorScaleBounds.clamp(engine.currentCursorScale())
         loginItemManager.refreshStatus(expectedEnabled: sessionState.wantsLaunchAtLogin)
         runHealthCheck()
         setupLifecycleObserver()
@@ -515,6 +518,8 @@ final class CursorController: ObservableObject {
     }
 
     func runHealthCheck() {
+        refreshAccessibilityPointerConflict()
+        currentCursorScale = CursorScaleBounds.clamp(engine.currentCursorScale())
         let osVersion = ProcessInfo.processInfo.operatingSystemVersion
         let osVersionString = ProcessInfo.processInfo.operatingSystemVersionString
         let displayEval = evaluateDisplayConfiguration()
@@ -663,6 +668,7 @@ final class CursorController: ObservableObject {
         applyGeneration &+= 1
 
         restoreAllSystemCursorsSafely(clearPersistentSnapshot: true)
+        restoreOriginalCursorScaleIfNeeded(saveSession: false)
         loginItemManager.unregisterIfNeeded()
 
         sessionState = .empty
@@ -1175,6 +1181,7 @@ final class CursorController: ObservableObject {
         if hadAppliedCursor {
             restoreAllSystemCursorsSafely(clearPersistentSnapshot: true)
         }
+        restoreOriginalCursorScaleIfNeeded(saveSession: false)
         appliedEntryIDsByRole = [:]
         baselineEntriesByRole = [:]
         activeAppRule = nil
@@ -1684,9 +1691,14 @@ final class CursorController: ObservableObject {
             onAppDidBecomeActive: { [weak self] in
                 guard let self else { return }
                 self.loginItemManager.refreshStatus(expectedEnabled: self.sessionState.wantsLaunchAtLogin)
+                self.refreshAccessibilityPointerConflict()
+                self.currentCursorScale = CursorScaleBounds.clamp(self.engine.currentCursorScale())
             },
             onFrontmostAppChanged: { [weak self] bundleID, appName in
                 self?.handleFrontmostAppChanged(bundleID: bundleID, appName: appName)
+            },
+            onAppearanceChanged: { [weak self] isDark in
+                self?.handleSystemAppearanceChanged(isDark: isDark)
             }
         )
     }
@@ -1705,11 +1717,15 @@ final class CursorController: ObservableObject {
             sessionStore.save(sessionState)
         }
 
+        if sessionState.originalSystemCursorScale != nil && !sessionState.cleanExit {
+            restoreOriginalCursorScaleIfNeeded(saveSession: true)
+        }
         guard sessionState.didExitUncleanlyWhileApplied else {
             return false
         }
 
         restoreAllSystemCursorsSafely(clearPersistentSnapshot: true)
+        restoreOriginalCursorScaleIfNeeded(saveSession: false)
         crashRecoveredEntriesByRole = sessionState.resolvedEntriesByRole
         // 清空持久化已应用条目，避免用户不重新应用而正常退出后在下次启动自动复活崩溃光标
         sessionState.setAppliedEntries([:])
@@ -1728,7 +1744,14 @@ final class CursorController: ObservableObject {
     }
 
     private func restorePreviousSessionOnStartup() {
-        let savedMap = sessionState.resolvedEntriesByRole
+        var savedMap = sessionState.resolvedEntriesByRole
+        if !savedMap.isEmpty,
+           let appearanceScheme = boundSchemeForCurrentAppearance() {
+            let resolved = appearanceScheme.resolvedMap()
+            if !resolved.isEmpty {
+                savedMap = resolved
+            }
+        }
         guard !savedMap.isEmpty else {
             if let latest = library.entries.last {
                 selectEntry(latest)

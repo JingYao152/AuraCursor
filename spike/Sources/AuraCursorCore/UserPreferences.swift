@@ -26,22 +26,42 @@ public enum LibraryFilterMode: String, Codable, Equatable, Sendable, CaseIterabl
     }
 }
 
+public enum CursorScaleBounds {
+    public static let min: Float = 1.0
+    public static let max: Float = 3.0
+    public static let presets: [Float] = [1.0, 1.5, 2.0, 2.5, 3.0]
+
+    public static func clamp(_ value: Float) -> Float {
+        guard value.isFinite else { return min }
+        return Swift.min(Swift.max(value, min), max)
+    }
+}
+
 public struct AuraPreferences: Codable, Equatable, Sendable {
     public var autoApplyOnDrop: Bool
     public var libraryViewMode: LibraryViewMode
     public var libraryFilter: LibraryFilterMode
     public var isLeftHandedMode: Bool
+    public var appearanceAutoSwitchEnabled: Bool
+    public var lightSchemeID: UUID?
+    public var darkSchemeID: UUID?
 
     public init(
         autoApplyOnDrop: Bool = false,
         libraryViewMode: LibraryViewMode = .groupedByPack,
         libraryFilter: LibraryFilterMode = .all,
-        isLeftHandedMode: Bool = false
+        isLeftHandedMode: Bool = false,
+        appearanceAutoSwitchEnabled: Bool = false,
+        lightSchemeID: UUID? = nil,
+        darkSchemeID: UUID? = nil
     ) {
         self.autoApplyOnDrop = autoApplyOnDrop
         self.libraryViewMode = libraryViewMode
         self.libraryFilter = libraryFilter
         self.isLeftHandedMode = isLeftHandedMode
+        self.appearanceAutoSwitchEnabled = appearanceAutoSwitchEnabled
+        self.lightSchemeID = lightSchemeID
+        self.darkSchemeID = darkSchemeID
     }
 
     public init(from decoder: Decoder) throws {
@@ -50,6 +70,9 @@ public struct AuraPreferences: Codable, Equatable, Sendable {
         self.libraryViewMode = try container.decodeIfPresent(LibraryViewMode.self, forKey: .libraryViewMode) ?? .groupedByPack
         self.libraryFilter = try container.decodeIfPresent(LibraryFilterMode.self, forKey: .libraryFilter) ?? .all
         self.isLeftHandedMode = try container.decodeIfPresent(Bool.self, forKey: .isLeftHandedMode) ?? false
+        self.appearanceAutoSwitchEnabled = try container.decodeIfPresent(Bool.self, forKey: .appearanceAutoSwitchEnabled) ?? false
+        self.lightSchemeID = try container.decodeIfPresent(UUID.self, forKey: .lightSchemeID)
+        self.darkSchemeID = try container.decodeIfPresent(UUID.self, forKey: .darkSchemeID)
     }
 
     public static let `default` = AuraPreferences()
