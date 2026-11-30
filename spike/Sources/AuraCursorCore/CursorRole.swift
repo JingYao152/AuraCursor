@@ -133,6 +133,16 @@ public enum CursorRole: String, Codable, CaseIterable, Equatable, Hashable, Send
         cgsKeySpec != nil
     }
 
+    /// 左撇子水平镜像模式白名单：仅对具有左右手朝向的角色翻转，明确排除对角线调整与对称角色
+    public var shouldMirrorInLeftHandedMode: Bool {
+        switch self {
+        case .arrow, .help, .appStarting, .hand, .handwriting, .pin, .person:
+            return true
+        case .ibeam, .wait, .cross, .no, .sizeNS, .sizeWE, .sizeNWSE, .sizeNESW, .sizeAll, .upArrow:
+            return false
+        }
+    }
+
     /// 向后兼容别名：现覆盖全部 13 个具备 macOS 原生 CGS 映射的可应用角色
     public var isApplicableInMVP: Bool {
         isSystemApplicable

@@ -77,6 +77,14 @@ struct MenuBarView: View {
             }
 
             Toggle(
+                "左撇子镜像模式",
+                isOn: Binding(
+                    get: { controller.preferences.isLeftHandedMode },
+                    set: { controller.setLeftHandedMode($0) }
+                )
+            )
+
+            Toggle(
                 "按前台应用自动规则（\(controller.appRuleConfig.rules.filter(\.isEnabled).count) 条）",
                 isOn: Binding(
                     get: { controller.appRuleConfig.isEnabled },

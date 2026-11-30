@@ -30,15 +30,26 @@ public struct AuraPreferences: Codable, Equatable, Sendable {
     public var autoApplyOnDrop: Bool
     public var libraryViewMode: LibraryViewMode
     public var libraryFilter: LibraryFilterMode
+    public var isLeftHandedMode: Bool
 
     public init(
         autoApplyOnDrop: Bool = false,
         libraryViewMode: LibraryViewMode = .groupedByPack,
-        libraryFilter: LibraryFilterMode = .all
+        libraryFilter: LibraryFilterMode = .all,
+        isLeftHandedMode: Bool = false
     ) {
         self.autoApplyOnDrop = autoApplyOnDrop
         self.libraryViewMode = libraryViewMode
         self.libraryFilter = libraryFilter
+        self.isLeftHandedMode = isLeftHandedMode
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.autoApplyOnDrop = try container.decodeIfPresent(Bool.self, forKey: .autoApplyOnDrop) ?? false
+        self.libraryViewMode = try container.decodeIfPresent(LibraryViewMode.self, forKey: .libraryViewMode) ?? .groupedByPack
+        self.libraryFilter = try container.decodeIfPresent(LibraryFilterMode.self, forKey: .libraryFilter) ?? .all
+        self.isLeftHandedMode = try container.decodeIfPresent(Bool.self, forKey: .isLeftHandedMode) ?? false
     }
 
     public static let `default` = AuraPreferences()

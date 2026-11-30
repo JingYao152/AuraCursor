@@ -12,7 +12,14 @@ enum PlaygroundBackdrop: String, CaseIterable, Identifiable {
 struct CursorPlaygroundView: View {
     let item: ImportedCursor
     let isApplied: Bool
+    var isMirrored: Bool = false
     let onCalibrate: () -> Void
+
+    private var displayHotspot: CGPoint {
+        isMirrored
+            ? CursorMirrorTransform.mirroredHotspot(item.hotspot, logicalWidth: CGFloat(item.asset.width))
+            : item.hotspot
+    }
 
     @State private var backdrop: PlaygroundBackdrop = .dark
     @State private var showLoupeOverlay = true
@@ -80,7 +87,8 @@ struct CursorPlaygroundView: View {
             CursorPlaygroundHostView(
                 cursorID: item.id,
                 asset: item.asset,
-                hotspot: item.hotspot
+                hotspot: displayHotspot,
+                isMirrored: isMirrored
             ) { hovering in
                 withAnimation(.easeOut(duration: 0.15)) {
                     isHoveringStage = hovering
@@ -281,6 +289,7 @@ struct CursorPlaygroundView: View {
             ZStack {
                 CheckerboardBackground(tileSize: 6)
                 CursorAssetPreviewView(asset: item.asset)
+                    .scaleEffect(x: isMirrored ? -1 : 1, y: 1)
                     .padding(6)
                 GeometryReader { geo in
                     let inset: CGFloat = 6
@@ -290,8 +299,8 @@ struct CursorPlaygroundView: View {
                     let imageH = CGFloat(item.asset.height) * scale
                     let originX = (geo.size.width - imageW) / 2
                     let originY = (geo.size.height - imageH) / 2
-                    let cx = originX + (item.hotspot.x + 0.5) * scale
-                    let cy = originY + (item.hotspot.y + 0.5) * scale
+                    let cx = originX + (displayHotspot.x + 0.5) * scale
+                    let cy = originY + (displayHotspot.y + 0.5) * scale
 
                     ZStack {
                         Rectangle()
@@ -315,9 +324,9 @@ struct CursorPlaygroundView: View {
             )
 
             VStack(alignment: .leading, spacing: 2) {
-                Text("热点放大镜")
+                Text(isMirrored ? "热点放大镜 · 左手镜像" : "热点放大镜")
                     .font(.caption.weight(.semibold))
-                Text("(\(Int(item.hotspot.x)), \(Int(item.hotspot.y))) / \(item.asset.width)×\(item.asset.height)")
+                Text("(\(Int(displayHotspot.x)), \(Int(displayHotspot.y))) / \(item.asset.width)×\(item.asset.height)")
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
@@ -504,18 +513,19 @@ struct CursorPlaygroundHostView: NSViewRepresentable {
     let cursorID: UUID
     let asset: CursorAsset
     let hotspot: CGPoint
+    var isMirrored: Bool = false
     let onHoverChanged: (Bool) -> Void
 
     func makeNSView(context: Context) -> PlaygroundTrackingNSView {
         let view = PlaygroundTrackingNSView()
         view.onHoverChanged = onHoverChanged
-        view.configure(cursorID: cursorID, asset: asset, hotspot: hotspot)
+        view.configure(cursorID: cursorID, asset: asset, hotspot: hotspot, isMirrored: isMirrored)
         return view
     }
 
     func updateNSView(_ nsView: PlaygroundTrackingNSView, context: Context) {
         nsView.onHoverChanged = onHoverChanged
-        nsView.configure(cursorID: cursorID, asset: asset, hotspot: hotspot)
+        nsView.configure(cursorID: cursorID, asset: asset, hotspot: hotspot, isMirrored: isMirrored)
     }
 
     static func dismantleNSView(_ nsView: PlaygroundTrackingNSView, coordinator: ()) {
@@ -542,6 +552,7 @@ final class PlaygroundTrackingNSView: NSView {
         let frameCount: Int
         let width: Int
         let height: Int
+        let isMirrored: Bool
     }
 
     override func hitTest(_ point: NSPoint) -> NSView? {
@@ -582,7 +593,7 @@ final class PlaygroundTrackingNSView: NSView {
         }
     }
 
-    func configure(cursorID: UUID, asset: CursorAsset, hotspot: CGPoint) {
+    func configure(cursorID: UUID, asset: CursorAsset, hotspot: CGPoint, isMirrored: Bool = false) {
         let clampedHotspot = CGPoint(
             x: min(max(0, Int(hotspot.x)), max(0, asset.width - 1)),
             y: min(max(0, Int(hotspot.y)), max(0, asset.height - 1))
@@ -593,7 +604,8 @@ final class PlaygroundTrackingNSView: NSView {
             hotspotY: Int(clampedHotspot.y),
             frameCount: asset.frameCount,
             width: asset.width,
-            height: asset.height
+            height: asset.height,
+            isMirrored: isMirrored
         )
         guard signature != lastSignature else { return }
         lastSignature = signature
@@ -604,15 +616,16 @@ final class PlaygroundTrackingNSView: NSView {
         if let ani = asset.aniFile {
             let targetSize = NSSize(width: ani.width, height: ani.height)
             cursors = ani.frames.map { frame in
-                let cgImage = ani.hasMixedSizes
+                let aligned = ani.hasMixedSizes
                     ? Self.centeredImage(frame.image, width: ani.width, height: ani.height)
                     : frame.image
-                let nsImage = NSImage(cgImage: cgImage, size: targetSize)
+                let finalCG = isMirrored ? (CursorMirrorTransform.flipHorizontally(aligned) ?? aligned) : aligned
+                let nsImage = NSImage(cgImage: finalCG, size: targetSize)
                 return NSCursor(image: nsImage, hotSpot: clampedHotspot)
             }
             delays = ani.frames.map { max($0.delay, 1.0 / 60.0) }
         } else {
-            let nsImage = asset.makeMultiRepNSImage()
+            let nsImage = asset.makeMultiRepNSImage(mirrored: isMirrored)
             cursors = [NSCursor(image: nsImage, hotSpot: clampedHotspot)]
             delays = []
         }

@@ -4,6 +4,7 @@ import SwiftUI
 struct HotspotCalibrationView: View {
     let cursorID: UUID
     let asset: CursorAsset
+    var isLeftHandedMode: Bool = false
     let onSave: (CGPoint) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -17,10 +18,12 @@ struct HotspotCalibrationView: View {
         cursorID: UUID,
         asset: CursorAsset,
         initialHotspot: CGPoint,
+        isLeftHandedMode: Bool = false,
         onSave: @escaping (CGPoint) -> Void
     ) {
         self.cursorID = cursorID
         self.asset = asset
+        self.isLeftHandedMode = isLeftHandedMode
         self.onSave = onSave
         let clamped = Self.clamp(initialHotspot, width: asset.width, height: asset.height)
         _hotspot = State(initialValue: clamped)
@@ -32,6 +35,12 @@ struct HotspotCalibrationView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             headerBar
+
+            if isLeftHandedMode {
+                Label("校准基于原始图像坐标系，应用到系统光标时将自动水平镜像并重算热点。", systemImage: "arrow.left.and.right.righttriangle.left.righttriangle.right")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
 
             HStack(alignment: .top, spacing: 16) {
                 calibrationCanvas

@@ -43,6 +43,7 @@
 		D5BD25E55ACDD99EC509CF64 /* ZipArchiveReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89064207D59FF4E2063CFB85 /* ZipArchiveReader.swift */; };
 		DC3F526022A4889AE9C43E7B /* MenuBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC0929EEC9347A8DE2DD24F9 /* MenuBarView.swift */; };
 		DC7024706A98F7621F0C8424 /* GlassSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = A84890A95B9A45B6D58AAFF9 /* GlassSurface.swift */; };
+		E25A2A51C23FE14060DC4DFE /* CursorMirrorTransform.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE8A301156B0627A7A7AF11A /* CursorMirrorTransform.swift */; };
 		F0D42A630D835BC605A6AD1C /* CursorLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40F76E4EDA7B318339796645 /* CursorLibrary.swift */; };
 		F97F3851F6950983B479E31F /* CursorPlaygroundView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 629E2E42465BC51363B3CEE1 /* CursorPlaygroundView.swift */; };
 		FE69862D52F53287772F3AB5 /* AniFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAC404E0CB633BF7C5F38D43 /* AniFile.swift */; };
@@ -89,6 +90,7 @@
 		EAC404E0CB633BF7C5F38D43 /* AniFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AniFile.swift; sourceTree = "<group>"; };
 		F4CE62EE3773D2274CC39C34 /* ApplicationServices.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ApplicationServices.framework; path = System/Library/Frameworks/ApplicationServices.framework; sourceTree = SDKROOT; };
 		F86961E7DD24BF6084B37F16 /* CapeFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CapeFile.swift; sourceTree = "<group>"; };
+		FE8A301156B0627A7A7AF11A /* CursorMirrorTransform.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CursorMirrorTransform.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -130,6 +132,7 @@
 				686773F5BF85A026743575AF /* AppCursorRule.swift */,
 				F86961E7DD24BF6084B37F16 /* CapeFile.swift */,
 				9044FF274925552FF61D4FAB /* CurFile.swift */,
+				FE8A301156B0627A7A7AF11A /* CursorMirrorTransform.swift */,
 				60A3FBFEC5F37A53843D1478 /* CursorRole.swift */,
 				D30E7371CBC4BFD140FFE0C9 /* DiagnosticLogger.swift */,
 				8534AD00D8002A0F3156848E /* FolderPackImporter.swift */,
@@ -292,6 +295,7 @@
 				4DB0B776004DAD2C5E130F80 /* CursorController.swift in Sources */,
 				A33E963F636C6FBDA5AEFC2F /* CursorEngine.swift in Sources */,
 				F0D42A630D835BC605A6AD1C /* CursorLibrary.swift in Sources */,
+				E25A2A51C23FE14060DC4DFE /* CursorMirrorTransform.swift in Sources */,
 				F97F3851F6950983B479E31F /* CursorPlaygroundView.swift in Sources */,
 				278CF6E4A8A6899495E64F52 /* CursorRole.swift in Sources */,
 				9844EA61ABE6C50A0C08C13C /* CursorSessionStore.swift in Sources */,

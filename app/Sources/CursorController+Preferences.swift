@@ -17,6 +17,36 @@ extension CursorController {
         preferencesStore.save(preferences)
     }
 
+    func setLeftHandedMode(_ enabled: Bool) {
+        guard preferences.isLeftHandedMode != enabled else { return }
+        preferences.isLeftHandedMode = enabled
+        preferencesStore.save(preferences)
+
+        guard healthState.canApply, !appliedEntryIDsByRole.isEmpty else { return }
+        var refreshedAny = false
+        for role in CursorRole.systemApplicableRoles where role.shouldMirrorInLeftHandedMode {
+            guard let entryID = appliedEntryIDsByRole[role],
+                  let entry = library.entry(id: entryID),
+                  let cursor = try? makeImportedCursor(entry: entry),
+                  canApply(role: role) else { continue }
+            let key = cgsKey(for: role)
+            if let result = try? registerCursorToSystem(
+                cursor,
+                role: role,
+                key: key,
+                refresh: false,
+                allowSnapshotCreation: false
+            ) {
+                appliedExpectationsByRole[role] = result.expectation
+                refreshedAny = true
+            }
+        }
+        if refreshedAny {
+            engine.refreshCursor()
+            lifecycleNotice = enabled ? "已开启左撇子镜像模式并刷新方向性光标。" : "已关闭左撇子镜像模式并还原原始朝向。"
+        }
+    }
+
     func saveCurrentAppliedAsScheme(name: String) {
         let sourceMap = !appliedEntryIDsByRole.isEmpty ? appliedEntryIDsByRole : baselineEntriesByRole
         guard !sourceMap.isEmpty else {

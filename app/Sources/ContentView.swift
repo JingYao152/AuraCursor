@@ -162,6 +162,14 @@ struct ContentView: View {
                     }
 
                     Toggle(
+                        "左撇子镜像模式（水平翻转方向性光标）",
+                        isOn: Binding(
+                            get: { controller.preferences.isLeftHandedMode },
+                            set: { controller.setLeftHandedMode($0) }
+                        )
+                    )
+
+                    Toggle(
                         "拖入后自动应用有效光标",
                         isOn: Binding(
                             get: { controller.preferences.autoApplyOnDrop },
@@ -220,7 +228,8 @@ struct ContentView: View {
                 HotspotCalibrationView(
                     cursorID: item.id,
                     asset: item.asset,
-                    initialHotspot: item.hotspot
+                    initialHotspot: item.hotspot,
+                    isLeftHandedMode: controller.preferences.isLeftHandedMode && item.targetRole.shouldMirrorInLeftHandedMode
                 ) { hotspot in
                     controller.saveHotspot(hotspot)
                 }
@@ -561,6 +570,7 @@ struct ContentView: View {
                 CursorPlaygroundView(
                     item: item,
                     isApplied: controller.isCurrentItemApplied,
+                    isMirrored: controller.preferences.isLeftHandedMode && item.targetRole.shouldMirrorInLeftHandedMode,
                     onCalibrate: { controller.isCalibrating = true }
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

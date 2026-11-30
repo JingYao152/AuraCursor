@@ -115,13 +115,16 @@ enum CursorAsset {
         }
     }
 
-    func makeMultiRepNSImage() -> NSImage {
+    func makeMultiRepNSImage(mirrored: Bool = false) -> NSImage {
+        func maybeFlip(_ cg: CGImage) -> CGImage {
+            mirrored ? (CursorMirrorTransform.flipHorizontally(cg) ?? cg) : cg
+        }
         switch self {
         case .svg(_, _, let rendered):
             let size = NSSize(width: rendered.logicalSize.width, height: rendered.logicalSize.height)
             let nsImage = NSImage(size: size)
             for cg in [rendered.image1x, rendered.image2x, rendered.image3x] {
-                let rep = NSBitmapImageRep(cgImage: cg)
+                let rep = NSBitmapImageRep(cgImage: maybeFlip(cg))
                 rep.size = size
                 nsImage.addRepresentation(rep)
             }
@@ -131,13 +134,13 @@ enum CursorAsset {
             let size = NSSize(width: multi.base.width, height: multi.base.height)
             let nsImage = NSImage(size: size)
             for cg in [multi.base.image] + multi.nativeAdditionalImages {
-                let rep = NSBitmapImageRep(cgImage: cg)
+                let rep = NSBitmapImageRep(cgImage: maybeFlip(cg))
                 rep.size = size
                 nsImage.addRepresentation(rep)
             }
             return nsImage
         case .ani:
-            return NSImage(cgImage: primaryImage, size: NSSize(width: width, height: height))
+            return NSImage(cgImage: maybeFlip(primaryImage), size: NSSize(width: width, height: height))
         }
     }
 }
@@ -1917,6 +1920,16 @@ final class CursorController: ObservableObject {
         allowSnapshotCreation: Bool
     ) throws -> (expectation: AppliedCursorExpectation, warning: String?) {
         let snapshotDir = sessionStore.snapshotDirectory
+        let shouldMirror = preferences.isLeftHandedMode && role.shouldMirrorInLeftHandedMode
+        func maybeFlip(_ cg: CGImage) -> CGImage {
+            shouldMirror ? (CursorMirrorTransform.flipHorizontally(cg) ?? cg) : cg
+        }
+        func effectiveHotspot(for logicalWidth: CGFloat) -> CGPoint {
+            shouldMirror
+                ? CursorMirrorTransform.mirroredHotspot(cursor.hotspot, logicalWidth: logicalWidth)
+                : cursor.hotspot
+        }
+
         switch cursor.asset {
         case .cur(let file):
             let rep = file.multiScaleRepresentations()
@@ -1927,14 +1940,15 @@ final class CursorController: ObservableObject {
                 extras = [scaled2x]
             }
             let logicalSize = CGSize(width: base.width, height: base.height)
+            let hotspot = effectiveHotspot(for: logicalSize.width)
             _ = try engine.apply(
                 key: key,
-                spriteSheet: base.image,
+                spriteSheet: maybeFlip(base.image),
                 size: logicalSize,
-                hotspot: cursor.hotspot,
+                hotspot: hotspot,
                 frameCount: 1,
                 frameDuration: 0,
-                additionalSheets: extras,
+                additionalSheets: extras.map(maybeFlip),
                 snapshotDirectory: snapshotDir,
                 keep: true,
                 refresh: refresh,
@@ -1946,7 +1960,7 @@ final class CursorController: ObservableObject {
                     key: key,
                     entryID: cursor.id,
                     size: logicalSize,
-                    hotspot: cursor.hotspot,
+                    hotspot: hotspot,
                     frameCount: 1
                 ),
                 nil
@@ -1954,15 +1968,19 @@ final class CursorController: ObservableObject {
 
         case .svg(_, _, let rendered):
             let logicalSize = rendered.logicalSize
+            let hotspot = effectiveHotspot(for: logicalSize.width)
+            let img1x = maybeFlip(rendered.image1x)
+            let img2x = maybeFlip(rendered.image2x)
+            let img3x = maybeFlip(rendered.image3x)
             do {
                 _ = try engine.apply(
                     key: key,
-                    spriteSheet: rendered.image1x,
+                    spriteSheet: img1x,
                     size: logicalSize,
-                    hotspot: cursor.hotspot,
+                    hotspot: hotspot,
                     frameCount: 1,
                     frameDuration: 0,
-                    additionalSheets: [rendered.image2x, rendered.image3x],
+                    additionalSheets: [img2x, img3x],
                     snapshotDirectory: snapshotDir,
                     keep: true,
                     refresh: refresh,
@@ -1974,7 +1992,7 @@ final class CursorController: ObservableObject {
                         key: key,
                         entryID: cursor.id,
                         size: logicalSize,
-                        hotspot: cursor.hotspot,
+                        hotspot: hotspot,
                         frameCount: 1
                     ),
                     nil
@@ -1983,12 +2001,12 @@ final class CursorController: ObservableObject {
                 // 若当前系统版本不支持 3x 图像数组，自动降级为 1x/2x 注册
                 _ = try engine.apply(
                     key: key,
-                    spriteSheet: rendered.image1x,
+                    spriteSheet: img1x,
                     size: logicalSize,
-                    hotspot: cursor.hotspot,
+                    hotspot: hotspot,
                     frameCount: 1,
                     frameDuration: 0,
-                    additionalSheets: [rendered.image2x],
+                    additionalSheets: [img2x],
                     snapshotDirectory: snapshotDir,
                     keep: true,
                     refresh: refresh,
@@ -2000,7 +2018,7 @@ final class CursorController: ObservableObject {
                         key: key,
                         entryID: cursor.id,
                         size: logicalSize,
-                        hotspot: cursor.hotspot,
+                        hotspot: hotspot,
                         frameCount: 1
                     ),
                     "系统暂不支持 3x 切片，已自动降级为 1x/2x 矢量渲染"
@@ -2008,14 +2026,17 @@ final class CursorController: ObservableObject {
             }
 
         case .ani(let file):
+            let logicalSize = CGSize(width: file.width, height: file.height)
+            let hotspot = effectiveHotspot(for: logicalSize.width)
             do {
                 let sheet = try file.makeSpriteSheet()
-                let extras = [engine.scaled(sheet.image, factor: 2)].compactMap { $0 }
+                let flippedSheet = maybeFlip(sheet.image)
+                let extras = [engine.scaled(flippedSheet, factor: 2)].compactMap { $0 }
                 _ = try engine.apply(
                     key: key,
-                    spriteSheet: sheet.image,
-                    size: CGSize(width: file.width, height: file.height),
-                    hotspot: cursor.hotspot,
+                    spriteSheet: flippedSheet,
+                    size: logicalSize,
+                    hotspot: hotspot,
                     frameCount: UInt(sheet.frameCount),
                     frameDuration: sheet.frameDuration,
                     additionalSheets: extras,
@@ -2029,17 +2050,20 @@ final class CursorController: ObservableObject {
                         role: role,
                         key: key,
                         entryID: cursor.id,
-                        size: CGSize(width: file.width, height: file.height),
-                        hotspot: cursor.hotspot,
+                        size: logicalSize,
+                        hotspot: hotspot,
                         frameCount: UInt(sheet.frameCount)
                     ),
                     nil
                 )
             } catch {
+                let firstFrame = maybeFlip(file.frames[0].image)
+                let fallbackSize = CGSize(width: firstFrame.width, height: firstFrame.height)
+                let fallbackHotspot = effectiveHotspot(for: fallbackSize.width)
                 _ = try engine.apply(
                     key: key,
-                    image: file.frames[0].image,
-                    hotspot: cursor.hotspot,
+                    image: firstFrame,
+                    hotspot: fallbackHotspot,
                     snapshotDirectory: snapshotDir,
                     keep: true,
                     refresh: refresh,
@@ -2050,8 +2074,8 @@ final class CursorController: ObservableObject {
                         role: role,
                         key: key,
                         entryID: cursor.id,
-                        size: CGSize(width: file.frames[0].image.width, height: file.frames[0].image.height),
-                        hotspot: cursor.hotspot,
+                        size: fallbackSize,
+                        hotspot: fallbackHotspot,
                         frameCount: 1
                     ),
                     "动画注册失败，已改用第一帧静态显示：\(errorDescription(error))"
