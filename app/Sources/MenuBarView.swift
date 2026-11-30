@@ -69,6 +69,10 @@ struct MenuBarView: View {
                 }
             }
 
+            Button("导出诊断包…") {
+                controller.presentDiagnosticExportPanel()
+            }
+
             Button("恢复并移除…") {
                 openMainWindow()
                 controller.requestResetConfirmation()

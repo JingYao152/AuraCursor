@@ -6,6 +6,7 @@
 
 # Xcode & SwiftPM
 app/build/
+dist/
 spike/.build/
 .swiftpm/
 *.xcuserdata/

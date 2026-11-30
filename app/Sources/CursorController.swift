@@ -290,15 +290,18 @@ final class CursorController: ObservableObject {
 
     @Published private(set) var healthState: EngineHealthState = .unavailable(reason: "正在检测 CGS 引擎状态…")
     @Published private(set) var crashRecoveryNotice: String?
-    @Published private(set) var lifecycleNotice: String?
+    @Published var lifecycleNotice: String?
     @Published var isConfirmingReset = false
+    @Published var isShowingFirstLaunchDisclosure = false
+    @Published var isFirstLaunchDisclosureMandatory = false
 
     let library = CursorLibrary()
     let loginItemManager = LoginItemManager()
+    let sessionStore = CursorSessionStore()
+    let diagnosticLogger = DiagnosticLogger()
+    var sessionState: CursorSessionState = .empty
 
-    private let sessionStore = CursorSessionStore()
     private let engine = CursorEngine()
-    private var sessionState: CursorSessionState = .empty
     private var appliedExpectationsByRole: [CursorRole: AppliedCursorExpectation] = [:]
     private var applyGeneration: UInt64 = 0
     private var lifecycleObserver: SystemLifecycleObserver?
@@ -400,18 +403,31 @@ final class CursorController: ObservableObject {
             }
         }
 
+        diagnosticLogger.log(
+            kind: .appLaunch,
+            status: recoveredFromCrash ? "crash_recovered" : "ok",
+            count: library.entries.count,
+            detail: healthState.shortLabel
+        )
+
         if !openURLs.isEmpty {
             importFiles(openURLs)
             if arguments.contains("--apply") {
                 apply()
             }
-        } else if !recoveredFromCrash {
-            restorePreviousSessionOnStartup()
-        } else if let firstCrashed = CursorRole.coreApplicableRoles.compactMap({ crashRecoveredEntriesByRole[$0] }).first,
-                  let entry = library.entry(id: firstCrashed) {
-            selectEntry(entry)
-        } else if let latest = library.entries.last {
-            selectEntry(latest)
+        } else {
+            if sessionState.hasAcknowledgedFirstLaunchDisclosure != true {
+                isFirstLaunchDisclosureMandatory = true
+                isShowingFirstLaunchDisclosure = true
+            }
+            if !recoveredFromCrash {
+                restorePreviousSessionOnStartup()
+            } else if let firstCrashed = CursorRole.coreApplicableRoles.compactMap({ crashRecoveredEntriesByRole[$0] }).first,
+                      let entry = library.entry(id: firstCrashed) {
+                selectEntry(entry)
+            } else if let latest = library.entries.last {
+                selectEntry(latest)
+            }
         }
     }
 
@@ -422,8 +438,13 @@ final class CursorController: ObservableObject {
 
         if osVersion.majorVersion < 15 {
             roleCapabilities = [:]
-            healthState = .unavailable(
-                reason: "当前系统为 macOS \(osVersion.majorVersion).\(osVersion.minorVersion)，AuraCursor 需要 macOS 15 或更高版本。系统光标保持不变，仍可导入、试玩与校准。"
+            let reason = "当前系统为 macOS \(osVersion.majorVersion).\(osVersion.minorVersion)，AuraCursor 需要 macOS 15 或更高版本。系统光标保持不变，仍可导入、试玩与校准。"
+            healthState = .unavailable(reason: reason)
+            diagnosticLogger.log(
+                kind: .healthCheck,
+                status: "unavailable",
+                detail: reason,
+                metadata: ["osVersion": osVersionString, "readableRoles": ""]
             )
             return
         }
@@ -443,6 +464,12 @@ final class CursorController: ObservableObject {
             let detail = arrowProbe.errorMessage ?? "CGS 光标探测失败"
             healthState = .unavailable(
                 reason: "当前系统暂不支持 CGS 光标替换（\(detail)）。系统光标保持不变，你仍可导入、试玩与校准。"
+            )
+            diagnosticLogger.log(
+                kind: .healthCheck,
+                status: "unavailable",
+                detail: detail,
+                metadata: ["osVersion": osVersionString, "readableRoles": ""]
             )
             return
         }
@@ -464,6 +491,13 @@ final class CursorController: ObservableObject {
                 notice: notices.joined(separator: " ")
             )
         }
+        let readableRoles = CursorRole.coreApplicableRoles.filter { roleCapabilities[$0]?.isReadable == true }.map(\.rawValue).joined(separator: ",")
+        diagnosticLogger.log(
+            kind: .healthCheck,
+            status: healthState.shortLabel,
+            detail: displayEval.summary,
+            metadata: ["readableRoles": readableRoles]
+        )
     }
 
     func setLaunchAtLogin(_ enabled: Bool) {
@@ -552,6 +586,7 @@ final class CursorController: ObservableObject {
         crashRecoveryNotice = nil
         crashRecoveredEntriesByRole = [:]
         errorMessage = nil
+        diagnosticLogger.log(kind: .resetAll, status: "ok", detail: "reset all cursors and session state")
         lifecycleNotice = "已恢复全部系统默认光标、注销登录自启并清除应用会话状态（光标库与原始文件未删除）。"
     }
 
@@ -781,6 +816,12 @@ final class CursorController: ObservableObject {
             let updated = try makeImportedCursor(entry: entry)
             self.item = updated
             cacheSummary(for: entry, asset: updated.asset, needsCalibration: updated.needsCalibration)
+            diagnosticLogger.log(
+                kind: .hotspotCalibrate,
+                role: item.targetRole.rawValue,
+                status: "ok",
+                detail: "hotspot=(\(Int(hotspot.x)),\(Int(hotspot.y)))"
+            )
             isCalibrating = false
             errorMessage = nil
             if wasApplied {
@@ -975,6 +1016,7 @@ final class CursorController: ObservableObject {
             sessionStore.clearSnapshot()
         }
         sessionStore.save(sessionState)
+        diagnosticLogger.log(kind: .cursorRestore, role: role.rawValue, status: "ok")
         errorMessage = nil
     }
 
@@ -983,6 +1025,7 @@ final class CursorController: ObservableObject {
         retryWorkItem = nil
         applyGeneration &+= 1
 
+        let restoredCount = appliedEntryIDsByRole.count
         restoreAllSystemCursorsSafely(clearPersistentSnapshot: true)
         appliedEntryIDsByRole = [:]
         appliedExpectationsByRole = [:]
@@ -991,6 +1034,7 @@ final class CursorController: ObservableObject {
         sessionState.cleanExit = true
         sessionState.lastFailureReason = nil
         sessionStore.save(sessionState)
+        diagnosticLogger.log(kind: .cursorRestore, role: "all", status: "ok", count: restoredCount)
         errorMessage = nil
     }
 
@@ -1449,6 +1493,19 @@ final class CursorController: ObservableObject {
 
         pendingDuplicateCopyBatches = isAllDuplicateZip ? activeBatchDuplicateCopyBatches : []
 
+        diagnosticLogger.log(
+            kind: .importResult,
+            sourceKind: activeBatchSourceBadge == "来自 ZIP" ? "zip" : "batch",
+            status: status == .success ? "ok" : (status == .partialSuccess ? "partial" : "failed"),
+            count: activeBatchSuccessCount + activeBatchKeptCount,
+            detail: summaryLine,
+            metadata: [
+                "added": "\(activeBatchSuccessCount)",
+                "kept": "\(activeBatchKeptCount)",
+                "skippedOrFailed": "\(activeBatchSkippedOrFailedCount)"
+            ]
+        )
+
         importReport = ImportReport(
             status: status,
             sourceBadge: activeBatchSourceBadge,
@@ -1515,6 +1572,12 @@ final class CursorController: ObservableObject {
         sessionState.cleanExit = true
         sessionStore.save(sessionState)
 
+        diagnosticLogger.log(
+            kind: .crashRecovery,
+            status: "recovered",
+            count: crashRecoveredEntriesByRole.count,
+            detail: "restored system cursors after unclean exit"
+        )
         crashRecoveryNotice = "上次异常退出，已恢复系统光标。为保证安全未自动重新应用，请确认后手动启用。"
         return true
     }
@@ -1630,6 +1693,12 @@ final class CursorController: ObservableObject {
             sessionState.cleanExit = false
             sessionState.lastFailureReason = nil
             sessionStore.save(sessionState)
+            diagnosticLogger.log(
+                kind: .cursorApply,
+                role: targetRole.rawValue,
+                status: result.warning == nil ? "ok" : "degraded",
+                detail: result.warning
+            )
             if manageUIState {
                 errorMessage = result.warning
             }
@@ -1637,6 +1706,12 @@ final class CursorController: ObservableObject {
         } catch {
             guard currentGeneration == applyGeneration else { return .stale }
             let message = errorDescription(error)
+            diagnosticLogger.log(
+                kind: .cursorApply,
+                role: targetRole.rawValue,
+                status: "failed",
+                detail: message
+            )
             if isAutomatic {
                 restoreSingleRoleSafely(key: key)
                 appliedEntryIDsByRole.removeValue(forKey: targetRole)
@@ -1788,6 +1863,13 @@ final class CursorController: ObservableObject {
             }
         }
         guard !driftedRoles.isEmpty else { return }
+        diagnosticLogger.log(
+            kind: .lifecycleEvent,
+            status: "drift_detected",
+            count: driftedRoles.count,
+            detail: reason,
+            metadata: ["roles": driftedRoles.map(\.rawValue).joined(separator: ",")]
+        )
 
         attemptReapplyAfterSystemEvent(
             roles: driftedRoles,
@@ -1837,6 +1919,14 @@ final class CursorController: ObservableObject {
 
         if appliedAny {
             engine.refreshCursor()
+            if failedRoles.isEmpty {
+                diagnosticLogger.log(
+                    kind: .lifecycleEvent,
+                    status: "reapplied",
+                    count: roles.count,
+                    detail: reason
+                )
+            }
         }
 
         guard !failedRoles.isEmpty, generation == applyGeneration else { return }
@@ -1872,6 +1962,12 @@ final class CursorController: ObservableObject {
         let names = roles.map(\.shortBadgeName).joined(separator: "、")
         sessionState.lastFailureReason = "\(reason)后重应用 \(names) 失败，已自动回退系统默认：\(detail)"
         sessionStore.save(sessionState)
+        diagnosticLogger.log(
+            kind: .lifecycleEvent,
+            status: "fallback",
+            count: roles.count,
+            detail: sessionState.lastFailureReason
+        )
         lifecycleNotice = sessionState.lastFailureReason
     }
 
@@ -1885,9 +1981,11 @@ final class CursorController: ObservableObject {
                 try engine.restore(keys: [key], from: snapshotDir, pruneRestoredKeys: true)
             } catch {
                 engine.fallbackToSystemArrow(key: key, disableDockOverride: shouldDisableDock)
+                engine.pruneSnapshotEntry(key: key, from: snapshotDir)
             }
         } else {
             engine.fallbackToSystemArrow(key: key, disableDockOverride: shouldDisableDock)
+            engine.pruneSnapshotEntry(key: key, from: snapshotDir)
         }
     }
 
@@ -1917,7 +2015,7 @@ final class CursorController: ObservableObject {
         }
     }
 
-    private func evaluateDisplayConfiguration() -> (summary: String, notice: String?) {
+    func evaluateDisplayConfiguration() -> (summary: String, notice: String?) {
         let screens = NSScreen.screens
         guard !screens.isEmpty else {
             return ("无活动显示器", "未检测到活动显示器配置，当前环境未测试。")
@@ -1951,6 +2049,7 @@ final class CursorController: ObservableObject {
     }
 
     private func importSingleFile(_ url: URL, promptOnDuplicate: Bool) -> ImportedCursor? {
+        let sourceKind = DiagnosticSanitizer.sourceKind(for: url)
         do {
             let data = try Data(contentsOf: url)
             let asset = try parseAsset(data)
@@ -1976,6 +2075,7 @@ final class CursorController: ObservableObject {
                         isError: false
                     ))
                 }
+                diagnosticLogger.log(kind: .importResult, sourceKind: sourceKind, status: "kept", count: 1)
                 return try makeImportedCursor(entry: existing)
             }
 
@@ -1987,13 +2087,28 @@ final class CursorController: ObservableObject {
                 message: summary(for: asset),
                 isError: false
             ))
+            diagnosticLogger.log(
+                kind: .importResult,
+                sourceKind: sourceKind,
+                status: "ok",
+                count: 1,
+                detail: summary(for: asset)
+            )
             return imported
         } catch {
+            let reason = errorDescription(error)
             results.append(ImportResult(
                 fileName: url.lastPathComponent,
-                message: errorDescription(error),
+                message: reason,
                 isError: true
             ))
+            diagnosticLogger.log(
+                kind: .importResult,
+                sourceKind: sourceKind,
+                status: "failed",
+                count: 0,
+                detail: reason
+            )
             return nil
         }
     }

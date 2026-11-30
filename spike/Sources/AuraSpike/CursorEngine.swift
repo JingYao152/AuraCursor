@@ -318,6 +318,24 @@ final class CursorEngine {
         return Array(manifest.entries.keys)
     }
 
+    /// 清理指定键在 `manifest.json` 中的快照记录及其磁盘 PNG（用于单角色快照损坏走系统默认回退后解除死锁）
+    func pruneSnapshotEntry(key: String, from directory: URL) {
+        let manifestURL = directory.appendingPathComponent("manifest.json")
+        guard let data = try? Data(contentsOf: manifestURL),
+              var manifest = try? JSONDecoder().decode(SnapshotManifest.self, from: data),
+              let removed = manifest.entries.removeValue(forKey: key) else {
+            return
+        }
+        for name in removed.images {
+            try? FileManager.default.removeItem(at: directory.appendingPathComponent(name))
+        }
+        if manifest.entries.isEmpty {
+            try? FileManager.default.removeItem(at: directory)
+        } else if let updated = try? JSONEncoder().encode(manifest) {
+            try? updated.write(to: manifestURL, options: .atomic)
+        }
+    }
+
     func apply(key: String, imageURL: URL, hotspot: CGPoint, keep: Bool, hold: Int = 0) throws -> URL {
         let image = try readPNG(imageURL)
         return try apply(key: key, image: image, hotspot: hotspot, keep: keep, hold: hold)

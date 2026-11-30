@@ -80,6 +80,14 @@ struct ContentView: View {
                         controller.runHealthCheck()
                     }
 
+                    Button("导出诊断包…") {
+                        controller.presentDiagnosticExportPanel()
+                    }
+
+                    Button("使用与安全说明…") {
+                        controller.openFirstLaunchDisclosure()
+                    }
+
                     Divider()
 
                     Button("恢复并移除…", role: .destructive) {
@@ -90,6 +98,15 @@ struct ContentView: View {
                 }
                 .help("管理登录自启、引擎状态与恢复重置")
             }
+        }
+        .sheet(isPresented: $controller.isShowingFirstLaunchDisclosure) {
+            FirstLaunchDisclosureView(
+                isFirstLaunch: controller.isFirstLaunchDisclosureMandatory,
+                onAcknowledge: {
+                    controller.acknowledgeFirstLaunchDisclosure()
+                }
+            )
+            .interactiveDismissDisabled(controller.isFirstLaunchDisclosureMandatory)
         }
         .sheet(isPresented: $controller.isCalibrating) {
             if let item = controller.item {
