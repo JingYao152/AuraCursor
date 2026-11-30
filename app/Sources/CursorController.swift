@@ -378,14 +378,14 @@ final class CursorController: ObservableObject {
     private var activeImportTask: Task<Void, Never>?
 
     // 混合导入批次累积状态（遇到多方案文件夹/ZIP 暂停等待用户选择时暂存）
-    private var activeBatchItems: [ImportReportItem] = []
-    private var activeBatchWarnings: [String] = []
-    private var activeBatchSuccessCount = 0
-    private var activeBatchKeptCount = 0
-    private var activeBatchSkippedOrFailedCount = 0
-    private var activeBatchTitle: String?
-    private var activeBatchSourceBadge: String?
-    private var activeBatchPreferredEntry: LibraryEntry?
+    var activeBatchItems: [ImportReportItem] = []
+    var activeBatchWarnings: [String] = []
+    var activeBatchSuccessCount = 0
+    var activeBatchKeptCount = 0
+    var activeBatchSkippedOrFailedCount = 0
+    var activeBatchTitle: String?
+    var activeBatchSourceBadge: String?
+    var activeBatchPreferredEntry: LibraryEntry?
     private var activeBatchDuplicateCopyBatches: [(packName: String, schemeName: String?, items: [PackEntryCommitItem])] = []
     private var pendingDuplicateCopyBatches: [(packName: String, schemeName: String?, items: [PackEntryCommitItem])] = []
 
@@ -1283,6 +1283,8 @@ final class CursorController: ObservableObject {
                     ))
                     activeBatchSkippedOrFailedCount += 1
                 }
+            } else if url.pathExtension.lowercased() == "cape" {
+                importCapeFileIntoBatch(url)
             } else {
                 if singleInputBatch {
                     if let imported = importSingleFile(url, promptOnDuplicate: true) {
@@ -1561,7 +1563,7 @@ final class CursorController: ObservableObject {
         }
     }
 
-    private func updatePreferredSelection(with entry: LibraryEntry) {
+    func updatePreferredSelection(with entry: LibraryEntry) {
         if activeBatchPreferredEntry == nil {
             activeBatchPreferredEntry = entry
             return
@@ -2368,7 +2370,7 @@ final class CursorController: ObservableObject {
         }
     }
 
-    private func cacheSummary(for entry: LibraryEntry, asset: CursorAsset, needsCalibration: Bool) {
+    func cacheSummary(for entry: LibraryEntry, asset: CursorAsset, needsCalibration: Bool) {
         summaries[entry.id] = makeSummary(asset: asset, needsCalibration: needsCalibration)
     }
 

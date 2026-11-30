@@ -1,0 +1,214 @@
+import AppKit
+import Foundation
+import UniformTypeIdentifiers
+
+extension CursorController {
+    func importCapeFileIntoBatch(_ url: URL) {
+        activeBatchSourceBadge = "来自 .cape"
+        do {
+            let data = try Data(contentsOf: url)
+            let fallbackName = url.deletingPathExtension().lastPathComponent
+            let outcome = try CapeParser.parse(data, fallbackName: fallbackName)
+            activeBatchTitle = outcome.capeName
+
+            let commitItems = outcome.cursors.map { item in
+                PackEntryCommitItem(
+                    role: item.role,
+                    fileName: item.fileName,
+                    data: item.data,
+                    hash: CursorLibrary.hash(item.data)
+                )
+            }
+
+            let summary = try library.addPackEntries(
+                packName: outcome.capeName,
+                schemeName: outcome.author,
+                items: commitItems
+            )
+
+            for entry in summary.addedEntries {
+                if let imported = try? makeImportedCursor(entry: entry) {
+                    cacheSummary(for: entry, asset: imported.asset, needsCalibration: imported.needsCalibration)
+                }
+                let roleText = entry.role?.displayName ?? "未关联角色"
+                let applyNote = entry.role.map {
+                    $0.isSystemApplicable ? "可\($0.applyActionTitle)" : "已保存（macOS 无对应系统光标）"
+                } ?? "默认可应用到系统箭头"
+                activeBatchItems.append(ImportReportItem(
+                    kind: .imported,
+                    displayTarget: "\(roleText)（\(entry.fileName)）",
+                    message: applyNote
+                ))
+                activeBatchSuccessCount += 1
+                updatePreferredSelection(with: entry)
+            }
+
+            for kept in summary.keptEntries {
+                let target = kept.role.map { "\($0.displayName)（\(kept.entry.fileName)）" } ?? kept.entry.fileName
+                activeBatchItems.append(ImportReportItem(
+                    kind: .keptExisting,
+                    displayTarget: target,
+                    message: "已保留现有条目与校准"
+                ))
+                activeBatchKeptCount += 1
+                updatePreferredSelection(with: kept.entry)
+            }
+
+            for skipped in outcome.skipped {
+                activeBatchItems.append(ImportReportItem(
+                    kind: .skipped,
+                    displayTarget: skipped.key,
+                    message: skipped.reason
+                ))
+                activeBatchSkippedOrFailedCount += 1
+            }
+
+            diagnosticLogger.log(
+                kind: .importResult,
+                sourceKind: "cape",
+                status: outcome.skipped.isEmpty ? "ok" : "partial",
+                count: summary.addedEntries.count + summary.keptEntries.count,
+                detail: outcome.capeName
+            )
+        } catch {
+            let reason = (error as? LocalizedError)?.errorDescription ?? "\(error)"
+            activeBatchTitle = url.lastPathComponent
+            activeBatchItems.append(ImportReportItem(
+                kind: .failed,
+                displayTarget: url.lastPathComponent,
+                message: reason
+            ))
+            activeBatchSkippedOrFailedCount += 1
+            diagnosticLogger.log(
+                kind: .importResult,
+                sourceKind: "cape",
+                status: "failed",
+                count: 0,
+                detail: reason
+            )
+        }
+    }
+
+    func presentExportCapePanelForCurrentPack() {
+        guard let item else { return }
+        let entries: [(role: CursorRole, entry: LibraryEntry)]
+        let defaultName: String
+
+        if let packID = item.packID {
+            let samePack = library.entries.filter { $0.packID == packID }
+            var matched: [(role: CursorRole, entry: LibraryEntry)] = []
+            for role in CursorRole.systemApplicableRoles {
+                if let entry = samePack.first(where: { $0.role == role }) {
+                    matched.append((role: role, entry: entry))
+                }
+            }
+            entries = matched
+            defaultName = item.packName ?? item.displayName
+        } else {
+            entries = library.entry(id: item.id).map { [(role: item.targetRole, entry: $0)] } ?? []
+            defaultName = (item.displayName as NSString).deletingPathExtension
+        }
+
+        presentCapeSavePanel(capeName: defaultName, entries: entries)
+    }
+
+    func presentExportCapePanelForAppliedRoles() {
+        let entries: [(role: CursorRole, entry: LibraryEntry)] = appliedRolesOrdered.compactMap { role in
+            guard let id = appliedEntryIDsByRole[role],
+                  let entry = library.entry(id: id) else { return nil }
+            return (role: role, entry: entry)
+        }
+        guard !entries.isEmpty else {
+            errorMessage = "当前没有已应用的系统光标可导出。"
+            return
+        }
+        presentCapeSavePanel(capeName: "AuraCursor-Applied", entries: entries)
+    }
+
+    func presentExportCapePanelForPack(packID: UUID, packName: String) {
+        let samePack = library.entries.filter { $0.packID == packID }
+        var matched: [(role: CursorRole, entry: LibraryEntry)] = []
+        for role in CursorRole.systemApplicableRoles {
+            if let entry = samePack.first(where: { $0.role == role }) {
+                matched.append((role: role, entry: entry))
+            }
+        }
+        presentCapeSavePanel(capeName: packName, entries: matched)
+    }
+
+    private func presentCapeSavePanel(capeName: String, entries: [(role: CursorRole, entry: LibraryEntry)]) {
+        let inputs = buildCapeExportInputs(from: entries)
+        guard !inputs.isEmpty else {
+            errorMessage = "所选条目中没有可导出为 .cape 的有效角色图像。"
+            return
+        }
+
+        let safeFileName = capeName
+            .replacingOccurrences(of: "/", with: "-")
+            .replacingOccurrences(of: ":", with: "-")
+        let panel = NSSavePanel()
+        panel.title = "导出为 .cape 光标方案"
+        panel.message = "导出标准 Mousecape / MaCursor 兼容的 .cape 文件（包含已校准热点与高清表征）。"
+        panel.nameFieldStringValue = "\(safeFileName).cape"
+        panel.allowedContentTypes = [UTType(filenameExtension: "cape") ?? .propertyList]
+        panel.canCreateDirectories = true
+
+        NSApp.activate(ignoringOtherApps: true)
+        guard panel.runModal() == .OK, let destination = panel.url else { return }
+
+        do {
+            let data = try CapeExporter.export(capeName: capeName, roles: inputs)
+            try data.write(to: destination, options: .atomic)
+            NSWorkspace.shared.activateFileViewerSelecting([destination])
+            errorMessage = nil
+            lifecycleNotice = "已导出 .cape 方案：\(destination.lastPathComponent)"
+        } catch {
+            let reason = (error as? LocalizedError)?.errorDescription ?? "\(error)"
+            errorMessage = "导出 .cape 失败：\(reason)"
+        }
+    }
+
+    private func buildCapeExportInputs(from entries: [(role: CursorRole, entry: LibraryEntry)]) -> [CapeExportRoleInput] {
+        var result: [CapeExportRoleInput] = []
+        for pair in entries {
+            guard let loaded = try? makeImportedCursor(entry: pair.entry) else { continue }
+            switch loaded.asset {
+            case .cur(let file):
+                let rep = file.multiScaleRepresentations()
+                let images = [rep.base.image] + rep.nativeAdditionalImages
+                result.append(CapeExportRoleInput(
+                    role: pair.role,
+                    hotspot: loaded.hotspot,
+                    frameCount: 1,
+                    frameDuration: 0,
+                    pointsWidth: rep.base.width,
+                    pointsHeight: rep.base.height,
+                    representations: images
+                ))
+            case .svg(_, _, let rendered):
+                result.append(CapeExportRoleInput(
+                    role: pair.role,
+                    hotspot: loaded.hotspot,
+                    frameCount: 1,
+                    frameDuration: 0,
+                    pointsWidth: Int(rendered.logicalSize.width),
+                    pointsHeight: Int(rendered.logicalSize.height),
+                    representations: [rendered.image1x, rendered.image2x]
+                ))
+            case .ani(let file):
+                if let sheet = try? file.makeSpriteSheet() {
+                    result.append(CapeExportRoleInput(
+                        role: pair.role,
+                        hotspot: loaded.hotspot,
+                        frameCount: sheet.frameCount,
+                        frameDuration: sheet.frameDuration,
+                        pointsWidth: file.width,
+                        pointsHeight: file.height,
+                        representations: [sheet.image]
+                    ))
+                }
+            }
+        }
+        return result
+    }
+}

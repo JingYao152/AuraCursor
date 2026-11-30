@@ -87,6 +87,11 @@ struct ContentView: View {
                         controller.runHealthCheck()
                     }
 
+                    Button("导出当前已应用方案为 .cape…") {
+                        controller.presentExportCapePanelForAppliedRoles()
+                    }
+                    .disabled(!controller.hasAnyAppliedCursor)
+
                     Button("导出诊断包…") {
                         controller.presentDiagnosticExportPanel()
                     }
@@ -616,7 +621,7 @@ struct ContentView: View {
             }
 
             VStack(spacing: 6) {
-                Text("拖入 .cur / .ani / .svg、指针包文件夹或 .zip 压缩包")
+                Text("拖入 .cur / .ani / .svg / .cape、指针包文件夹或 .zip 压缩包")
                     .font(.title2.bold())
                 Text("导入后可在 Live Cursor Playground 中安全试玩，矢量光标自动按 1x/2x/3x 高清渲染，校准热点后即可应用到系统光标（支持箭头、文本、手型、等待、调整等 13 个角色）。")
                     .font(.callout)
@@ -631,7 +636,7 @@ struct ContentView: View {
             .auraGlassButtonStyle(prominent: true)
             .controlSize(.large)
 
-            Text("支持单个/多个 .cur、.ani、.svg、含 Install.inf 的文件夹及 .zip 指针压缩包")
+            Text("支持单个/多个 .cur、.ani、.svg、.cape、含 Install.inf 的文件夹及 .zip 指针压缩包")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -771,6 +776,14 @@ struct ContentView: View {
                         if packCoreEntries.count >= 2 && controller.healthState.canApply {
                             Button("应用本包全部角色（\(packCoreEntries.count)）") {
                                 controller.applyPackCoreRoles()
+                            }
+                            .fixedSize(horizontal: true, vertical: false)
+                            .auraGlassButtonStyle(prominent: false)
+                        }
+
+                        if item.isApplicableInMVP {
+                            Button("导出 .cape…") {
+                                controller.presentExportCapePanelForCurrentPack()
                             }
                             .fixedSize(horizontal: true, vertical: false)
                             .auraGlassButtonStyle(prominent: false)
@@ -946,6 +959,7 @@ struct ContentView: View {
             UTType(filenameExtension: "cur") ?? .data,
             UTType(filenameExtension: "ani") ?? .data,
             .svg,
+            UTType(filenameExtension: "cape") ?? .propertyList,
             .folder,
             .zip
         ]
