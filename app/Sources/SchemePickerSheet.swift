@@ -19,24 +19,19 @@ struct SchemePickerSheet: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 10) {
-                Image(systemName: "folder.badge.questionmark")
-                    .font(.title2)
-                    .foregroundStyle(Color.accentColor)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("选择要导入的指针方案")
-                        .font(.headline)
-                    Text("“\(selection.folderName)” 中的 \(selection.inspection.infFileName) 包含 \(selection.schemes.count) 个方案，请选择一个导入（不会合并多个方案）。")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
+        VStack(alignment: .leading, spacing: AuraSpacing.lg) {
+            AuraSheetHeader(
+                title: "选择要导入的指针方案",
+                subtitle: "“\(selection.folderName)” 中的 \(selection.inspection.infFileName) 包含 \(selection.schemes.count) 个方案，请选择一个导入（不会合并多个方案）。",
+                icon: "folder.badge.questionmark",
+                iconTint: AuraPalette.primaryAccent,
+                titleFont: .headline
+            )
 
             List(selection.schemes, selection: $chosenSchemeID) { scheme in
-                HStack(spacing: 10) {
+                HStack(spacing: AuraSpacing.sm + 2) {
                     Image(systemName: chosenSchemeID == scheme.id ? "checkmark.circle.fill" : "circle")
-                        .foregroundStyle(chosenSchemeID == scheme.id ? Color.accentColor : Color.secondary)
+                        .foregroundStyle(chosenSchemeID == scheme.id ? AuraPalette.primaryAccent : AuraPalette.neutral)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(scheme.name)
                             .font(.callout.weight(.medium))
@@ -56,7 +51,7 @@ struct SchemePickerSheet: View {
             }
             .listStyle(.inset)
             .frame(minHeight: 150, maxHeight: 240)
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: AuraRadius.sm, style: .continuous))
 
             HStack {
                 Spacer()
@@ -76,7 +71,7 @@ struct SchemePickerSheet: View {
                 .auraGlassButtonStyle(prominent: true)
             }
         }
-        .padding(20)
+        .padding(AuraSpacing.lg + AuraSpacing.xs)
         .frame(width: 460)
         .auraWindowGlassBackground()
     }

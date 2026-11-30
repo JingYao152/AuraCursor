@@ -10,38 +10,33 @@ struct AppRulesSheet: View {
     @State private var runningApps: [(bundleID: String, name: String)] = []
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .center) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("按前台应用自动规则")
-                        .font(.title3.bold())
-                    Text("零辅助功能权限：切入指定应用时自动回退系统默认或切换光标，离开后自动恢复原自定义光标。")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: AuraRadius.md) {
+            AuraSheetHeader(
+                title: "按前台应用自动规则",
+                subtitle: "零辅助功能权限：切入指定应用时自动回退系统默认或切换光标，离开后自动恢复原自定义光标。",
+                icon: "app.badge.checkmark",
+                iconTint: AuraPalette.primaryAccent,
+                trailing: {
+                    Toggle("启用规则", isOn: Binding(
+                        get: { controller.appRuleConfig.isEnabled },
+                        set: { controller.setAppRulesGlobalEnabled($0) }
+                    ))
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
                 }
-                Spacer()
-                Toggle("启用规则", isOn: Binding(
-                    get: { controller.appRuleConfig.isEnabled },
-                    set: { controller.setAppRulesGlobalEnabled($0) }
-                ))
-                .toggleStyle(.switch)
-                .controlSize(.small)
-            }
+            )
 
             if let active = controller.activeAppRule {
-                HStack(spacing: 8) {
-                    Image(systemName: "bolt.circle.fill")
-                        .foregroundStyle(.orange)
-                    Text("当前生效：\(active.appName)（\(active.actionSummary)）")
-                        .font(.caption.weight(.medium))
-                    Spacer()
-                }
-                .padding(8)
-                .auraGlassCard(cornerRadius: 10, style: .tinted(.orange))
+                AuraBannerCard(
+                    icon: "bolt.circle.fill",
+                    tint: AuraPalette.warning,
+                    text: "当前生效：\(active.appName)（\(active.actionSummary)）",
+                    style: .tinted(AuraPalette.warning)
+                )
             }
 
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: AuraRadius.md) {
                     configuredRulesSection
                     quickAddSection
                     recommendedPresetsSection
@@ -60,19 +55,17 @@ struct AppRulesSheet: View {
                 .keyboardShortcut(.defaultAction)
             }
         }
-        .padding(18)
+        .padding(AuraSpacing.lg + 2)
         .frame(width: 580, height: 520)
+        .auraWindowGlassBackground()
         .onAppear {
             refreshRunningApps()
         }
     }
 
     private var configuredRulesSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("已配置规则（\(controller.appRuleConfig.rules.count)）")
-                    .font(.subheadline.weight(.semibold))
-                Spacer()
+        VStack(alignment: .leading, spacing: AuraSpacing.sm) {
+            AuraSectionHeader("已配置规则（\(controller.appRuleConfig.rules.count)）") {
                 Button {
                     chooseApplicationFile()
                 } label: {
@@ -86,11 +79,11 @@ struct AppRulesSheet: View {
                 Text("尚未添加任何规则。可从下方“推荐预设”或“运行中的应用”一键添加。")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                    .padding(12)
+                    .padding(AuraSpacing.md)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .auraGlassCard(cornerRadius: 10, style: .subtle)
+                    .auraGlassCard(cornerRadius: AuraRadius.sm, style: .subtle)
             } else {
-                VStack(spacing: 8) {
+                VStack(spacing: AuraSpacing.sm) {
                     ForEach(controller.appRuleConfig.rules) { rule in
                         ruleRow(rule)
                     }
@@ -260,22 +253,19 @@ struct AppRulesSheet: View {
                 }
             }
         }
-        .padding(10)
-        .auraGlassCard(cornerRadius: 10, style: .subtle)
+        .padding(AuraSpacing.sm + 2)
+        .auraGlassCard(cornerRadius: AuraRadius.sm, style: .subtle)
     }
 
     private var quickAddSection: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text("从当前运行中的应用添加")
-                    .font(.subheadline.weight(.semibold))
-                Spacer()
+        VStack(alignment: .leading, spacing: AuraSpacing.xs + 2) {
+            AuraSectionHeader("从当前运行中的应用添加") {
                 Button("刷新列表") {
                     refreshRunningApps()
                 }
                 .font(.caption)
                 .buttonStyle(.plain)
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(AuraPalette.primaryAccent)
             }
 
             if runningApps.isEmpty {
@@ -284,7 +274,7 @@ struct AppRulesSheet: View {
                     .foregroundStyle(.secondary)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 6) {
+                    HStack(spacing: AuraSpacing.xs + 2) {
                         ForEach(runningApps, id: \.bundleID) { app in
                             let exists = hasRule(bundleID: app.bundleID)
                             Button {
@@ -307,14 +297,13 @@ struct AppRulesSheet: View {
     }
 
     private var recommendedPresetsSection: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("推荐预设（远程桌面 / 虚拟机 / 设计软件）")
-                .font(.subheadline.weight(.semibold))
+        VStack(alignment: .leading, spacing: AuraSpacing.xs + 2) {
+            AuraSectionHeader("推荐预设（远程桌面 / 虚拟机 / 设计软件）")
 
-            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: AuraSpacing.sm) {
                 ForEach(AppCursorRulePreset.recommended) { preset in
                     let exists = hasRule(bundleID: preset.bundleIdentifier)
-                    HStack(spacing: 8) {
+                    HStack(spacing: AuraSpacing.sm) {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(preset.appName)
                                 .font(.caption.weight(.medium))
@@ -331,8 +320,8 @@ struct AppRulesSheet: View {
                         .disabled(exists)
                         .auraGlassButtonStyle(prominent: !exists)
                     }
-                    .padding(8)
-                    .auraGlassCard(cornerRadius: 10, style: .subtle)
+                    .padding(AuraSpacing.sm)
+                    .auraGlassCard(cornerRadius: AuraRadius.sm, style: .subtle)
                 }
             }
         }

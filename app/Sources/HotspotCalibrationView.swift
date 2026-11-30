@@ -33,7 +33,7 @@ struct HotspotCalibrationView: View {
     private var height: Int { asset.height }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: AuraSpacing.lg) {
             headerBar
 
             if isLeftHandedMode {
@@ -42,7 +42,7 @@ struct HotspotCalibrationView: View {
                     .foregroundStyle(.secondary)
             }
 
-            HStack(alignment: .top, spacing: 16) {
+            HStack(alignment: .top, spacing: AuraSpacing.lg) {
                 calibrationCanvas
                 sideVerificationPanel
             }
@@ -50,12 +50,12 @@ struct HotspotCalibrationView: View {
             if let defaultResetNotice {
                 Label(defaultResetNotice, systemImage: "info.circle.fill")
                     .font(.caption)
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(AuraPalette.warning)
             }
 
             footerBar
         }
-        .padding(20)
+        .padding(AuraSpacing.lg + AuraSpacing.xs)
         .frame(width: 680)
         .auraWindowGlassBackground()
         .defaultFocus($isCanvasFocused, true)
@@ -71,22 +71,21 @@ struct HotspotCalibrationView: View {
     }
 
     private var headerBar: some View {
-        HStack(alignment: .center) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("热点校准工作台")
-                    .font(.title2.bold())
-                Text("点击或拖拽画布定位热点，也可用方向键 1px / Shift+方向键 10px 微调。")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+        AuraSheetHeader(
+            title: "热点校准工作台",
+            subtitle: "点击或拖拽画布定位热点，也可用方向键 1px / Shift+方向键 10px 微调。",
+            icon: "scope",
+            iconTint: AuraPalette.primaryAccent,
+            titleFont: .title2.bold(),
+            trailing: {
+                Toggle(isOn: $showPixelGrid) {
+                    Label("像素网格", systemImage: "grid")
+                        .font(.callout)
+                }
+                .toggleStyle(.button)
+                .auraGlassButtonStyle(prominent: showPixelGrid)
             }
-            Spacer()
-            Toggle(isOn: $showPixelGrid) {
-                Label("像素网格", systemImage: "grid")
-                    .font(.callout)
-            }
-            .toggleStyle(.button)
-            .auraGlassButtonStyle(prominent: showPixelGrid)
-        }
+        )
     }
 
     private var calibrationCanvas: some View {
@@ -136,11 +135,11 @@ struct HotspotCalibrationView: View {
             )
         }
         .frame(width: 380, height: 340)
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: AuraRadius.sm + 2, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
+            RoundedRectangle(cornerRadius: AuraRadius.sm + 2, style: .continuous)
                 .strokeBorder(
-                    isCanvasFocused ? Color.accentColor.opacity(0.75) : Color.primary.opacity(0.16),
+                    isCanvasFocused ? AuraPalette.primaryAccent.opacity(0.75) : Color.primary.opacity(0.16),
                     lineWidth: isCanvasFocused ? 1.5 : 1
                 )
         )
@@ -160,8 +159,8 @@ struct HotspotCalibrationView: View {
     }
 
     private var sideVerificationPanel: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: AuraSpacing.md) {
+            VStack(alignment: .leading, spacing: AuraSpacing.xs + 2) {
                 Text("当前坐标")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
@@ -172,10 +171,10 @@ struct HotspotCalibrationView: View {
                     .foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(12)
-            .auraGlassCard(cornerRadius: 12, style: .subtle)
+            .padding(AuraSpacing.md)
+            .auraGlassCard(cornerRadius: AuraRadius.sm + 2, style: .subtle)
 
-            VStack(spacing: 8) {
+            VStack(spacing: AuraSpacing.sm) {
                 Text("即时靶心试点击")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)

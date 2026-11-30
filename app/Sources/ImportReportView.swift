@@ -8,29 +8,26 @@ struct ImportReportView: View {
     @State private var isExpanded = true
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 10) {
+        VStack(alignment: .leading, spacing: AuraSpacing.sm) {
+            HStack(spacing: AuraSpacing.sm + 2) {
                 Image(systemName: statusIcon)
                     .foregroundStyle(statusColor)
                     .font(.callout)
                     .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 6) {
-                        Text(statusBadgeText)
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(statusColor)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(statusColor.opacity(0.14), in: Capsule())
+                    HStack(spacing: AuraSpacing.xs + 2) {
+                        AuraBadge(
+                            text: statusBadgeText,
+                            tint: statusColor,
+                            fontWeight: .semibold
+                        )
 
                         if let sourceBadge = report.sourceBadge {
-                            Text(sourceBadge)
-                                .font(.caption2.weight(.medium))
-                                .foregroundStyle(Color.accentColor)
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
-                                .background(Color.accentColor.opacity(0.14), in: Capsule())
+                            AuraBadge(
+                                text: sourceBadge,
+                                tint: AuraPalette.primaryAccent
+                            )
                         }
 
                         Text(report.title)
@@ -60,7 +57,7 @@ struct ImportReportView: View {
                     }
                     .font(.caption)
                     .buttonStyle(.plain)
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(AuraPalette.primaryAccent)
                 }
 
                 Button {
@@ -82,7 +79,7 @@ struct ImportReportView: View {
                         ForEach(Array(report.warnings.enumerated()), id: \.offset) { _, warning in
                             Label(warning, systemImage: "exclamationmark.triangle.fill")
                                 .font(.caption)
-                                .foregroundStyle(.orange)
+                                .foregroundStyle(AuraPalette.warning)
                                 .focusable()
                                 .accessibilityLabel("警告：\(warning)")
                         }
@@ -91,9 +88,9 @@ struct ImportReportView: View {
 
                 if !report.items.isEmpty {
                     ScrollView {
-                        VStack(alignment: .leading, spacing: 4) {
+                        VStack(alignment: .leading, spacing: AuraSpacing.xs) {
                             ForEach(report.items) { item in
-                                HStack(alignment: .top, spacing: 6) {
+                                HStack(alignment: .top, spacing: AuraSpacing.xs + 2) {
                                     Image(systemName: item.kind.iconName)
                                         .font(.caption2)
                                         .foregroundStyle(item.kind.color)
@@ -106,7 +103,7 @@ struct ImportReportView: View {
 
                                     Text("\(item.displayTarget)：\(item.message)")
                                         .font(.caption)
-                                        .foregroundStyle(item.kind == .failed ? Color.red : Color.primary)
+                                        .foregroundStyle(item.kind == .failed ? AuraPalette.danger : Color.primary)
                                         .fixedSize(horizontal: false, vertical: true)
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -128,8 +125,8 @@ struct ImportReportView: View {
                 }
             }
         }
-        .padding(12)
-        .auraGlassCard(cornerRadius: 12, style: cardStyle)
+        .padding(AuraSpacing.md)
+        .auraGlassCard(cornerRadius: AuraRadius.sm + 2, style: cardStyle)
     }
 
     private var statusBadgeText: String {
@@ -150,17 +147,17 @@ struct ImportReportView: View {
 
     private var statusColor: Color {
         switch report.status {
-        case .success: return .green
-        case .partialSuccess: return .orange
-        case .failed: return .red
+        case .success: return AuraPalette.success
+        case .partialSuccess: return AuraPalette.warning
+        case .failed: return AuraPalette.danger
         }
     }
 
     private var cardStyle: GlassSurfaceStyle {
         switch report.status {
         case .success: return .subtle
-        case .partialSuccess: return .tinted(.orange)
-        case .failed: return .tinted(.red)
+        case .partialSuccess: return .tinted(AuraPalette.warning)
+        case .failed: return .tinted(AuraPalette.danger)
         }
     }
 }

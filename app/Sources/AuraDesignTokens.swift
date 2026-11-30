@@ -20,10 +20,25 @@ enum AuraRadius {
 enum AuraPalette {
     static let primaryAccent = Color.accentColor
     static let vectorAccent = Color(red: 0.545, green: 0.361, blue: 0.965) // #8B5CF6 Vector Violet
+    static let info = Color.blue
     static let success = Color.green
     static let warning = Color.orange
     static let danger = Color.red
+    static let crosshair = Color.red
     static let neutral = Color.secondary
+}
+
+struct AuraStatusDot: View {
+    let color: Color
+    var size: CGFloat = 8
+    var glowing: Bool = false
+
+    var body: some View {
+        Circle()
+            .fill(color)
+            .frame(width: size, height: size)
+            .shadow(color: glowing ? color.opacity(0.6) : .clear, radius: glowing ? 4 : 0)
+    }
 }
 
 struct AuraBadge: View {
@@ -45,6 +60,78 @@ struct AuraBadge: View {
                     : AnyShape(RoundedRectangle(cornerRadius: AuraRadius.xs - 2, style: .continuous))
             )
             .fixedSize(horizontal: true, vertical: false)
+    }
+}
+
+struct AuraSheetHeader<Trailing: View>: View {
+    let title: String
+    let subtitle: String
+    var icon: String? = nil
+    var iconTint: Color = AuraPalette.primaryAccent
+    var titleFont: Font = .title3.bold()
+    @ViewBuilder let trailing: () -> Trailing
+
+    init(
+        title: String,
+        subtitle: String,
+        icon: String? = nil,
+        iconTint: Color = AuraPalette.primaryAccent,
+        titleFont: Font = .title3.bold(),
+        @ViewBuilder trailing: @escaping () -> Trailing = { EmptyView() }
+    ) {
+        self.title = title
+        self.subtitle = subtitle
+        self.icon = icon
+        self.iconTint = iconTint
+        self.titleFont = titleFont
+        self.trailing = trailing
+    }
+
+    var body: some View {
+        HStack(alignment: .center, spacing: AuraSpacing.md) {
+            if let icon {
+                ZStack {
+                    RoundedRectangle(cornerRadius: AuraRadius.sm, style: .continuous)
+                        .fill(iconTint.opacity(0.14))
+                        .frame(width: 40, height: 40)
+                    Image(systemName: icon)
+                        .font(.title3)
+                        .foregroundStyle(iconTint)
+                }
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(titleFont)
+                Text(subtitle)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: AuraSpacing.sm)
+            trailing()
+        }
+    }
+}
+
+struct AuraSectionHeader<Trailing: View>: View {
+    let title: String
+    @ViewBuilder let trailing: () -> Trailing
+
+    init(
+        _ title: String,
+        @ViewBuilder trailing: @escaping () -> Trailing = { EmptyView() }
+    ) {
+        self.title = title
+        self.trailing = trailing
+    }
+
+    var body: some View {
+        HStack(alignment: .center, spacing: AuraSpacing.sm) {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+            Spacer(minLength: AuraSpacing.sm)
+            trailing()
+        }
     }
 }
 

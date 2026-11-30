@@ -31,33 +31,34 @@ struct CursorPlaygroundView: View {
     @Environment(\.colorScheme) private var systemColorScheme
 
     var body: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: AuraSpacing.sm + 2) {
             stageHeaderBar
             stageCanvas
         }
     }
 
     private var stageHeaderBar: some View {
-        AuraGlassContainer(spacing: 10) {
-            HStack(spacing: 10) {
-                HStack(spacing: 7) {
-                    Circle()
-                        .fill(isHoveringStage ? Color.green : Color.secondary.opacity(0.5))
-                        .frame(width: 8, height: 8)
-                        .shadow(color: isHoveringStage ? .green.opacity(0.6) : .clear, radius: 4)
+        AuraGlassContainer(spacing: AuraSpacing.sm + 2) {
+            HStack(spacing: AuraSpacing.sm + 2) {
+                HStack(spacing: AuraSpacing.xs + 3) {
+                    AuraStatusDot(
+                        color: isHoveringStage ? AuraPalette.success : AuraPalette.neutral.opacity(0.5),
+                        size: 8,
+                        glowing: isHoveringStage
+                    )
                     Text(isHoveringStage ? "试玩中 · 真实光标" : "移入舞台试玩")
                         .font(.callout.weight(.medium))
                         .lineLimit(1)
                 }
                 .fixedSize(horizontal: true, vertical: false)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 6)
+                .padding(.horizontal, AuraSpacing.md)
+                .padding(.vertical, AuraSpacing.xs + 2)
                 .auraGlassSurface(
-                    style: isHoveringStage ? .tinted(.green) : .subtle,
+                    style: isHoveringStage ? .tinted(AuraPalette.success) : .subtle,
                     in: Capsule()
                 )
 
-                Spacer(minLength: 8)
+                Spacer(minLength: AuraSpacing.sm)
 
                 Picker("画布背景", selection: $backdrop) {
                     ForEach(PlaygroundBackdrop.allCases) { mode in
@@ -124,16 +125,16 @@ struct CursorPlaygroundView: View {
                     .transition(.opacity.combined(with: .move(edge: .bottom)))
                 }
             }
-            .padding(14)
+            .padding(AuraRadius.md)
             .environment(\.colorScheme, usesDarkForeground ? .dark : .light)
         }
         .frame(maxWidth: .infinity, minHeight: 260, maxHeight: .infinity)
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: AuraRadius.lg, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
+            RoundedRectangle(cornerRadius: AuraRadius.lg, style: .continuous)
                 .strokeBorder(
                     isHoveringStage
-                        ? Color.accentColor.opacity(0.55)
+                        ? AuraPalette.primaryAccent.opacity(0.55)
                         : Color.primary.opacity(0.12),
                     lineWidth: isHoveringStage ? 1.5 : 1
                 )
@@ -279,13 +280,13 @@ struct CursorPlaygroundView: View {
                 }
             }
         }
-        .padding(14)
+        .padding(AuraRadius.md)
         .frame(minWidth: 230, maxWidth: 280)
-        .auraGlassCard(cornerRadius: 14, style: .regular)
+        .auraGlassCard(cornerRadius: AuraRadius.md, style: .regular)
     }
 
     private var loupeOverlayCard: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: AuraSpacing.md) {
             ZStack {
                 CheckerboardBackground(tileSize: 6)
                 CursorAssetPreviewView(asset: item.asset)
@@ -304,10 +305,10 @@ struct CursorPlaygroundView: View {
 
                     ZStack {
                         Rectangle()
-                            .fill(Color.red.opacity(0.9))
+                            .fill(AuraPalette.crosshair.opacity(0.9))
                             .frame(width: 1, height: 14)
                         Rectangle()
-                            .fill(Color.red.opacity(0.9))
+                            .fill(AuraPalette.crosshair.opacity(0.9))
                             .frame(width: 14, height: 1)
                         Circle()
                             .stroke(Color.white, lineWidth: 1)
@@ -317,9 +318,9 @@ struct CursorPlaygroundView: View {
                 }
             }
             .frame(width: 46, height: 46)
-            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: AuraRadius.xs + 2, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                RoundedRectangle(cornerRadius: AuraRadius.xs + 2, style: .continuous)
                     .strokeBorder(Color.primary.opacity(0.16), lineWidth: 1)
             )
 
@@ -337,12 +338,12 @@ struct CursorPlaygroundView: View {
                 .auraGlassButtonStyle(prominent: item.needsCalibration)
                 .controlSize(.small)
         }
-        .padding(8)
-        .auraGlassCard(cornerRadius: 12, style: .regular)
+        .padding(AuraSpacing.sm)
+        .auraGlassCard(cornerRadius: AuraRadius.sm + 2, style: .regular)
     }
 
     private var stageCornerBadge: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: AuraSpacing.xs + 2) {
             Text("\(item.asset.width)×\(item.asset.height) \(item.asset.isVector ? "pt" : "px")")
             if let ani = item.asset.aniFile {
                 Text("·")
@@ -360,8 +361,8 @@ struct CursorPlaygroundView: View {
         .font(.caption.monospacedDigit())
         .lineLimit(1)
         .fixedSize(horizontal: true, vertical: false)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 4)
+        .padding(.horizontal, AuraSpacing.sm + 2)
+        .padding(.vertical, AuraSpacing.xs)
         .auraGlassSurface(style: .subtle, in: Capsule())
     }
 }

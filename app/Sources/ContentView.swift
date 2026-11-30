@@ -396,9 +396,7 @@ struct ContentView: View {
         }
 
         return HStack(spacing: AuraSpacing.xs + 2) {
-            Circle()
-                .fill(dotColor)
-                .frame(width: 7, height: 7)
+            AuraStatusDot(color: dotColor, size: 7)
 
             if !controller.healthState.canApply {
                 Text("引擎受限：默认光标")
