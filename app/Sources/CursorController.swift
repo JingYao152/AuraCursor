@@ -222,7 +222,7 @@ struct ImportedCursor: Identifiable {
     }
 
     var isApplicableInMVP: Bool {
-        role?.isCoreApplicable ?? true
+        role?.isSystemApplicable ?? true
     }
 }
 
@@ -385,7 +385,7 @@ final class CursorController: ObservableObject {
     private var pendingDuplicateCopyBatches: [(packName: String, schemeName: String?, items: [PackEntryCommitItem])] = []
 
     var appliedItemID: UUID? {
-        CursorRole.coreApplicableRoles.compactMap { appliedEntryIDsByRole[$0] }.first
+        CursorRole.systemApplicableRoles.compactMap { appliedEntryIDsByRole[$0] }.first
     }
 
     var hasAnyAppliedCursor: Bool {
@@ -393,7 +393,7 @@ final class CursorController: ObservableObject {
     }
 
     var appliedRolesOrdered: [CursorRole] {
-        CursorRole.coreApplicableRoles.filter { appliedEntryIDsByRole[$0] != nil }
+        CursorRole.systemApplicableRoles.filter { appliedEntryIDsByRole[$0] != nil }
     }
 
     var isCurrentItemApplied: Bool {
@@ -410,7 +410,7 @@ final class CursorController: ObservableObject {
     }
 
     func appliedRole(for entry: LibraryEntry) -> CursorRole? {
-        for role in CursorRole.coreApplicableRoles {
+        for role in CursorRole.systemApplicableRoles {
             if appliedEntryIDsByRole[role] == entry.id {
                 return role
             }
@@ -419,25 +419,29 @@ final class CursorController: ObservableObject {
     }
 
     func canApply(role: CursorRole) -> Bool {
-        healthState.canApply && role.isCoreApplicable && (roleCapabilities[role]?.isReadable ?? false)
+        healthState.canApply && role.isSystemApplicable && (roleCapabilities[role]?.isReadable ?? false)
     }
 
     func capabilityNotice(for role: CursorRole) -> String? {
-        guard healthState.canApply, role.isCoreApplicable else { return nil }
+        guard healthState.canApply, role.isSystemApplicable else { return nil }
         guard let cap = roleCapabilities[role], !cap.isReadable else { return nil }
-        return "当前系统暂不支持替换\(role.displayName)（\(cap.key) 不可读），其余核心角色仍可正常使用。"
+        return "当前系统暂不支持替换\(role.displayName)（\(cap.key) 不可读），其余角色仍可正常使用。"
     }
 
-    func corePackEntries(for cursor: ImportedCursor) -> [(role: CursorRole, entry: LibraryEntry)] {
+    func applicablePackEntries(for cursor: ImportedCursor) -> [(role: CursorRole, entry: LibraryEntry)] {
         guard let packID = cursor.packID else { return [] }
         let samePack = library.entries.filter { $0.packID == packID }
         var result: [(role: CursorRole, entry: LibraryEntry)] = []
-        for role in CursorRole.coreApplicableRoles {
+        for role in CursorRole.systemApplicableRoles {
             if let match = samePack.first(where: { $0.role == role }) {
                 result.append((role: role, entry: match))
             }
         }
         return result
+    }
+
+    func corePackEntries(for cursor: ImportedCursor) -> [(role: CursorRole, entry: LibraryEntry)] {
+        applicablePackEntries(for: cursor)
     }
 
     var canReapplyAfterCrash: Bool {
@@ -485,7 +489,7 @@ final class CursorController: ObservableObject {
             }
             if !recoveredFromCrash {
                 restorePreviousSessionOnStartup()
-            } else if let firstCrashed = CursorRole.coreApplicableRoles.compactMap({ crashRecoveredEntriesByRole[$0] }).first,
+            } else if let firstCrashed = CursorRole.systemApplicableRoles.compactMap({ crashRecoveredEntriesByRole[$0] }).first,
                       let entry = library.entry(id: firstCrashed) {
                 selectEntry(entry)
             } else if let latest = library.entries.last {
@@ -512,19 +516,22 @@ final class CursorController: ObservableObject {
             return
         }
 
-        let arrowProbe = engine.probeRoleKey(primary: "com.apple.coregraphics.Arrow", sVariant: "com.apple.coregraphics.ArrowS")
-        let ibeamProbe = engine.probeRoleKey(primary: "com.apple.coregraphics.IBeam", sVariant: "com.apple.coregraphics.IBeamS")
-        let handProbe = engine.probeRoleKey(primary: "com.apple.cursor.13", sVariant: nil)
-
-        roleCapabilities = [
-            .arrow: RoleEngineCapability(role: .arrow, key: arrowProbe.key, isReadable: arrowProbe.isReadable, errorMessage: arrowProbe.errorMessage),
-            .ibeam: RoleEngineCapability(role: .ibeam, key: ibeamProbe.key, isReadable: ibeamProbe.isReadable, errorMessage: ibeamProbe.errorMessage),
-            .hand: RoleEngineCapability(role: .hand, key: handProbe.key, isReadable: handProbe.isReadable, errorMessage: handProbe.errorMessage)
-        ]
+        var probed: [CursorRole: RoleEngineCapability] = [:]
+        for role in CursorRole.systemApplicableRoles {
+            guard let spec = role.cgsKeySpec else { continue }
+            let result = engine.probeRoleKey(primary: spec.primary, sVariant: spec.sVariant)
+            probed[role] = RoleEngineCapability(
+                role: role,
+                key: result.key,
+                isReadable: result.isReadable,
+                errorMessage: result.errorMessage
+            )
+        }
+        roleCapabilities = probed
 
         let anyReadable = roleCapabilities.values.contains { $0.isReadable }
         guard anyReadable else {
-            let detail = arrowProbe.errorMessage ?? "CGS 光标探测失败"
+            let detail = probed[.arrow]?.errorMessage ?? "CGS 光标探测失败"
             healthState = .unavailable(
                 reason: "当前系统暂不支持 CGS 光标替换（\(detail)）。系统光标保持不变，你仍可导入、试玩与校准。"
             )
@@ -554,7 +561,7 @@ final class CursorController: ObservableObject {
                 notice: notices.joined(separator: " ")
             )
         }
-        let readableRoles = CursorRole.coreApplicableRoles.filter { roleCapabilities[$0]?.isReadable == true }.map(\.rawValue).joined(separator: ",")
+        let readableRoles = CursorRole.systemApplicableRoles.filter { roleCapabilities[$0]?.isReadable == true }.map(\.rawValue).joined(separator: ",")
         diagnosticLogger.log(
             kind: .healthCheck,
             status: healthState.shortLabel,
@@ -584,7 +591,7 @@ final class CursorController: ObservableObject {
         var failureDetails: [String] = []
         var warnings: [String] = []
         var selectedAny = false
-        for role in CursorRole.coreApplicableRoles {
+        for role in CursorRole.systemApplicableRoles {
             guard let id = entriesToRestore[role] else { continue }
             guard let entry = library.entry(id: id),
                   let cursor = try? makeImportedCursor(entry: entry) else {
@@ -927,7 +934,7 @@ final class CursorController: ObservableObject {
 
     func removeEntry(_ entry: LibraryEntry) {
         do {
-            for role in CursorRole.coreApplicableRoles where appliedEntryIDsByRole[role] == entry.id {
+            for role in CursorRole.systemApplicableRoles where appliedEntryIDsByRole[role] == entry.id {
                 restore(role: role)
             }
             var savedRoles = sessionState.resolvedEntriesByRole
@@ -983,9 +990,9 @@ final class CursorController: ObservableObject {
 
     func applyPackCoreRoles() {
         guard let item else { return }
-        let candidates = corePackEntries(for: item).filter { canApply(role: $0.role) }
+        let candidates = applicablePackEntries(for: item).filter { canApply(role: $0.role) }
         guard !candidates.isEmpty else {
-            errorMessage = "当前指针包中没有可在本系统应用的核心角色。"
+            errorMessage = "当前指针包中没有可在本系统应用的角色。"
             return
         }
 
@@ -1343,7 +1350,7 @@ final class CursorController: ObservableObject {
                     cacheSummary(for: entry, asset: imported.asset, needsCalibration: imported.needsCalibration)
                 }
                 if let role = entry.role {
-                    let applyNote = role.isCoreApplicable ? "可\(role.applyActionTitle)" : "已保存，v1.1 支持应用"
+                    let applyNote = role.isSystemApplicable ? "可\(role.applyActionTitle)" : "已保存（macOS 无对应系统光标，可试玩与校准）"
                     activeBatchItems.append(ImportReportItem(
                         kind: .imported,
                         displayTarget: "\(role.displayName)（\(entry.fileName)）",
@@ -1440,7 +1447,7 @@ final class CursorController: ObservableObject {
                     cacheSummary(for: entry, asset: imported.asset, needsCalibration: imported.needsCalibration)
                 }
                 let roleText = entry.role?.displayName ?? "光标"
-                let applyNote = entry.role.map { $0.isCoreApplicable ? "可\($0.applyActionTitle)" : "已保存，v1.1 支持应用" } ?? "默认可应用到系统箭头"
+                let applyNote = entry.role.map { $0.isSystemApplicable ? "可\($0.applyActionTitle)" : "已保存（macOS 无对应系统光标，可试玩与校准）" } ?? "默认可应用到系统箭头"
                 activeBatchItems.append(ImportReportItem(
                     kind: .imported,
                     displayTarget: "\(roleText)（\(entry.fileName)）",
@@ -1638,12 +1645,7 @@ final class CursorController: ObservableObject {
         if let cap = roleCapabilities[role] {
             return cap.key
         }
-        switch role {
-        case .arrow: return "com.apple.coregraphics.Arrow"
-        case .ibeam: return "com.apple.coregraphics.IBeam"
-        case .hand: return "com.apple.cursor.13"
-        default: return "com.apple.coregraphics.Arrow"
-        }
+        return role.cgsKeySpec?.primary ?? "com.apple.coregraphics.Arrow"
     }
 
     private func handleStartupSessionRecoveryIfNeeded() -> Bool {
@@ -1684,7 +1686,7 @@ final class CursorController: ObservableObject {
             return
         }
 
-        if let preferredID = CursorRole.coreApplicableRoles.compactMap({ savedMap[$0] }).first,
+        if let preferredID = CursorRole.systemApplicableRoles.compactMap({ savedMap[$0] }).first,
            let entry = library.entry(id: preferredID) {
             selectEntry(entry)
         } else if let latest = library.entries.last {
@@ -1700,7 +1702,7 @@ final class CursorController: ObservableObject {
         var appliedAny = false
         var skippedCalibration: [String] = []
         var notices: [String] = []
-        for role in CursorRole.coreApplicableRoles {
+        for role in CursorRole.systemApplicableRoles {
             guard let entryID = savedMap[role],
                   let entry = library.entry(id: entryID),
                   let loaded = try? makeImportedCursor(entry: entry),
@@ -1744,8 +1746,8 @@ final class CursorController: ObservableObject {
         retryWorkItem?.cancel()
         retryWorkItem = nil
 
-        guard targetRole.isCoreApplicable else {
-            let msg = "当前条目为“\(cursor.role?.displayName ?? "非核心角色")”，已保存在本地库中可供试玩与校准，v1.1 将支持应用。"
+        guard targetRole.isSystemApplicable else {
+            let msg = "当前条目为“\(cursor.role?.displayName ?? "不支持的角色")”，macOS 无对应系统光标，已保存在本地库中可供试玩与校准。"
             if manageUIState { errorMessage = msg }
             return .failed(msg)
         }

@@ -37,7 +37,7 @@ extension CursorController {
             displaySummary: displayEval.summary
         )
 
-        let capabilities = CursorRole.coreApplicableRoles.compactMap { role -> DiagnosticBundle.RoleCapabilitySnapshot? in
+        let capabilities = CursorRole.systemApplicableRoles.compactMap { role -> DiagnosticBundle.RoleCapabilitySnapshot? in
             guard let cap = roleCapabilities[role] else { return nil }
             return DiagnosticBundle.RoleCapabilitySnapshot(
                 role: role.rawValue,

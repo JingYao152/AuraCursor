@@ -30,7 +30,7 @@ struct CursorSessionState: Codable, Equatable {
         if let raw = appliedEntriesByRole, !raw.isEmpty {
             var map: [CursorRole: UUID] = [:]
             for (key, id) in raw {
-                if let role = CursorRole(rawValue: key), role.isCoreApplicable {
+                if let role = CursorRole(rawValue: key), role.isSystemApplicable {
                     map[role] = id
                 }
             }
@@ -52,7 +52,7 @@ struct CursorSessionState: Codable, Equatable {
                 encoded[role.rawValue] = id
             }
             appliedEntriesByRole = encoded
-            lastAppliedEntryID = CursorRole.coreApplicableRoles.compactMap { map[$0] }.first
+            lastAppliedEntryID = CursorRole.systemApplicableRoles.compactMap { map[$0] }.first
         }
     }
 }

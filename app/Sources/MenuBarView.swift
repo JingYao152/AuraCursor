@@ -9,9 +9,13 @@ struct MenuBarView: View {
     var body: some View {
         Group {
             if !controller.appliedRolesOrdered.isEmpty {
-                ForEach(controller.appliedRolesOrdered, id: \.self) { role in
-                    let name = controller.appliedDisplayName(for: role) ?? "已自定义"
-                    Text("\(role.shortBadgeName)：\(name)")
+                if controller.appliedRolesOrdered.count <= 3 {
+                    ForEach(controller.appliedRolesOrdered, id: \.self) { role in
+                        let name = controller.appliedDisplayName(for: role) ?? "已自定义"
+                        Text("\(role.shortBadgeName)：\(name)")
+                    }
+                } else {
+                    Text("已自定义 \(controller.appliedRolesOrdered.count) 个系统光标角色")
                 }
                 if !controller.healthState.canApply {
                     Text("引擎受限：新应用已禁用")
@@ -33,9 +37,20 @@ struct MenuBarView: View {
                     controller.restore(role: onlyRole)
                 }
             } else if controller.appliedRolesOrdered.count > 1 {
-                ForEach(controller.appliedRolesOrdered, id: \.self) { role in
-                    Button(role.restoreActionTitle) {
-                        controller.restore(role: role)
+                if controller.appliedRolesOrdered.count <= 3 {
+                    ForEach(controller.appliedRolesOrdered, id: \.self) { role in
+                        Button(role.restoreActionTitle) {
+                            controller.restore(role: role)
+                        }
+                    }
+                } else {
+                    Menu("按角色恢复（\(controller.appliedRolesOrdered.count)）") {
+                        ForEach(controller.appliedRolesOrdered, id: \.self) { role in
+                            let name = controller.appliedDisplayName(for: role) ?? "已自定义"
+                            Button("\(role.restoreActionTitle)（\(name)）") {
+                                controller.restore(role: role)
+                            }
+                        }
                     }
                 }
 

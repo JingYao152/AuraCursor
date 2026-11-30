@@ -282,13 +282,20 @@ final class InfFolderPackTests: XCTestCase {
 
     func testCoreApplicableRolesBoundary() {
         XCTAssertEqual(CursorRole.coreApplicableRoles, [.arrow, .ibeam, .hand])
+        XCTAssertEqual(CursorRole.systemApplicableRoles.count, 13)
+        let nonNative: Set<CursorRole> = [.handwriting, .upArrow, .pin, .person]
         for role in CursorRole.allCases {
             if role == .arrow || role == .ibeam || role == .hand {
                 XCTAssertTrue(role.isCoreApplicable, "\(role) should be core applicable")
-                XCTAssertTrue(role.isApplicableInMVP)
             } else {
                 XCTAssertFalse(role.isCoreApplicable, "\(role) should not be core applicable in Beta")
+            }
+            if nonNative.contains(role) {
+                XCTAssertFalse(role.isSystemApplicable, "\(role) has no native macOS CGS key")
                 XCTAssertFalse(role.isApplicableInMVP)
+            } else {
+                XCTAssertTrue(role.isSystemApplicable, "\(role) should be system applicable in v1.1")
+                XCTAssertTrue(role.isApplicableInMVP)
             }
         }
     }

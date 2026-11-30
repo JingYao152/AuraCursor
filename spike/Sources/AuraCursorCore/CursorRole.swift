@@ -63,10 +63,62 @@ public enum CursorRole: String, Codable, CaseIterable, Equatable, Hashable, Send
         }
     }
 
+    /// macOS CGS 私有光标键名规格
+    public struct CGSKeySpec: Equatable, Sendable {
+        public let primary: String
+        public let sVariant: String?
+
+        public init(primary: String, sVariant: String? = nil) {
+            self.primary = primary
+            self.sVariant = sVariant
+        }
+    }
+
     /// 公开 Beta 核心可应用角色（箭头 / 文本 / 手型）
     public static let coreApplicableRoles: [CursorRole] = [.arrow, .ibeam, .hand]
 
-    /// 是否为公开 Beta 支持系统级应用的核心角色（箭头 / 文本 / 手型）
+    /// v1.1 全部具备 macOS 原生 CGS 系统光标键的可应用角色（共 13 个，按常用优先级排序）
+    public static let systemApplicableRoles: [CursorRole] = [
+        .arrow, .ibeam, .hand,
+        .wait, .appStarting, .help, .cross, .no,
+        .sizeNS, .sizeWE, .sizeNWSE, .sizeNESW, .sizeAll
+    ]
+
+    /// 角色对应的 macOS CGS 系统光标键名；无原生对应键的 Windows 专属角色返回 nil
+    public var cgsKeySpec: CGSKeySpec? {
+        switch self {
+        case .arrow:
+            return CGSKeySpec(primary: "com.apple.coregraphics.Arrow", sVariant: "com.apple.coregraphics.ArrowS")
+        case .ibeam:
+            return CGSKeySpec(primary: "com.apple.coregraphics.IBeam", sVariant: "com.apple.coregraphics.IBeamS")
+        case .hand:
+            return CGSKeySpec(primary: "com.apple.cursor.13")
+        case .wait:
+            return CGSKeySpec(primary: "com.apple.coregraphics.Wait")
+        case .appStarting:
+            return CGSKeySpec(primary: "com.apple.cursor.4")
+        case .help:
+            return CGSKeySpec(primary: "com.apple.cursor.40")
+        case .cross:
+            return CGSKeySpec(primary: "com.apple.cursor.20")
+        case .no:
+            return CGSKeySpec(primary: "com.apple.cursor.3")
+        case .sizeNS:
+            return CGSKeySpec(primary: "com.apple.cursor.32")
+        case .sizeWE:
+            return CGSKeySpec(primary: "com.apple.cursor.28")
+        case .sizeNWSE:
+            return CGSKeySpec(primary: "com.apple.cursor.34")
+        case .sizeNESW:
+            return CGSKeySpec(primary: "com.apple.cursor.30")
+        case .sizeAll:
+            return CGSKeySpec(primary: "com.apple.cursor.39")
+        case .handwriting, .upArrow, .pin, .person:
+            return nil
+        }
+    }
+
+    /// 是否为公开 Beta 核心角色（箭头 / 文本 / 手型）
     public var isCoreApplicable: Bool {
         switch self {
         case .arrow, .ibeam, .hand:
@@ -76,9 +128,14 @@ public enum CursorRole: String, Codable, CaseIterable, Equatable, Hashable, Send
         }
     }
 
-    /// 向后兼容别名：现覆盖箭头、文本与手型三个公开 Beta 核心角色
+    /// 是否具备 macOS 原生 CGS 系统光标映射并支持系统级应用（共 13 个角色）
+    public var isSystemApplicable: Bool {
+        cgsKeySpec != nil
+    }
+
+    /// 向后兼容别名：现覆盖全部 13 个具备 macOS 原生 CGS 映射的可应用角色
     public var isApplicableInMVP: Bool {
-        isCoreApplicable
+        isSystemApplicable
     }
 
     /// 底部操作栏“应用”按钮目标文案
@@ -87,7 +144,18 @@ public enum CursorRole: String, Codable, CaseIterable, Equatable, Hashable, Send
         case .arrow: return "应用到系统箭头"
         case .ibeam: return "应用到系统文本光标"
         case .hand: return "应用到系统手型光标"
-        default: return "暂不支持应用"
+        case .wait: return "应用到系统等待光标"
+        case .appStarting: return "应用到系统后台运行光标"
+        case .help: return "应用到系统帮助光标"
+        case .cross: return "应用到系统十字光标"
+        case .no: return "应用到系统禁止光标"
+        case .sizeNS: return "应用到系统垂直调整光标"
+        case .sizeWE: return "应用到系统水平调整光标"
+        case .sizeNWSE: return "应用到系统对角线调整 1"
+        case .sizeNESW: return "应用到系统对角线调整 2"
+        case .sizeAll: return "应用到系统移动光标"
+        case .handwriting, .upArrow, .pin, .person:
+            return "macOS 无对应系统光标"
         }
     }
 
@@ -97,7 +165,18 @@ public enum CursorRole: String, Codable, CaseIterable, Equatable, Hashable, Send
         case .arrow: return "恢复系统箭头"
         case .ibeam: return "恢复文本光标"
         case .hand: return "恢复手型光标"
-        default: return "恢复系统光标"
+        case .wait: return "恢复等待光标"
+        case .appStarting: return "恢复后台运行光标"
+        case .help: return "恢复帮助光标"
+        case .cross: return "恢复十字光标"
+        case .no: return "恢复禁止光标"
+        case .sizeNS: return "恢复垂直调整光标"
+        case .sizeWE: return "恢复水平调整光标"
+        case .sizeNWSE: return "恢复对角线调整 1"
+        case .sizeNESW: return "恢复对角线调整 2"
+        case .sizeAll: return "恢复移动光标"
+        case .handwriting, .upArrow, .pin, .person:
+            return "恢复系统光标"
         }
     }
 

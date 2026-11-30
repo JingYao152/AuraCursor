@@ -140,8 +140,8 @@ struct ContentView: View {
         }
         .confirmationDialog(
             (controller.pendingPackApplyConfirmation?.validEntries.isEmpty ?? false)
-                ? "核心角色热点越界未校准"
-                : "部分核心角色热点越界未校准",
+                ? "角色热点越界未校准"
+                : "部分角色热点越界未校准",
             isPresented: Binding(
                 get: { controller.pendingPackApplyConfirmation != nil },
                 set: { if !$0 { controller.pendingPackApplyConfirmation = nil } }
@@ -608,7 +608,7 @@ struct ContentView: View {
             VStack(spacing: 6) {
                 Text("拖入 .cur / .ani / .svg、指针包文件夹或 .zip 压缩包")
                     .font(.title2.bold())
-                Text("导入后可在 Live Cursor Playground 中安全试玩，矢量光标自动按 1x/2x/3x 高清渲染，校准热点后即可应用到系统光标（支持箭头、文本与手型）。")
+                Text("导入后可在 Live Cursor Playground 中安全试玩，矢量光标自动按 1x/2x/3x 高清渲染，校准热点后即可应用到系统光标（支持箭头、文本、手型、等待、调整等 13 个角色）。")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -653,11 +653,11 @@ struct ContentView: View {
                 if let role = item.role {
                     Text(role.displayName)
                         .font(.caption2.weight(.medium))
-                        .foregroundStyle(role.isCoreApplicable ? Color.accentColor : Color.secondary)
+                        .foregroundStyle(role.isSystemApplicable ? Color.accentColor : Color.secondary)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
                         .background(
-                            (role.isCoreApplicable ? Color.accentColor : Color.secondary).opacity(0.14),
+                            (role.isSystemApplicable ? Color.accentColor : Color.secondary).opacity(0.14),
                             in: Capsule()
                         )
                         .fixedSize(horizontal: true, vertical: false)
@@ -743,7 +743,7 @@ struct ContentView: View {
 
             HStack(spacing: 10) {
                 if !item.isApplicableInMVP {
-                    Label("已保存，v1.1 支持应用（可试玩与校准）", systemImage: "tray.full.fill")
+                    Label("macOS 无对应系统光标（已保存，可试玩与校准）", systemImage: "tray.full.fill")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 } else if let roleNotice {
@@ -759,7 +759,7 @@ struct ContentView: View {
                 AuraGlassContainer(spacing: 10) {
                     HStack(spacing: 10) {
                         if packCoreEntries.count >= 2 && controller.healthState.canApply {
-                            Button("应用本包核心角色（\(packCoreEntries.count)）") {
+                            Button("应用本包全部角色（\(packCoreEntries.count)）") {
                                 controller.applyPackCoreRoles()
                             }
                             .fixedSize(horizontal: true, vertical: false)
@@ -865,19 +865,25 @@ struct ContentView: View {
                 Text("引擎受限：默认光标")
                     .lineLimit(1)
             } else if !appliedRoles.isEmpty {
-                HStack(spacing: 4) {
-                    Text("已应用")
-                        .foregroundStyle(.secondary)
-                    ForEach(Array(appliedRoles.enumerated()), id: \.element) { idx, role in
-                        if idx > 0 {
-                            Text("·")
-                                .foregroundStyle(.tertiary)
+                if appliedRoles.count <= 3 {
+                    HStack(spacing: 4) {
+                        Text("已应用")
+                            .foregroundStyle(.secondary)
+                        ForEach(Array(appliedRoles.enumerated()), id: \.element) { idx, role in
+                            if idx > 0 {
+                                Text("·")
+                                    .foregroundStyle(.tertiary)
+                            }
+                            Text(role.shortBadgeName)
+                                .fontWeight(.medium)
                         }
-                        Text(role.shortBadgeName)
-                            .fontWeight(.medium)
                     }
+                    .lineLimit(1)
+                } else {
+                    Text("已应用 \(appliedRoles.count) 个角色")
+                        .fontWeight(.medium)
+                        .lineLimit(1)
                 }
-                .lineLimit(1)
             } else if case .readyWithNotice = controller.healthState {
                 Text("系统光标：默认（未测试环境）")
                     .lineLimit(1)

@@ -131,7 +131,17 @@ final class CursorEngine {
         "com.apple.coregraphics.ArrowS",
         "com.apple.coregraphics.IBeam",
         "com.apple.coregraphics.IBeamS",
-        "com.apple.cursor.13"
+        "com.apple.cursor.13",
+        "com.apple.coregraphics.Wait",
+        "com.apple.cursor.4",
+        "com.apple.cursor.40",
+        "com.apple.cursor.20",
+        "com.apple.cursor.3",
+        "com.apple.cursor.32",
+        "com.apple.cursor.28",
+        "com.apple.cursor.34",
+        "com.apple.cursor.30",
+        "com.apple.cursor.39"
     ]
 
     /// 按 macOS 版本与可读性解析核心角色对应的 CGS 键名
