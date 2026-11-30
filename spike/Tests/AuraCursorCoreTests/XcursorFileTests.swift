@@ -59,6 +59,71 @@ final class XcursorFileTests: XCTestCase {
         XCTAssertThrowsError(try XcursorParser.parseAndConvert(shifted, sourceName: "dup", role: .arrow))
     }
 
+    func testRejectsDistinctStartOffsetsWithOverlappingByteRanges() {
+        // 构造两个不同起始偏移（pos0 = 40, pos1 = 44）但字节区间互相重叠的恶意 Xcursor
+        var data = Data("Xcur".utf8)
+        appendUInt32LE(&data, 16) // headerSize
+        appendUInt32LE(&data, 0x00010000)
+        appendUInt32LE(&data, 2) // ntoc = 2 -> tocEnd = 40
+        // TOC 0 -> offset 40
+        appendUInt32LE(&data, XcursorParser.imageChunkType)
+        appendUInt32LE(&data, 16)
+        appendUInt32LE(&data, 40)
+        // TOC 1 -> offset 76 (落入 chunk 0 的像素区 76..<1100，不同起点但区间重叠)
+        appendUInt32LE(&data, XcursorParser.imageChunkType)
+        appendUInt32LE(&data, 16)
+        appendUInt32LE(&data, 76)
+
+        // Chunk 0 at offset 40: 16x16 (pixels at 76..<1100)
+        appendUInt32LE(&data, 36)
+        appendUInt32LE(&data, XcursorParser.imageChunkType)
+        appendUInt32LE(&data, 16)
+        appendUInt32LE(&data, 1)
+        appendUInt32LE(&data, 16)
+        appendUInt32LE(&data, 16)
+        appendUInt32LE(&data, 0)
+        appendUInt32LE(&data, 0)
+        appendUInt32LE(&data, 0)
+        // 在 offset 76 处嵌入合法的 Chunk 1 头 (2x2)，使其在无区间重叠校验时会解析成功
+        appendUInt32LE(&data, 36)
+        appendUInt32LE(&data, XcursorParser.imageChunkType)
+        appendUInt32LE(&data, 16)
+        appendUInt32LE(&data, 1)
+        appendUInt32LE(&data, 2)
+        appendUInt32LE(&data, 2)
+        appendUInt32LE(&data, 0)
+        appendUInt32LE(&data, 0)
+        appendUInt32LE(&data, 0)
+        // 补足 16*16*4 字节
+        data.append(Data(repeating: 0xFF, count: 16 * 16 * 4))
+
+        XCTAssertThrowsError(try XcursorParser.parseAndConvert(data, sourceName: "overlap", role: .arrow))
+    }
+
+    func testThemeImporterIgnoresExternalIndexThemeSymlink() throws {
+        let fm = FileManager.default
+        let base = fm.temporaryDirectory.appendingPathComponent("xcur-idx-\(UUID().uuidString)", isDirectory: true)
+        let themeDir = base.appendingPathComponent("MyThemeDir", isDirectory: true)
+        let outsideDir = base.appendingPathComponent("outside", isDirectory: true)
+        let cursorsDir = themeDir.appendingPathComponent("cursors", isDirectory: true)
+        defer { try? fm.removeItem(at: base) }
+
+        try fm.createDirectory(at: cursorsDir, withIntermediateDirectories: true)
+        try fm.createDirectory(at: outsideDir, withIntermediateDirectories: true)
+
+        let outsideIndex = outsideDir.appendingPathComponent("secret.theme")
+        try Data("[Icon Theme]\nName=LeakedOutsideName\n".utf8).write(to: outsideIndex)
+        try fm.createSymbolicLink(atPath: themeDir.appendingPathComponent("index.theme").path, withDestinationPath: outsideIndex.path)
+
+        let arrowBytes = makeSyntheticXcursor(chunks: [
+            (nominal: 32, width: 32, height: 32, hotX: 2, hotY: 2, delayMs: 0, r: 255, g: 255, b: 255, a: 255)
+        ])
+        try arrowBytes.write(to: cursorsDir.appendingPathComponent("left_ptr"))
+
+        let outcome = try XcursorThemeImporter.importTheme(from: themeDir)
+        XCTAssertEqual(outcome.themeName, "MyThemeDir")
+    }
+
     func testThemeImporterDeduplicatesAliasesAndBlocksPrefixSimilarEscapeAndCyclicSymlink() throws {
         let fm = FileManager.default
         let base = fm.temporaryDirectory.appendingPathComponent("xcur-test-\(UUID().uuidString)", isDirectory: true)

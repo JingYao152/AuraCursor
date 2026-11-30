@@ -84,7 +84,11 @@ public enum MediaCursorConverter {
             maxSourceHeight = max(maxSourceHeight, h)
         }
 
-        let safeBase = baseName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "media-cursor" : baseName
+        let cleanedBase = baseName
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: ":", with: "_")
+        let safeBase = cleanedBase.isEmpty ? "media-cursor" : cleanedBase
 
         if frameCount == 1 {
             guard let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {

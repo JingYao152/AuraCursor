@@ -59,6 +59,14 @@ final class MediaCursorConverterTests: XCTestCase {
         }
     }
 
+    func testSanitizesPathSeparatorsInBaseName() throws {
+        let png = try makePngData(width: 32, height: 32)
+        let result = try MediaCursorConverter.convert(png, baseName: " ../evil:name/cursor ")
+        XCTAssertFalse(result.fileName.contains("/"))
+        XCTAssertFalse(result.fileName.contains(":"))
+        XCTAssertTrue(result.fileName.hasSuffix(".cur"))
+    }
+
     private func makePngData(width: Int, height: Int) throws -> Data {
         let img = makeImage(width: width, height: height)
         let mutable = NSMutableData()

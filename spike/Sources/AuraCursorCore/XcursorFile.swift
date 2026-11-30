@@ -138,8 +138,9 @@ public enum XcursorParser {
             throw XcursorError.truncated("TOC 目录表被截断")
         }
 
+        let tocEnd = headerSize + tocBytes
         var decodedByNominal: [Int: [RawXcursorImage]] = [:]
-        var seenChunkPositions: Set<Int> = []
+        var occupiedRanges: [Range<Int>] = []
         var totalPixels = 0
 
         for idx in 0..<ntoc {
@@ -149,11 +150,7 @@ public enum XcursorParser {
             let position = Int(readUInt32LE(data, at: tocOffset + 8))
 
             guard type == imageChunkType else { continue }
-            // 防御 TOC 偏移重叠放大攻击
-            guard seenChunkPositions.insert(position).inserted else {
-                throw XcursorError.invalidImage("检测到重复或重叠的 TOC 块偏移")
-            }
-            guard position >= headerSize, position + 36 <= data.count else {
+            guard position >= tocEnd, position + 36 <= data.count else {
                 throw XcursorError.truncated("图像块头越界")
             }
 
@@ -181,6 +178,13 @@ public enum XcursorParser {
             guard pixelStart <= data.count, pixelBytes <= data.count - pixelStart else {
                 throw XcursorError.truncated("图像像素区被截断")
             }
+
+            // 防御不同起始偏移但字节区间重叠的放大攻击
+            let chunkRange = position..<(pixelStart + pixelBytes)
+            guard !occupiedRanges.contains(where: { $0.overlaps(chunkRange) }) else {
+                throw XcursorError.invalidImage("检测到重复或重叠的 TOC 块区间")
+            }
+            occupiedRanges.append(chunkRange)
 
             // 复制像素并钳制非法预乘通道（rgb <= a）
             var bgra = [UInt8](repeating: 0, count: pixelBytes)
@@ -321,7 +325,7 @@ public enum XcursorThemeImporter {
         let rootRealURL = folderURL.resolvingSymlinksInPath().standardizedFileURL
         let rootPrefix = rootRealURL.path.hasSuffix("/") ? rootRealURL.path : rootRealURL.path + "/"
 
-        let themeName = parseIndexThemeName(in: folderURL) ?? folderURL.lastPathComponent
+        let themeName = parseIndexThemeName(in: folderURL, rootPrefix: rootPrefix) ?? folderURL.lastPathComponent
         let cursorsDir = folderURL.appendingPathComponent("cursors", isDirectory: true)
         var isDir: ObjCBool = false
         let scanDir = (fm.fileExists(atPath: cursorsDir.path, isDirectory: &isDir) && isDir.boolValue) ? cursorsDir : folderURL
@@ -378,9 +382,13 @@ public enum XcursorThemeImporter {
             if targetIsDir.boolValue {
                 continue
             }
-            let values = try? resolvedURL.resourceValues(forKeys: [.isRegularFileKey])
+            let values = try? resolvedURL.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
             guard values?.isRegularFile == true else {
                 skipped.append((name: item.name, reason: "已跳过：非普通文件"))
+                continue
+            }
+            if let fileSize = values?.fileSize, fileSize > XcursorParser.maxFileBytes {
+                skipped.append((name: item.name, reason: XcursorError.fileTooLarge(fileSize).errorDescription ?? "文件过大"))
                 continue
             }
 
@@ -414,9 +422,13 @@ public enum XcursorThemeImporter {
         )
     }
 
-    private static func parseIndexThemeName(in folderURL: URL) -> String? {
+    private static func parseIndexThemeName(in folderURL: URL, rootPrefix: String) -> String? {
         let indexURL = folderURL.appendingPathComponent("index.theme")
-        guard let text = try? String(contentsOf: indexURL, encoding: .utf8) else { return nil }
+        let resolvedURL = indexURL.resolvingSymlinksInPath().standardizedFileURL
+        guard resolvedURL.path.hasPrefix(rootPrefix) else { return nil }
+        let values = try? resolvedURL.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
+        guard values?.isRegularFile == true, (values?.fileSize ?? 0) <= 65_536 else { return nil }
+        guard let text = try? String(contentsOf: resolvedURL, encoding: .utf8) else { return nil }
         for rawLine in text.components(separatedBy: .newlines) {
             let line = rawLine.trimmingCharacters(in: .whitespacesAndNewlines)
             if line.hasPrefix("Name=") {
