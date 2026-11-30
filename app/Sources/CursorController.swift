@@ -1206,6 +1206,12 @@ final class CursorController: ObservableObject {
             let exists = FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory)
 
             if exists && isDirectory.boolValue {
+                let hasInf = (try? FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]).contains { $0.lastPathComponent.lowercased() == "install.inf" }) ?? false
+                if !hasInf && XcursorThemeImporter.looksLikeXcursorThemeFolder(url) {
+                    importXcursorThemeFolderIntoBatch(url)
+                    index += 1
+                    continue
+                }
                 do {
                     let inspection = try FolderPackImporter.inspect(folderURL: url)
                     if inspection.isMultiScheme {
@@ -1541,7 +1547,10 @@ final class CursorController: ObservableObject {
 
     private func importSingleFileIntoBatch(_ url: URL) {
         do {
-            let data = try Data(contentsOf: url)
+            let rawData = try Data(contentsOf: url)
+            let converted = try convertSingleXcursorIfApplicable(data: rawData, sourceURL: url)
+            let data = converted?.data ?? rawData
+            let effectiveURL = converted?.virtualURL ?? url
             let asset = try parseAsset(data)
             let hash = CursorLibrary.hash(data)
 
@@ -1556,12 +1565,12 @@ final class CursorController: ObservableObject {
                 return
             }
 
-            let entry = try library.add(data: data, sourceURL: url, hash: hash)
+            let entry = try library.add(data: data, sourceURL: effectiveURL, hash: hash)
             let imported = try makeImportedCursor(entry: entry)
             cacheSummary(for: entry, asset: imported.asset, needsCalibration: imported.needsCalibration)
             activeBatchItems.append(ImportReportItem(
                 kind: .imported,
-                displayTarget: url.lastPathComponent,
+                displayTarget: effectiveURL.lastPathComponent,
                 message: summary(for: asset)
             ))
             activeBatchSuccessCount += 1
@@ -2255,7 +2264,10 @@ final class CursorController: ObservableObject {
     private func importSingleFile(_ url: URL, promptOnDuplicate: Bool) -> ImportedCursor? {
         let sourceKind = DiagnosticSanitizer.sourceKind(for: url)
         do {
-            let data = try Data(contentsOf: url)
+            let rawData = try Data(contentsOf: url)
+            let converted = try convertSingleXcursorIfApplicable(data: rawData, sourceURL: url)
+            let data = converted?.data ?? rawData
+            let effectiveURL = converted?.virtualURL ?? url
             let asset = try parseAsset(data)
             let hash = CursorLibrary.hash(data)
 
@@ -2263,18 +2275,18 @@ final class CursorController: ObservableObject {
                 if promptOnDuplicate {
                     duplicateRequest = DuplicateRequest(
                         data: data,
-                        sourceURL: url,
+                        sourceURL: effectiveURL,
                         hash: hash,
                         existing: existing
                     )
                     results.append(ImportResult(
-                        fileName: url.lastPathComponent,
+                        fileName: effectiveURL.lastPathComponent,
                         message: "已存在相同内容，默认保留现有条目与校准",
                         isError: false
                     ))
                 } else {
                     results.append(ImportResult(
-                        fileName: url.lastPathComponent,
+                        fileName: effectiveURL.lastPathComponent,
                         message: "已保留现有条目与校准",
                         isError: false
                     ))
@@ -2283,12 +2295,13 @@ final class CursorController: ObservableObject {
                 return try makeImportedCursor(entry: existing)
             }
 
-            let entry = try library.add(data: data, sourceURL: url, hash: hash)
+            let entry = try library.add(data: data, sourceURL: effectiveURL, hash: hash)
             let imported = try makeImportedCursor(entry: entry)
             cacheSummary(for: entry, asset: imported.asset, needsCalibration: imported.needsCalibration)
+            let notePrefix = converted.map { "\($0.note) · " } ?? ""
             results.append(ImportResult(
-                fileName: url.lastPathComponent,
-                message: summary(for: asset),
+                fileName: effectiveURL.lastPathComponent,
+                message: notePrefix + summary(for: asset),
                 isError: false
             ))
             diagnosticLogger.log(

@@ -270,6 +270,136 @@ public enum CapeParser {
         }
     }
 
+    public struct CurEncodeEntry {
+        public let image: CGImage
+        public let hotX: Int
+        public let hotY: Int
+
+        public init(image: CGImage, hotX: Int, hotY: Int) {
+            self.image = image
+            self.hotX = hotX
+            self.hotY = hotY
+        }
+    }
+
+    public static func encodeMultiSizeCur(entries: [CurEncodeEntry]) throws -> Data {
+        var byEdge: [String: CurEncodeEntry] = [:]
+        for entry in entries {
+            byEdge["\(entry.image.width)x\(entry.image.height)"] = entry
+        }
+        let unique = byEdge.values.sorted { $0.image.width * $0.image.height < $1.image.width * $1.image.height }
+        guard !unique.isEmpty, unique.count <= 32 else {
+            throw CapeParseError.invalidCursorEntry("静态光标表征数量无效")
+        }
+
+        var pngPayloads: [(img: CGImage, png: Data, hx: UInt16, hy: UInt16)] = []
+        for entry in unique {
+            guard let png = pngData(from: entry.image) else {
+                throw CapeParseError.invalidCursorEntry("PNG 编码失败")
+            }
+            let clampedX = UInt16(min(max(0, entry.hotX), max(0, entry.image.width - 1)))
+            let clampedY = UInt16(min(max(0, entry.hotY), max(0, entry.image.height - 1)))
+            pngPayloads.append((entry.image, png, clampedX, clampedY))
+        }
+
+        var data = Data()
+        appendUInt16LE(&data, 0)
+        appendUInt16LE(&data, 2)
+        appendUInt16LE(&data, UInt16(pngPayloads.count))
+
+        var offset = UInt32(6 + pngPayloads.count * 16)
+        for item in pngPayloads {
+            let wByte: UInt8 = item.img.width >= 256 ? 0 : UInt8(item.img.width)
+            let hByte: UInt8 = item.img.height >= 256 ? 0 : UInt8(item.img.height)
+            data.append(wByte)
+            data.append(hByte)
+            data.append(0)
+            data.append(0)
+            appendUInt16LE(&data, item.hx)
+            appendUInt16LE(&data, item.hy)
+            appendUInt32LE(&data, UInt32(item.png.count))
+            appendUInt32LE(&data, offset)
+            offset += UInt32(item.png.count)
+        }
+
+        for item in pngPayloads {
+            data.append(item.png)
+        }
+        return data
+    }
+
+    public static func encodeAniFromFrames(
+        frames: [(image: CGImage, delay: TimeInterval, hotX: Int, hotY: Int)]
+    ) throws -> Data {
+        guard !frames.isEmpty, frames.count <= maxFrames else {
+            throw CapeParseError.invalidCursorEntry("动画帧数量无效（\(frames.count)）")
+        }
+
+        var frameCurChunks: [Data] = []
+        var jiffiesList: [UInt32] = []
+        frameCurChunks.reserveCapacity(frames.count)
+        jiffiesList.reserveCapacity(frames.count)
+
+        for frame in frames {
+            guard frame.image.width > 0, frame.image.height > 0,
+                  frame.image.width <= maxImageEdge, frame.image.height <= maxImageEdge else {
+                throw CapeParseError.invalidCursorEntry("动画帧尺寸无效")
+            }
+            let cur = try encodeMultiSizeCur(entries: [
+                CurEncodeEntry(image: frame.image, hotX: frame.hotX, hotY: frame.hotY)
+            ])
+            frameCurChunks.append(cur)
+            let safeDelay = frame.delay.isFinite && frame.delay > 0 ? frame.delay : 0.1
+            let jiffies = UInt32(max(1, Int((safeDelay * 60.0).rounded())))
+            jiffiesList.append(jiffies)
+        }
+
+        var framPayload = Data("fram".utf8)
+        for cur in frameCurChunks {
+            framPayload.append(contentsOf: "icon".utf8)
+            appendUInt32LE(&framPayload, UInt32(cur.count))
+            framPayload.append(cur)
+            if cur.count % 2 == 1 {
+                framPayload.append(0)
+            }
+        }
+
+        let defaultJiffies = jiffiesList.first ?? 6
+        var anih = Data()
+        appendUInt32LE(&anih, 36)
+        appendUInt32LE(&anih, UInt32(frames.count))
+        appendUInt32LE(&anih, UInt32(frames.count))
+        appendUInt32LE(&anih, 0)
+        appendUInt32LE(&anih, 0)
+        appendUInt32LE(&anih, 0)
+        appendUInt32LE(&anih, 1)
+        appendUInt32LE(&anih, defaultJiffies)
+        appendUInt32LE(&anih, 1)
+
+        var rate = Data()
+        for j in jiffiesList {
+            appendUInt32LE(&rate, j)
+        }
+
+        var aconBody = Data("ACON".utf8)
+        aconBody.append(contentsOf: "anih".utf8)
+        appendUInt32LE(&aconBody, UInt32(anih.count))
+        aconBody.append(anih)
+
+        aconBody.append(contentsOf: "rate".utf8)
+        appendUInt32LE(&aconBody, UInt32(rate.count))
+        aconBody.append(rate)
+
+        aconBody.append(contentsOf: "LIST".utf8)
+        appendUInt32LE(&aconBody, UInt32(framPayload.count))
+        aconBody.append(framPayload)
+
+        var riff = Data("RIFF".utf8)
+        appendUInt32LE(&riff, UInt32(aconBody.count))
+        riff.append(aconBody)
+        return riff
+    }
+
     static func encodeMultiSizeCur(
         images: [CGImage],
         pointsWide: Double,
