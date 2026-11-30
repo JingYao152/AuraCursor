@@ -164,7 +164,7 @@ extension View {
     }
 
     func auraGlassCard(
-        cornerRadius: CGFloat = 14,
+        cornerRadius: CGFloat = AuraRadius.md,
         style: GlassSurfaceStyle = .subtle,
         interactive: Bool = false
     ) -> some View {

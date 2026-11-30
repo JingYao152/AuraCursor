@@ -1,0 +1,215 @@
+import SwiftUI
+
+struct CursorInspectorBar: View {
+    @ObservedObject var controller: CursorController
+    let item: ImportedCursor
+
+    var body: some View {
+        let targetRole = item.targetRole
+        let canApply = item.isApplicableInMVP && controller.canApply(role: targetRole)
+        let packCoreEntries = controller.corePackEntries(for: item).filter { controller.canApply(role: $0.role) }
+        let roleNotice = controller.capabilityNotice(for: targetRole)
+
+        VStack(alignment: .leading, spacing: AuraSpacing.sm + 2) {
+            metadataRow
+            if let currentSize = item.asset.svgLogicalSize {
+                svgLogicalSizeRow(currentSize: currentSize)
+            }
+            actionRow(
+                targetRole: targetRole,
+                canApply: canApply,
+                packCoreEntriesCount: packCoreEntries.count,
+                roleNotice: roleNotice
+            )
+        }
+        .padding(AuraRadius.md)
+        .auraGlassCard(cornerRadius: AuraRadius.md + 2, style: .regular)
+    }
+
+    private var metadataRow: some View {
+        HStack(spacing: AuraSpacing.sm + 2) {
+            Text(item.displayName)
+                .font(.headline)
+                .lineLimit(1)
+                .truncationMode(.middle)
+
+            if let role = item.role {
+                AuraBadge(
+                    text: role.displayName,
+                    tint: role.isSystemApplicable ? AuraPalette.primaryAccent : AuraPalette.neutral
+                )
+            }
+
+            if item.needsCalibration {
+                Label("热点越界，暂用中心", systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption)
+                    .foregroundStyle(AuraPalette.warning)
+                    .fixedSize(horizontal: true, vertical: false)
+            } else {
+                Label("热点有效", systemImage: "checkmark.circle.fill")
+                    .font(.caption)
+                    .foregroundStyle(AuraPalette.success)
+                    .fixedSize(horizontal: true, vertical: false)
+            }
+
+            Spacer(minLength: AuraSpacing.sm)
+
+            if let badge = item.asset.multiScaleBadge {
+                AuraBadge(
+                    text: badge,
+                    tint: item.asset.isVector ? AuraPalette.vectorAccent : AuraPalette.primaryAccent
+                )
+            }
+
+            HStack(spacing: AuraSpacing.sm) {
+                Text("\(item.asset.width)×\(item.asset.height) \(item.asset.isVector ? "pt" : "px")")
+                Text("·")
+                Text("热点 (\(Int(item.hotspot.x)), \(Int(item.hotspot.y)))")
+                Text("·")
+                Text(ByteCountFormatter.string(fromByteCount: Int64(item.byteCount), countStyle: .file))
+                if let ani = item.asset.aniFile {
+                    Text("·")
+                    Text("\(ani.frameCount) 帧 / \(String(format: "%.2f", ani.totalDuration))s")
+                } else if let cur = item.asset.curFile, cur.images.count > 1 {
+                    Text("·")
+                    Text("\(cur.images.count) 尺寸")
+                }
+            }
+            .font(.caption.monospacedDigit())
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
+        }
+    }
+
+    private func svgLogicalSizeRow(currentSize: Int) -> some View {
+        HStack(spacing: AuraSpacing.sm) {
+            Text("逻辑尺寸")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            ForEach(SvgFile.presetLogicalSizes, id: \.self) { preset in
+                Button("\(preset) pt") {
+                    controller.updateLogicalSize(preset)
+                }
+                .font(.caption.monospacedDigit())
+                .controlSize(.small)
+                .auraGlassButtonStyle(prominent: currentSize == preset)
+            }
+            Stepper(
+                value: Binding(
+                    get: { currentSize },
+                    set: { controller.updateLogicalSize($0) }
+                ),
+                in: SvgFile.minLogicalSize...SvgFile.maxLogicalSize,
+                step: 2
+            ) {
+                Text("\(currentSize) pt")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+            }
+            .controlSize(.small)
+            .help("在 \(SvgFile.minLogicalSize)–\(SvgFile.maxLogicalSize) pt 范围内自定义矢量光标逻辑尺寸")
+            Spacer()
+        }
+    }
+
+    private func actionRow(
+        targetRole: CursorRole,
+        canApply: Bool,
+        packCoreEntriesCount: Int,
+        roleNotice: String?
+    ) -> some View {
+        HStack(spacing: AuraSpacing.sm + 2) {
+            if !item.isApplicableInMVP {
+                Label("macOS 无对应系统光标（已保存，可试玩与校准）", systemImage: "tray.full.fill")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } else if let roleNotice {
+                Label(roleNotice, systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption)
+                    .foregroundStyle(AuraPalette.warning)
+            } else if let ani = item.asset.aniFile {
+                aniNotices(ani)
+            }
+
+            Spacer(minLength: AuraSpacing.sm)
+
+            AuraGlassContainer(spacing: AuraSpacing.sm + 2) {
+                HStack(spacing: AuraSpacing.sm + 2) {
+                    if packCoreEntriesCount >= 2 && controller.healthState.canApply {
+                        Button("应用本包全部角色（\(packCoreEntriesCount)）") {
+                            controller.applyPackCoreRoles()
+                        }
+                        .fixedSize(horizontal: true, vertical: false)
+                        .auraGlassButtonStyle(prominent: false)
+                    }
+
+                    if item.isApplicableInMVP {
+                        Button("导出 .cape…") {
+                            controller.presentExportCapePanelForCurrentPack()
+                        }
+                        .fixedSize(horizontal: true, vertical: false)
+                        .auraGlassButtonStyle(prominent: false)
+                    }
+
+                    if item.needsCalibration {
+                        Button("校准热点…") {
+                            controller.isCalibrating = true
+                        }
+                        .fixedSize(horizontal: true, vertical: false)
+                        .auraGlassButtonStyle(prominent: true)
+
+                        Button("仍要应用（中心热点）") {
+                            controller.apply()
+                        }
+                        .disabled(!canApply)
+                        .fixedSize(horizontal: true, vertical: false)
+                        .auraGlassButtonStyle(prominent: false)
+                    } else {
+                        Button("校准热点…") {
+                            controller.isCalibrating = true
+                        }
+                        .fixedSize(horizontal: true, vertical: false)
+                        .auraGlassButtonStyle(prominent: false)
+
+                        Button(controller.isCurrentItemApplied ? "重新应用" : targetRole.applyActionTitle) {
+                            controller.apply()
+                        }
+                        .disabled(!canApply)
+                        .fixedSize(horizontal: true, vertical: false)
+                        .auraGlassButtonStyle(prominent: true)
+                    }
+
+                    if controller.isCurrentItemApplied {
+                        Button(targetRole.restoreActionTitle) {
+                            controller.restore(role: targetRole)
+                        }
+                        .fixedSize(horizontal: true, vertical: false)
+                        .auraGlassButtonStyle(prominent: false)
+                    } else if controller.hasAnyAppliedCursor {
+                        Button(controller.appliedRolesOrdered.count > 1 ? "恢复全部光标" : "恢复系统光标") {
+                            controller.restore()
+                        }
+                        .fixedSize(horizontal: true, vertical: false)
+                        .auraGlassButtonStyle(prominent: false)
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func aniNotices(_ ani: AniFile) -> some View {
+        let notes: [String] = [
+            ani.usesFallbackRate ? "未带有效速率，按 100ms/帧" : nil,
+            ani.hotspotsDiffer ? "各帧热点不一致，统一用首帧" : nil,
+            ani.hasMixedSizes ? "各帧尺寸不一致，已对齐最大帧" : nil
+        ].compactMap { $0 }
+
+        if !notes.isEmpty {
+            Text(notes.joined(separator: " · "))
+                .font(.caption2)
+                .foregroundStyle(AuraPalette.warning)
+        }
+    }
+}
