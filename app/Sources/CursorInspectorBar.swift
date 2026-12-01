@@ -15,6 +15,9 @@ struct CursorInspectorBar: View {
             if let currentSize = item.asset.svgLogicalSize {
                 svgLogicalSizeRow(currentSize: currentSize)
             }
+            if item.asset.aniFile != nil {
+                aniSpeedRow(currentSpeed: item.animationSpeed)
+            }
             actionRow(
                 targetRole: targetRole,
                 canApply: canApply,
@@ -86,7 +89,8 @@ struct CursorInspectorBar: View {
                 Text(ByteCountFormatter.string(fromByteCount: Int64(item.byteCount), countStyle: .file))
                 if let ani = item.asset.aniFile {
                     Text("·").accessibilityHidden(true)
-                    Text("\(ani.frameCount) 帧 / \(String(format: "%.2f", ani.totalDuration))s")
+                    let duration = ani.effectiveTotalDuration(speedMultiplier: item.animationSpeed)
+                    Text("\(ani.frameCount) 帧 / \(String(format: "%.2f", duration))s")
                 } else if let cur = item.asset.curFile, cur.images.count > 1 {
                     Text("·").accessibilityHidden(true)
                     Text("\(cur.images.count) 尺寸")
@@ -128,6 +132,26 @@ struct CursorInspectorBar: View {
             }
             .controlSize(.small)
             .help("在 \(SvgFile.minLogicalSize)–\(SvgFile.maxLogicalSize) pt 范围内自定义矢量光标逻辑尺寸")
+            Spacer()
+        }
+    }
+
+    private func aniSpeedRow(currentSpeed: Double) -> some View {
+        HStack(spacing: AuraSpacing.sm) {
+            Text("播放倍速")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            ForEach(AniFile.speedPresets, id: \.self) { preset in
+                let label = preset.truncatingRemainder(dividingBy: 1) == 0
+                    ? String(format: "%.1f×", preset)
+                    : String(format: "%.2g×", preset)
+                Button(label) {
+                    controller.updateAnimationSpeed(preset)
+                }
+                .font(.caption.monospacedDigit())
+                .controlSize(.small)
+                .auraGlassButtonStyle(prominent: abs(currentSpeed - preset) < 0.01)
+            }
             Spacer()
         }
     }

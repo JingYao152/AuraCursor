@@ -69,8 +69,25 @@ public struct AniFile {
     public var totalDuration: TimeInterval { frames.reduce(0) { $0 + $1.delay } }
     public var primary: AniFrame { frames[0] }
 
-    public func makeSpriteSheet(maxFrames: Int = AniParser.maxFrames) throws
+    public static let minSpeed: Double = 0.25
+    public static let maxSpeed: Double = 4.0
+    public static let speedPresets: [Double] = [0.5, 0.75, 1.0, 1.5, 2.0]
+
+    public static func clampedSpeed(_ speed: Double) -> Double {
+        guard speed.isFinite, speed > 0 else { return 1.0 }
+        return min(max(speed, minSpeed), maxSpeed)
+    }
+
+    public func effectiveTotalDuration(speedMultiplier: Double = 1.0) -> TimeInterval {
+        totalDuration / Self.clampedSpeed(speedMultiplier)
+    }
+
+    public func makeSpriteSheet(
+        maxFrames: Int = AniParser.maxFrames,
+        speedMultiplier: Double = 1.0
+    ) throws
         -> (image: CGImage, frameCount: Int, frameDuration: TimeInterval) {
+        let speed = Self.clampedSpeed(speedMultiplier)
         let resampled = Self.resample(
             delays: frames.map(\.delay),
             maxFrames: maxFrames
@@ -116,7 +133,8 @@ public struct AniFile {
         guard let sheet = context.makeImage() else {
             throw AniParseError.imageDecodeFailed("无法合成动画帧")
         }
-        return (sheet, count, resampled.duration)
+        let adjustedDuration = max(1.0 / 120.0, resampled.duration / speed)
+        return (sheet, count, adjustedDuration)
     }
 
     private static func resample(

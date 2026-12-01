@@ -4,6 +4,30 @@ import XCTest
 @testable import AuraCursorCore
 
 final class AniFileTests: XCTestCase {
+    func testAnimationSpeedMultiplierScalesDurationAndClampsInvalidInputs() throws {
+        let frames = [
+            makeCURFrame(color: (255, 0, 0, 255)),
+            makeCURFrame(color: (0, 255, 0, 255))
+        ]
+        let data = makeANI(frames: frames, displayRate: 6, flags: 1, rate: [6, 6], seq: nil)
+        let file = try AniParser.parse(data)
+
+        let normal = try file.makeSpriteSheet(speedMultiplier: 1.0)
+        let fast = try file.makeSpriteSheet(speedMultiplier: 2.0)
+        let slow = try file.makeSpriteSheet(speedMultiplier: 0.5)
+
+        XCTAssertEqual(normal.frameDuration, 0.1, accuracy: 0.0001)
+        XCTAssertEqual(fast.frameDuration, 0.05, accuracy: 0.0001)
+        XCTAssertEqual(slow.frameDuration, 0.2, accuracy: 0.0001)
+        XCTAssertEqual(fast.frameCount, normal.frameCount)
+        XCTAssertEqual(file.effectiveTotalDuration(speedMultiplier: 2.0), 0.1, accuracy: 0.0001)
+
+        XCTAssertEqual(AniFile.clampedSpeed(.nan), 1.0)
+        XCTAssertEqual(AniFile.clampedSpeed(-3.0), 1.0)
+        XCTAssertEqual(AniFile.clampedSpeed(0.05), AniFile.minSpeed)
+        XCTAssertEqual(AniFile.clampedSpeed(20.0), AniFile.maxSpeed)
+    }
+
     func testParsesAnimatedCursor() throws {
         let frames = [
             makeCURFrame(color: (0, 0, 255, 255)),

@@ -219,6 +219,7 @@ struct ImportedCursor: Identifiable {
     let packName: String?
     let schemeName: String?
     let role: CursorRole?
+    var animationSpeed: Double = 1.0
 
     var targetRole: CursorRole {
         role ?? .arrow
@@ -2058,7 +2059,7 @@ final class CursorController: ObservableObject {
             let logicalSize = CGSize(width: file.width, height: file.height)
             let hotspot = effectiveHotspot(for: logicalSize.width)
             do {
-                let sheet = try file.makeSpriteSheet()
+                let sheet = try file.makeSpriteSheet(speedMultiplier: cursor.animationSpeed)
                 let flippedSheet = maybeFlip(sheet.image)
                 let extras = [engine.scaled(flippedSheet, factor: 2)].compactMap { $0 }
                 _ = try engine.apply(
@@ -2416,7 +2417,8 @@ final class CursorController: ObservableObject {
             packID: entry.packID,
             packName: entry.packName,
             schemeName: entry.schemeName,
-            role: entry.role
+            role: entry.role,
+            animationSpeed: AniFile.clampedSpeed(entry.animationSpeed ?? 1.0)
         )
     }
 

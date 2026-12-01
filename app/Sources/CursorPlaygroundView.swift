@@ -89,7 +89,8 @@ struct CursorPlaygroundView: View {
                 cursorID: item.id,
                 asset: item.asset,
                 hotspot: displayHotspot,
-                isMirrored: isMirrored
+                isMirrored: isMirrored,
+                animationSpeed: item.animationSpeed
             ) { hovering in
                 withAnimation(.easeOut(duration: 0.15)) {
                     isHoveringStage = hovering
@@ -349,7 +350,7 @@ struct CursorPlaygroundView: View {
                 Text("·")
                 Text("\(ani.frameCount) 帧")
                 Text("·")
-                Text(String(format: "%.2fs", ani.totalDuration))
+                Text(String(format: "%.2fs", ani.effectiveTotalDuration(speedMultiplier: item.animationSpeed)))
             } else if let badge = item.asset.multiScaleBadge {
                 Text("·")
                 Text(badge)
@@ -515,18 +516,19 @@ struct CursorPlaygroundHostView: NSViewRepresentable {
     let asset: CursorAsset
     let hotspot: CGPoint
     var isMirrored: Bool = false
+    var animationSpeed: Double = 1.0
     let onHoverChanged: (Bool) -> Void
 
     func makeNSView(context: Context) -> PlaygroundTrackingNSView {
         let view = PlaygroundTrackingNSView()
         view.onHoverChanged = onHoverChanged
-        view.configure(cursorID: cursorID, asset: asset, hotspot: hotspot, isMirrored: isMirrored)
+        view.configure(cursorID: cursorID, asset: asset, hotspot: hotspot, isMirrored: isMirrored, animationSpeed: animationSpeed)
         return view
     }
 
     func updateNSView(_ nsView: PlaygroundTrackingNSView, context: Context) {
         nsView.onHoverChanged = onHoverChanged
-        nsView.configure(cursorID: cursorID, asset: asset, hotspot: hotspot, isMirrored: isMirrored)
+        nsView.configure(cursorID: cursorID, asset: asset, hotspot: hotspot, isMirrored: isMirrored, animationSpeed: animationSpeed)
     }
 
     static func dismantleNSView(_ nsView: PlaygroundTrackingNSView, coordinator: ()) {
@@ -554,6 +556,7 @@ final class PlaygroundTrackingNSView: NSView {
         let width: Int
         let height: Int
         let isMirrored: Bool
+        let speedBucket: Int
     }
 
     override func hitTest(_ point: NSPoint) -> NSView? {
@@ -594,7 +597,14 @@ final class PlaygroundTrackingNSView: NSView {
         }
     }
 
-    func configure(cursorID: UUID, asset: CursorAsset, hotspot: CGPoint, isMirrored: Bool = false) {
+    func configure(
+        cursorID: UUID,
+        asset: CursorAsset,
+        hotspot: CGPoint,
+        isMirrored: Bool = false,
+        animationSpeed: Double = 1.0
+    ) {
+        let speed = AniFile.clampedSpeed(animationSpeed)
         let clampedHotspot = CGPoint(
             x: min(max(0, Int(hotspot.x)), max(0, asset.width - 1)),
             y: min(max(0, Int(hotspot.y)), max(0, asset.height - 1))
@@ -606,7 +616,8 @@ final class PlaygroundTrackingNSView: NSView {
             frameCount: asset.frameCount,
             width: asset.width,
             height: asset.height,
-            isMirrored: isMirrored
+            isMirrored: isMirrored,
+            speedBucket: Int((speed * 100).rounded())
         )
         guard signature != lastSignature else { return }
         lastSignature = signature
@@ -624,7 +635,7 @@ final class PlaygroundTrackingNSView: NSView {
                 let nsImage = NSImage(cgImage: finalCG, size: targetSize)
                 return NSCursor(image: nsImage, hotSpot: clampedHotspot)
             }
-            delays = ani.frames.map { max($0.delay, 1.0 / 60.0) }
+            delays = ani.frames.map { max($0.delay / speed, 1.0 / 60.0) }
         } else {
             let nsImage = asset.makeMultiRepNSImage(mirrored: isMirrored)
             cursors = [NSCursor(image: nsImage, hotSpot: clampedHotspot)]

@@ -197,7 +197,7 @@ extension CursorController {
                     representations: [rendered.image1x, rendered.image2x]
                 ))
             case .ani(let file):
-                if let sheet = try? file.makeSpriteSheet() {
+                if let sheet = try? file.makeSpriteSheet(speedMultiplier: loaded.animationSpeed) {
                     result.append(CapeExportRoleInput(
                         role: pair.role,
                         hotspot: loaded.hotspot,

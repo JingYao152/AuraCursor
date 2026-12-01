@@ -61,6 +61,36 @@ extension CursorController {
         }
     }
 
+    func updateAnimationSpeed(_ speed: Double) {
+        guard let current = item, current.asset.aniFile != nil else { return }
+        let clamped = AniFile.clampedSpeed(speed)
+        guard abs(current.animationSpeed - clamped) >= 0.001 else { return }
+
+        do {
+            guard let updated = try library.updateAnimationSpeed(id: current.id, speed: clamped) else { return }
+            let reloaded = try makeImportedCursor(entry: updated)
+            item = reloaded
+
+            if isCurrentItemApplied, healthState.canApply, canApply(role: reloaded.targetRole) {
+                retryWorkItem?.cancel()
+                retryWorkItem = nil
+                applyGeneration &+= 1
+                let key = cgsKey(for: reloaded.targetRole)
+                if let result = try? registerCursorToSystem(
+                    reloaded,
+                    role: reloaded.targetRole,
+                    key: key,
+                    refresh: true,
+                    allowSnapshotCreation: false
+                ) {
+                    appliedExpectationsByRole[reloaded.targetRole] = result.expectation
+                }
+            }
+        } catch {
+            errorMessage = "调整动画倍速失败：\(error.localizedDescription)"
+        }
+    }
+
     func setLeftHandedMode(_ enabled: Bool) {
         guard preferences.isLeftHandedMode != enabled else { return }
         preferences.isLeftHandedMode = enabled
