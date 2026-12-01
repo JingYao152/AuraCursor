@@ -277,6 +277,18 @@ struct ContentView: View {
 
             Divider()
 
+            Menu("载入内置矢量套装") {
+                Button("载入全部内置套装（浅色 + 深色）") {
+                    controller.importAllBuiltinStarterPacks()
+                }
+                Divider()
+                ForEach(BuiltinStarterPacks.all) { pack in
+                    Button("\(pack.name)（\(pack.cursors.count) 角色）") {
+                        controller.importBuiltinStarterPack(pack)
+                    }
+                }
+            }
+
             Button("导出当前已应用方案为 .cape…") {
                 controller.presentExportCapePanelForAppliedRoles()
             }
@@ -348,11 +360,19 @@ struct ContentView: View {
                     .frame(maxWidth: 460)
             }
 
-            Button("选择光标文件、文件夹或 ZIP…") {
-                chooseFile()
+            HStack(spacing: AuraSpacing.md) {
+                Button("选择光标文件、文件夹或 ZIP…") {
+                    chooseFile()
+                }
+                .auraGlassButtonStyle(prominent: true)
+                .controlSize(.large)
+
+                Button("载入内置浅/深色矢量套装") {
+                    controller.importAllBuiltinStarterPacks()
+                }
+                .auraGlassButtonStyle(prominent: false)
+                .controlSize(.large)
             }
-            .auraGlassButtonStyle(prominent: true)
-            .controlSize(.large)
 
             Text("支持单个/多个 .cur、.ani、.svg、.png、.gif、.cape、Xcursor / Install.inf 文件夹及 .zip 压缩包")
                 .font(.caption)

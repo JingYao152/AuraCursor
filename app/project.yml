@@ -35,6 +35,7 @@ targets:
       - path: ../spike/Sources/AuraCursorCore/MediaCursorConverter.swift
       - path: ../spike/Sources/AuraCursorCore/CursorMirrorTransform.swift
       - path: ../spike/Sources/AuraCursorCore/CursorVisualEffect.swift
+      - path: ../spike/Sources/AuraCursorCore/BuiltinStarterPacks.swift
       - path: ../spike/Sources/AuraCursorCore/AccessibilityPointerDetector.swift
       - path: ../spike/Sources/AuraCursorCore/UserPreferences.swift
       - path: ../spike/Sources/AuraCursorCore/InfParser.swift

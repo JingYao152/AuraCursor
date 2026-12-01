@@ -437,6 +437,82 @@ extension CursorController {
         applyPackCoreRoles()
     }
 
+    func importBuiltinStarterPack(_ pack: BuiltinStarterPack) {
+        let items = pack.cursors.map { cursor in
+            PackEntryCommitItem(
+                role: cursor.role,
+                fileName: cursor.fileName,
+                data: cursor.svgData,
+                hash: CursorLibrary.hash(cursor.svgData)
+            )
+        }
+        do {
+            let summary = try library.addPackEntries(
+                packName: pack.name,
+                schemeName: pack.schemeName,
+                items: items
+            )
+            let allEntries = summary.addedEntries + summary.keptEntries.map(\.entry)
+            for entry in summary.addedEntries {
+                if let loaded = try? makeImportedCursor(entry: entry) {
+                    cacheSummary(for: entry, asset: loaded.asset, needsCalibration: loaded.needsCalibration)
+                }
+            }
+            if let preferred = allEntries.first(where: { $0.role == .arrow }) ?? allEntries.first {
+                selectEntry(preferred)
+            }
+            if summary.addedEntries.isEmpty {
+                lifecycleNotice = "内置套装“\(pack.name)”已在光标库中，已为你定位到该套装。"
+            } else {
+                lifecycleNotice = "已载入内置矢量套装“\(pack.name)”（新增 \(summary.addedEntries.count) 个角色），可在舞台试玩后点击应用。"
+            }
+        } catch {
+            errorMessage = "载入内置套装失败：\(error.localizedDescription)"
+        }
+    }
+
+    func importAllBuiltinStarterPacks() {
+        var addedTotal = 0
+        var firstArrow: LibraryEntry?
+        do {
+            for pack in BuiltinStarterPacks.all {
+                let items = pack.cursors.map { cursor in
+                    PackEntryCommitItem(
+                        role: cursor.role,
+                        fileName: cursor.fileName,
+                        data: cursor.svgData,
+                        hash: CursorLibrary.hash(cursor.svgData)
+                    )
+                }
+                let summary = try library.addPackEntries(
+                    packName: pack.name,
+                    schemeName: pack.schemeName,
+                    items: items
+                )
+                addedTotal += summary.addedEntries.count
+                for entry in summary.addedEntries {
+                    if let loaded = try? makeImportedCursor(entry: entry) {
+                        cacheSummary(for: entry, asset: loaded.asset, needsCalibration: loaded.needsCalibration)
+                    }
+                }
+                if firstArrow == nil {
+                    let allEntries = summary.addedEntries + summary.keptEntries.map(\.entry)
+                    firstArrow = allEntries.first(where: { $0.role == .arrow }) ?? allEntries.first
+                }
+            }
+            if let firstArrow {
+                selectEntry(firstArrow)
+            }
+            if addedTotal == 0 {
+                lifecycleNotice = "全部内置浅/深色矢量套装已在光标库中。"
+            } else {
+                lifecycleNotice = "已载入内置浅/深色矢量套装（共新增 \(addedTotal) 个高清矢量光标），点击舞台即可安全试玩。"
+            }
+        } catch {
+            errorMessage = "载入内置套装失败：\(error.localizedDescription)"
+        }
+    }
+
     func autoApplyAfterImportIfEnabled(entries: [LibraryEntry]) {
         guard preferences.autoApplyOnDrop, healthState.canApply, !entries.isEmpty else { return }
 
