@@ -19,18 +19,38 @@ extension CursorController {
 
     func setGlobalHotkeysEnabled(_ enabled: Bool) {
         guard preferences.globalHotkeysEnabled != enabled else { return }
-        preferences.globalHotkeysEnabled = enabled
-        preferencesStore.save(preferences)
-        hotkeyManager?.setEnabled(enabled)
-        lifecycleNotice = enabled
-            ? "已启用全局热键：⌘⌥⇧R 紧急恢复，⌘⌥⇧S 循环切换方案（零 TCC 权限）。"
-            : "已关闭全局热键。"
+        if !enabled {
+            preferences.globalHotkeysEnabled = false
+            preferencesStore.save(preferences)
+            hotkeyManager?.setEnabled(false)
+            lifecycleNotice = "已关闭全局热键。"
+            return
+        }
+
+        let result = hotkeyManager?.setEnabled(true)
+            ?? GlobalHotkeyManager.RegistrationResult(restoreRegistered: false, cycleRegistered: false)
+        if result.allRegistered {
+            preferences.globalHotkeysEnabled = true
+            preferencesStore.save(preferences)
+            lifecycleNotice = "已启用全局热键：⌘⌥⇧R 紧急恢复，⌘⌥⇧S 循环切换方案（零 TCC 权限）。"
+        } else if result.anyRegistered {
+            preferences.globalHotkeysEnabled = true
+            preferencesStore.save(preferences)
+            let activeLabel = result.restoreRegistered ? "⌘⌥⇧R 紧急恢复" : "⌘⌥⇧S 循环切换方案"
+            let conflictLabel = result.restoreRegistered ? "⌘⌥⇧S" : "⌘⌥⇧R"
+            lifecycleNotice = "已部分启用全局热键（\(activeLabel) 可用，\(conflictLabel) 与系统或其他应用冲突）。"
+        } else {
+            preferences.globalHotkeysEnabled = false
+            preferencesStore.save(preferences)
+            errorMessage = "未能启用全局热键：⌘⌥⇧R 与 ⌘⌥⇧S 均被系统或其他应用占用。"
+        }
     }
 
     var activeSavedScheme: SavedCursorScheme? {
         guard !appliedEntryIDsByRole.isEmpty else { return nil }
         if let activeID = activeSavedSchemeID,
-           let matched = savedSchemes.first(where: { $0.id == activeID }) {
+           let matched = savedSchemes.first(where: { $0.id == activeID }),
+           matched.resolvedMap() == appliedEntryIDsByRole {
             return matched
         }
         return savedSchemes.first { scheme in
@@ -83,6 +103,11 @@ extension CursorController {
             }
             if baselineChanged {
                 sessionState.setAppliedEntries(baselineEntriesByRole)
+                if baselineEntriesByRole.isEmpty && appliedEntryIDsByRole.isEmpty {
+                    sessionState.activeSessionApplied = false
+                    sessionState.cleanExit = true
+                    sessionStore.clearSnapshot()
+                }
                 sessionStore.save(sessionState)
             }
 
@@ -120,14 +145,17 @@ extension CursorController {
                 retryWorkItem = nil
                 applyGeneration &+= 1
                 let key = cgsKey(for: reloaded.targetRole)
-                if let result = try? registerCursorToSystem(
-                    reloaded,
-                    role: reloaded.targetRole,
-                    key: key,
-                    refresh: true,
-                    allowSnapshotCreation: false
-                ) {
+                do {
+                    let result = try registerCursorToSystem(
+                        reloaded,
+                        role: reloaded.targetRole,
+                        key: key,
+                        refresh: true,
+                        allowSnapshotCreation: false
+                    )
                     appliedExpectationsByRole[reloaded.targetRole] = result.expectation
+                } catch {
+                    errorMessage = "动画倍速已保存，但实时刷新系统光标失败：\(error.localizedDescription)"
                 }
             }
         } catch {
@@ -142,20 +170,24 @@ extension CursorController {
             guard let updated = try library.updateVisualEffect(id: current.id, effect: effect) else { return }
             let reloaded = try makeImportedCursor(entry: updated)
             item = reloaded
+            cacheSummary(for: updated, asset: reloaded.asset, needsCalibration: reloaded.needsCalibration)
 
             if isCurrentItemApplied, healthState.canApply, canApply(role: reloaded.targetRole) {
                 retryWorkItem?.cancel()
                 retryWorkItem = nil
                 applyGeneration &+= 1
                 let key = cgsKey(for: reloaded.targetRole)
-                if let result = try? registerCursorToSystem(
-                    reloaded,
-                    role: reloaded.targetRole,
-                    key: key,
-                    refresh: true,
-                    allowSnapshotCreation: false
-                ) {
+                do {
+                    let result = try registerCursorToSystem(
+                        reloaded,
+                        role: reloaded.targetRole,
+                        key: key,
+                        refresh: true,
+                        allowSnapshotCreation: false
+                    )
                     appliedExpectationsByRole[reloaded.targetRole] = result.expectation
+                } catch {
+                    errorMessage = "外观着色已保存，但实时刷新系统光标失败：\(error.localizedDescription)"
                 }
             }
         } catch {
@@ -212,6 +244,9 @@ extension CursorController {
         let scheme = SavedCursorScheme(name: name, roleEntries: encoded)
         savedSchemes = SavedSchemeStore.upsert(scheme, in: savedSchemes)
         savedSchemeStore.save(savedSchemes)
+        if !hasActiveAppRuleOverride {
+            activeSavedSchemeID = scheme.id
+        }
         lifecycleNotice = "已保存方案“\(scheme.name)”（共 \(scheme.roleCount) 个角色）。"
     }
 
@@ -279,9 +314,13 @@ extension CursorController {
     func setAppearanceAutoSwitchEnabled(_ enabled: Bool) {
         preferences.appearanceAutoSwitchEnabled = enabled
         preferencesStore.save(preferences)
-        if enabled, let app = NSApp {
-            let isDark = SystemLifecycleObserver.isDarkAppearance(app.effectiveAppearance)
-            handleSystemAppearanceChanged(isDark: isDark)
+        if enabled {
+            if preferences.lightSchemeID == nil && preferences.darkSchemeID == nil {
+                lifecycleNotice = "已开启浅/深色自动切换，请先在方案菜单中绑定浅色或深色方案。"
+            } else if let app = NSApp {
+                let isDark = SystemLifecycleObserver.isDarkAppearance(app.effectiveAppearance)
+                handleSystemAppearanceChanged(isDark: isDark)
+            }
         }
     }
 
@@ -348,6 +387,8 @@ extension CursorController {
             errorMessage = "方案“\(scheme.name)”中没有可应用的角色。"
             return
         }
+
+        let priorActiveID = activeSavedScheme?.id
 
         retryWorkItem?.cancel()
         retryWorkItem = nil
@@ -428,8 +469,8 @@ extension CursorController {
         }
 
         if appliedCount > 0 {
-            if let currentActive = activeSavedScheme?.id, currentActive != scheme.id {
-                previousSavedSchemeID = currentActive
+            if let priorActiveID, priorActiveID != scheme.id {
+                previousSavedSchemeID = priorActiveID
             }
             activeSavedSchemeID = scheme.id
             engine.refreshCursor()
@@ -439,6 +480,9 @@ extension CursorController {
             sessionState.lastFailureReason = nil
             sessionStore.save(sessionState)
         } else {
+            if !rolesToRemove.isEmpty || removedAnyApplied {
+                activeSavedSchemeID = nil
+            }
             if removedAnyApplied {
                 engine.refreshCursor()
             }
@@ -602,6 +646,7 @@ extension CursorController {
 
         if !appliedRoles.isEmpty {
             activeAppRule = nil
+            activeSavedSchemeID = nil
             engine.refreshCursor()
             sessionState.setAppliedEntries(baselineEntriesByRole)
             sessionState.activeSessionApplied = true

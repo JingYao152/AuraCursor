@@ -138,9 +138,11 @@ public struct CursorVisualEffect: Codable, Equatable, Hashable, Sendable {
         guard let shadowCtx = makeContext(width: width, height: height) else {
             return workingImage
         }
-        let blur = max(1.5, min(3.0, CGFloat(max(width, height)) / 18.0))
+        let scaleFactor = max(1.0, CGFloat(max(width, height)) / 32.0)
+        let blur = min(9.0, max(1.5, 1.8 * scaleFactor))
+        let offsetY = -max(1.0, min(3.0, scaleFactor.rounded()))
         shadowCtx.setShadow(
-            offset: CGSize(width: 0, height: -1),
+            offset: CGSize(width: 0, height: offsetY),
             blur: blur,
             color: CGColor(gray: 0, alpha: CGFloat(effect.shadowOpacity))
         )

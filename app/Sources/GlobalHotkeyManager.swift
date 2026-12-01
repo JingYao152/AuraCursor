@@ -5,13 +5,21 @@ import Foundation
 /// 无需“辅助功能”或“输入监控”权限，支持全局紧急恢复系统光标（⌘⌥⇧R）与方案循环切换（⌘⌥⇧S）。
 @MainActor
 final class GlobalHotkeyManager {
+    struct RegistrationResult: Equatable {
+        let restoreRegistered: Bool
+        let cycleRegistered: Bool
+
+        var allRegistered: Bool { restoreRegistered && cycleRegistered }
+        var anyRegistered: Bool { restoreRegistered || cycleRegistered }
+    }
+
     private static let signature: OSType = 0x41555241 // "AURA"
     private static let emergencyRestoreID: UInt32 = 1
     private static let cycleSchemeID: UInt32 = 2
 
-    private var eventHandlerRef: EventHandlerRef?
-    private var restoreHotKeyRef: EventHotKeyRef?
-    private var cycleHotKeyRef: EventHotKeyRef?
+    private nonisolated(unsafe) var eventHandlerRef: EventHandlerRef?
+    private nonisolated(unsafe) var restoreHotKeyRef: EventHotKeyRef?
+    private nonisolated(unsafe) var cycleHotKeyRef: EventHotKeyRef?
     private var isRegistered = false
 
     private let onEmergencyRestore: () -> Void
@@ -37,16 +45,23 @@ final class GlobalHotkeyManager {
         }
     }
 
-    func setEnabled(_ enabled: Bool) {
+    @discardableResult
+    func setEnabled(_ enabled: Bool) -> RegistrationResult {
         if enabled {
-            registerIfNeeded()
+            return registerIfNeeded()
         } else {
             unregister()
+            return RegistrationResult(restoreRegistered: false, cycleRegistered: false)
         }
     }
 
-    private func registerIfNeeded() {
-        guard !isRegistered else { return }
+    private func registerIfNeeded() -> RegistrationResult {
+        if isRegistered {
+            return RegistrationResult(
+                restoreRegistered: restoreHotKeyRef != nil,
+                cycleRegistered: cycleHotKeyRef != nil
+            )
+        }
 
         var eventType = EventTypeSpec(
             eventClass: OSType(kEventClassKeyboard),
@@ -61,12 +76,15 @@ final class GlobalHotkeyManager {
             selfPointer,
             &eventHandlerRef
         )
-        guard installStatus == noErr else { return }
+        guard installStatus == noErr else {
+            eventHandlerRef = nil
+            return RegistrationResult(restoreRegistered: false, cycleRegistered: false)
+        }
 
         let modifiers = UInt32(cmdKey | optionKey | shiftKey)
 
         let restoreID = EventHotKeyID(signature: Self.signature, id: Self.emergencyRestoreID)
-        RegisterEventHotKey(
+        let restoreStatus = RegisterEventHotKey(
             UInt32(kVK_ANSI_R),
             modifiers,
             restoreID,
@@ -74,9 +92,12 @@ final class GlobalHotkeyManager {
             0,
             &restoreHotKeyRef
         )
+        if restoreStatus != noErr {
+            restoreHotKeyRef = nil
+        }
 
         let cycleID = EventHotKeyID(signature: Self.signature, id: Self.cycleSchemeID)
-        RegisterEventHotKey(
+        let cycleStatus = RegisterEventHotKey(
             UInt32(kVK_ANSI_S),
             modifiers,
             cycleID,
@@ -84,8 +105,20 @@ final class GlobalHotkeyManager {
             0,
             &cycleHotKeyRef
         )
+        if cycleStatus != noErr {
+            cycleHotKeyRef = nil
+        }
 
-        isRegistered = true
+        let result = RegistrationResult(
+            restoreRegistered: restoreStatus == noErr && restoreHotKeyRef != nil,
+            cycleRegistered: cycleStatus == noErr && cycleHotKeyRef != nil
+        )
+        if !result.anyRegistered {
+            unregister()
+        } else {
+            isRegistered = true
+        }
+        return result
     }
 
     private func unregister() {

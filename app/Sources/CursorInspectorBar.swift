@@ -52,7 +52,7 @@ struct CursorInspectorBar: View {
                 .labelsHidden()
             } label: {
                 AuraBadge(
-                    text: item.role?.displayName ?? "指定角色 ▾",
+                    text: item.role?.displayName ?? "指定角色",
                     tint: (item.role?.isSystemApplicable ?? true) ? AuraPalette.primaryAccent : AuraPalette.neutral
                 )
             }

@@ -1158,6 +1158,7 @@ final class CursorController: ObservableObject {
         appliedEntryIDsByRole.removeValue(forKey: role)
         baselineEntriesByRole.removeValue(forKey: role)
         activeAppRule = nil
+        activeSavedSchemeID = nil
         appliedExpectationsByRole.removeValue(forKey: role)
         sessionState.setAppliedEntries(baselineEntriesByRole)
         if appliedEntryIDsByRole.isEmpty {
@@ -1180,6 +1181,7 @@ final class CursorController: ObservableObject {
         appliedEntryIDsByRole = [:]
         baselineEntriesByRole = [:]
         activeAppRule = nil
+        activeSavedSchemeID = nil
         appliedExpectationsByRole = [:]
         sessionState.setAppliedEntries([:])
         sessionState.activeSessionApplied = false
@@ -1204,10 +1206,12 @@ final class CursorController: ObservableObject {
         if hadAppliedCursor {
             restoreAllSystemCursorsSafely(clearPersistentSnapshot: true)
         }
+        hotkeyManager?.setEnabled(false)
         restoreOriginalCursorScaleIfNeeded(saveSession: false)
         appliedEntryIDsByRole = [:]
         baselineEntriesByRole = [:]
         activeAppRule = nil
+        activeSavedSchemeID = nil
         appliedExpectationsByRole = [:]
         sessionState.activeSessionApplied = false
         sessionState.cleanExit = true
@@ -1878,6 +1882,7 @@ final class CursorController: ObservableObject {
             appliedEntryIDsByRole[targetRole] = cursor.id
             baselineEntriesByRole[targetRole] = cursor.id
             activeAppRule = nil
+            activeSavedSchemeID = nil
             appliedExpectationsByRole[targetRole] = result.expectation
             crashRecoveryNotice = nil
             crashRecoveredEntriesByRole = [:]
@@ -2475,11 +2480,19 @@ final class CursorController: ObservableObject {
     }
 
     func cacheSummary(for entry: LibraryEntry, asset: CursorAsset, needsCalibration: Bool) {
-        summaries[entry.id] = makeSummary(asset: asset, needsCalibration: needsCalibration)
+        summaries[entry.id] = makeSummary(
+            asset: asset,
+            needsCalibration: needsCalibration,
+            visualEffect: entry.visualEffect ?? .none
+        )
     }
 
-    private func makeSummary(asset: CursorAsset, needsCalibration: Bool) -> LibraryEntrySummary {
-        let thumbnail = asset.makeMultiRepNSImage()
+    private func makeSummary(
+        asset: CursorAsset,
+        needsCalibration: Bool,
+        visualEffect: CursorVisualEffect = .none
+    ) -> LibraryEntrySummary {
+        let thumbnail = asset.makeMultiRepNSImage(visualEffect: visualEffect)
         return LibraryEntrySummary(
             thumbnail: thumbnail,
             isAnimated: asset.isAnimated,

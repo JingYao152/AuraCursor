@@ -31,7 +31,8 @@ struct MenuBarView: View {
             }
 
             if controller.preferences.appearanceAutoSwitchEnabled {
-                Text("外观联动：浅/深色自动切换已开启")
+                let hasBoundScheme = controller.preferences.lightSchemeID != nil || controller.preferences.darkSchemeID != nil
+                Text(hasBoundScheme ? "外观联动：浅/深色自动切换已开启" : "外观联动：已开启（待绑定浅/深色方案）")
             }
 
             if let activeRule = controller.activeAppRule {

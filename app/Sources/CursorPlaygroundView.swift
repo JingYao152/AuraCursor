@@ -291,7 +291,11 @@ struct CursorPlaygroundView: View {
         HStack(spacing: AuraSpacing.md) {
             ZStack {
                 CheckerboardBackground(tileSize: 6)
-                CursorAssetPreviewView(asset: item.asset)
+                CursorAssetPreviewView(
+                    asset: item.asset,
+                    animationSpeed: item.animationSpeed,
+                    visualEffect: item.visualEffect
+                )
                     .scaleEffect(x: isMirrored ? -1 : 1, y: 1)
                     .padding(6)
                 GeometryReader { geo in
@@ -462,17 +466,24 @@ struct TargetBullseyeView: View {
 
 struct CursorAssetPreviewView: View {
     let asset: CursorAsset
+    var animationSpeed: Double = 1.0
+    var visualEffect: CursorVisualEffect = .none
 
     var body: some View {
         if let ani = asset.aniFile {
+            let speed = AniFile.clampedSpeed(animationSpeed)
+            let styledFrames: [CGImage] = ani.frames.map { frame in
+                CursorVisualEffect.apply(visualEffect, to: frame.image, frameCount: 1) ?? frame.image
+            }
+            let adjustedDelays = asset.frameDelays.map { max($0 / speed, 1.0 / 60.0) }
             AnimatedCursorPreview(
-                frames: ani.frames.map(\.image),
-                delays: asset.frameDelays,
+                frames: styledFrames,
+                delays: adjustedDelays,
                 width: asset.width,
                 height: asset.height
             )
         } else {
-            Image(nsImage: asset.makeMultiRepNSImage())
+            Image(nsImage: asset.makeMultiRepNSImage(visualEffect: visualEffect))
                 .resizable()
                 .interpolation(asset.isVector ? .high : .none)
                 .scaledToFit()

@@ -85,7 +85,8 @@ struct ContentView: View {
                     cursorID: item.id,
                     asset: item.asset,
                     initialHotspot: item.hotspot,
-                    isLeftHandedMode: controller.preferences.isLeftHandedMode && item.targetRole.shouldMirrorInLeftHandedMode
+                    isLeftHandedMode: controller.preferences.isLeftHandedMode && item.targetRole.shouldMirrorInLeftHandedMode,
+                    visualEffect: item.visualEffect
                 ) { hotspot in
                     controller.saveHotspot(hotspot)
                 }

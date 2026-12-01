@@ -5,6 +5,7 @@ struct HotspotCalibrationView: View {
     let cursorID: UUID
     let asset: CursorAsset
     var isLeftHandedMode: Bool = false
+    var visualEffect: CursorVisualEffect = .none
     let onSave: (CGPoint) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -19,11 +20,13 @@ struct HotspotCalibrationView: View {
         asset: CursorAsset,
         initialHotspot: CGPoint,
         isLeftHandedMode: Bool = false,
+        visualEffect: CursorVisualEffect = .none,
         onSave: @escaping (CGPoint) -> Void
     ) {
         self.cursorID = cursorID
         self.asset = asset
         self.isLeftHandedMode = isLeftHandedMode
+        self.visualEffect = visualEffect
         self.onSave = onSave
         let clamped = Self.clamp(initialHotspot, width: asset.width, height: asset.height)
         _hotspot = State(initialValue: clamped)
@@ -106,7 +109,7 @@ struct HotspotCalibrationView: View {
             ZStack(alignment: .topLeading) {
                 CheckerboardBackground(tileSize: 10)
 
-                Image(nsImage: asset.makeMultiRepNSImage())
+                Image(nsImage: asset.makeMultiRepNSImage(visualEffect: visualEffect))
                     .resizable()
                     .interpolation(asset.isVector ? .high : .none)
                     .frame(width: imageSize.width, height: imageSize.height)
