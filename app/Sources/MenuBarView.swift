@@ -26,6 +26,14 @@ struct MenuBarView: View {
                 Text("系统光标：默认")
             }
 
+            if let activeScheme = controller.activeSavedScheme {
+                Text("当前方案：\(activeScheme.name)")
+            }
+
+            if controller.preferences.appearanceAutoSwitchEnabled {
+                Text("外观联动：浅/深色自动切换已开启")
+            }
+
             if let activeRule = controller.activeAppRule {
                 Text("按应用规则生效：\(activeRule.appName)（\(activeRule.actionSummary)）")
             }
@@ -111,15 +119,46 @@ struct MenuBarView: View {
                 controller.isShowingAppRules = true
             }
 
-            if !controller.savedSchemes.isEmpty {
-                Menu("切换已保存方案（\(controller.savedSchemes.count)）") {
-                    ForEach(controller.savedSchemes) { scheme in
-                        Button("\(scheme.name)（\(scheme.roleCount) 角色）") {
-                            controller.applySavedScheme(scheme)
-                        }
-                    }
+            if let prevScheme = controller.previousSavedScheme {
+                Button("切回上一套方案：\(prevScheme.name)") {
+                    controller.switchToPreviousSavedScheme()
                 }
             }
+
+            if !controller.savedSchemes.isEmpty {
+                Menu("切换已保存方案（\(controller.savedSchemes.count)）") {
+                    Picker("切换已保存方案", selection: Binding<UUID?>(
+                        get: { controller.activeSavedScheme?.id },
+                        set: { newID in
+                            if let newID, let scheme = controller.savedSchemes.first(where: { $0.id == newID }) {
+                                controller.applySavedScheme(scheme)
+                            }
+                        }
+                    )) {
+                        ForEach(controller.savedSchemes) { scheme in
+                            Text("\(scheme.name)（\(scheme.roleCount) 角色）").tag(Optional(scheme.id))
+                        }
+                    }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
+                }
+
+                Toggle(
+                    "跟随系统浅/深色自动切换",
+                    isOn: Binding(
+                        get: { controller.preferences.appearanceAutoSwitchEnabled },
+                        set: { controller.setAppearanceAutoSwitchEnabled($0) }
+                    )
+                )
+            }
+
+            Toggle(
+                "全局热键（⌘⌥⇧R / ⌘⌥⇧S）",
+                isOn: Binding(
+                    get: { controller.preferences.globalHotkeysEnabled },
+                    set: { controller.setGlobalHotkeysEnabled($0) }
+                )
+            )
 
             Divider()
 

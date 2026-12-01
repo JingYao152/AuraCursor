@@ -27,15 +27,36 @@ extension CursorController {
             : "已关闭全局热键。"
     }
 
+    var activeSavedScheme: SavedCursorScheme? {
+        guard !appliedEntryIDsByRole.isEmpty else { return nil }
+        if let activeID = activeSavedSchemeID,
+           let matched = savedSchemes.first(where: { $0.id == activeID }) {
+            return matched
+        }
+        return savedSchemes.first { scheme in
+            let map = scheme.resolvedMap()
+            return !map.isEmpty && map == appliedEntryIDsByRole
+        }
+    }
+
+    var previousSavedScheme: SavedCursorScheme? {
+        guard let prevID = previousSavedSchemeID,
+              prevID != activeSavedScheme?.id else { return nil }
+        return savedSchemes.first(where: { $0.id == prevID })
+    }
+
+    func switchToPreviousSavedScheme() {
+        guard let prev = previousSavedScheme else { return }
+        applySavedScheme(prev)
+    }
+
     func cycleToNextSavedScheme() {
         guard !savedSchemes.isEmpty else {
             lifecycleNotice = "暂无已保存方案可切换（可先应用光标并在“方案”菜单中保存）。"
             return
         }
-        let currentIndex = savedSchemes.firstIndex { scheme in
-            let map = scheme.resolvedMap()
-            return !map.isEmpty && map == appliedEntryIDsByRole
-        }
+        let currentID = activeSavedScheme?.id
+        let currentIndex = currentID.flatMap { id in savedSchemes.firstIndex(where: { $0.id == id }) }
         let nextIndex = currentIndex.map { ($0 + 1) % savedSchemes.count } ?? 0
         applySavedScheme(savedSchemes[nextIndex])
     }
@@ -197,6 +218,8 @@ extension CursorController {
     func deleteSavedScheme(id: UUID) {
         savedSchemes.removeAll { $0.id == id }
         savedSchemeStore.save(savedSchemes)
+        if activeSavedSchemeID == id { activeSavedSchemeID = nil }
+        if previousSavedSchemeID == id { previousSavedSchemeID = nil }
         var prefsChanged = false
         if preferences.lightSchemeID == id {
             preferences.lightSchemeID = nil
@@ -405,6 +428,10 @@ extension CursorController {
         }
 
         if appliedCount > 0 {
+            if let currentActive = activeSavedScheme?.id, currentActive != scheme.id {
+                previousSavedSchemeID = currentActive
+            }
+            activeSavedSchemeID = scheme.id
             engine.refreshCursor()
             sessionState.setAppliedEntries(baselineEntriesByRole)
             sessionState.activeSessionApplied = true
