@@ -91,6 +91,34 @@ extension CursorController {
         }
     }
 
+    func updateVisualEffect(_ effect: CursorVisualEffect) {
+        guard let current = item, current.visualEffect != effect else { return }
+
+        do {
+            guard let updated = try library.updateVisualEffect(id: current.id, effect: effect) else { return }
+            let reloaded = try makeImportedCursor(entry: updated)
+            item = reloaded
+
+            if isCurrentItemApplied, healthState.canApply, canApply(role: reloaded.targetRole) {
+                retryWorkItem?.cancel()
+                retryWorkItem = nil
+                applyGeneration &+= 1
+                let key = cgsKey(for: reloaded.targetRole)
+                if let result = try? registerCursorToSystem(
+                    reloaded,
+                    role: reloaded.targetRole,
+                    key: key,
+                    refresh: true,
+                    allowSnapshotCreation: false
+                ) {
+                    appliedExpectationsByRole[reloaded.targetRole] = result.expectation
+                }
+            }
+        } catch {
+            errorMessage = "调整外观着色失败：\(error.localizedDescription)"
+        }
+    }
+
     func setLeftHandedMode(_ enabled: Bool) {
         guard preferences.isLeftHandedMode != enabled else { return }
         preferences.isLeftHandedMode = enabled

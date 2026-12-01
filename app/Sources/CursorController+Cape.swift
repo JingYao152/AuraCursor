@@ -173,10 +173,13 @@ extension CursorController {
         var result: [CapeExportRoleInput] = []
         for pair in entries {
             guard let loaded = try? makeImportedCursor(entry: pair.entry) else { continue }
+            let styleImage: (CGImage, Int) -> CGImage = { img, frames in
+                CursorVisualEffect.apply(loaded.visualEffect, to: img, frameCount: frames) ?? img
+            }
             switch loaded.asset {
             case .cur(let file):
                 let rep = file.multiScaleRepresentations()
-                let images = [rep.base.image] + rep.nativeAdditionalImages
+                let images = ([rep.base.image] + rep.nativeAdditionalImages).map { styleImage($0, 1) }
                 result.append(CapeExportRoleInput(
                     role: pair.role,
                     hotspot: loaded.hotspot,
@@ -194,7 +197,7 @@ extension CursorController {
                     frameDuration: 0,
                     pointsWidth: Int(rendered.logicalSize.width),
                     pointsHeight: Int(rendered.logicalSize.height),
-                    representations: [rendered.image1x, rendered.image2x]
+                    representations: [styleImage(rendered.image1x, 1), styleImage(rendered.image2x, 1)]
                 ))
             case .ani(let file):
                 if let sheet = try? file.makeSpriteSheet(speedMultiplier: loaded.animationSpeed) {
@@ -205,7 +208,7 @@ extension CursorController {
                         frameDuration: sheet.frameDuration,
                         pointsWidth: file.width,
                         pointsHeight: file.height,
-                        representations: [sheet.image]
+                        representations: [styleImage(sheet.image, sheet.frameCount)]
                     ))
                 }
             }

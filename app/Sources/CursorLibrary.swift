@@ -12,6 +12,7 @@ struct LibraryEntry: Codable, Identifiable, Equatable {
     var hotspotY: Int?
     var logicalSize: Int? = nil
     var animationSpeed: Double? = nil
+    var visualEffect: CursorVisualEffect? = nil
     var packID: UUID?
     var packName: String?
     var schemeName: String?
@@ -239,6 +240,15 @@ final class CursorLibrary: ObservableObject {
         let clamped = AniFile.clampedSpeed(speed)
         var updated = entries
         updated[index].animationSpeed = abs(clamped - 1.0) < 0.001 ? nil : clamped
+        try save(updated)
+        entries = updated
+        return updated[index]
+    }
+
+    func updateVisualEffect(id: UUID, effect: CursorVisualEffect) throws -> LibraryEntry? {
+        guard let index = entries.firstIndex(where: { $0.id == id }) else { return nil }
+        var updated = entries
+        updated[index].visualEffect = effect.isIdentity ? nil : effect
         try save(updated)
         entries = updated
         return updated[index]

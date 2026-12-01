@@ -18,6 +18,7 @@ struct CursorInspectorBar: View {
             if item.asset.aniFile != nil {
                 aniSpeedRow(currentSpeed: item.animationSpeed)
             }
+            visualEffectRow(current: item.visualEffect)
             actionRow(
                 targetRole: targetRole,
                 canApply: canApply,
@@ -152,6 +153,76 @@ struct CursorInspectorBar: View {
                 .controlSize(.small)
                 .auraGlassButtonStyle(prominent: abs(currentSpeed - preset) < 0.01)
             }
+            Spacer()
+        }
+    }
+
+    private func visualEffectRow(current: CursorVisualEffect) -> some View {
+        HStack(spacing: AuraSpacing.sm) {
+            Text("外观着色")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
+            Button("原色") {
+                var next = current
+                next.tintHex = nil
+                controller.updateVisualEffect(next)
+            }
+            .font(.caption)
+            .controlSize(.small)
+            .auraGlassButtonStyle(prominent: current.tintHex == nil)
+
+            HStack(spacing: AuraSpacing.xs + 2) {
+                ForEach(CursorVisualEffect.tintPresets) { preset in
+                    let isSelected = current.tintHex == preset.hex
+                    let swatchColor: Color = {
+                        if let rgb = CursorVisualEffect.parseRGB(preset.hex) {
+                            return Color(red: rgb.r, green: rgb.g, blue: rgb.b)
+                        }
+                        return AuraPalette.primaryAccent
+                    }()
+                    Button {
+                        var next = current
+                        next.tintHex = isSelected ? nil : preset.hex
+                        controller.updateVisualEffect(next)
+                    } label: {
+                        Circle()
+                            .fill(swatchColor)
+                            .frame(width: 14, height: 14)
+                            .overlay(
+                                Circle()
+                                    .strokeBorder(
+                                        isSelected ? AuraPalette.primaryAccent : Color.primary.opacity(0.25),
+                                        lineWidth: isSelected ? 2 : 1
+                                    )
+                            )
+                            .frame(width: 20, height: 20)
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("着色：\(preset.name)\(isSelected ? "（已选中）" : "")")
+                    .help(preset.name)
+                }
+            }
+
+            Divider()
+                .frame(height: 14)
+
+            Toggle(isOn: Binding(
+                get: { current.hasShadow },
+                set: { enabled in
+                    var next = current
+                    next.shadowOpacity = enabled ? CursorVisualEffect.defaultShadowOpacity : 0.0
+                    controller.updateVisualEffect(next)
+                }
+            )) {
+                Text("柔和阴影")
+                    .font(.caption)
+            }
+            .toggleStyle(.button)
+            .controlSize(.small)
+            .auraGlassButtonStyle(prominent: current.hasShadow)
+
             Spacer()
         }
     }

@@ -90,7 +90,8 @@ struct CursorPlaygroundView: View {
                 asset: item.asset,
                 hotspot: displayHotspot,
                 isMirrored: isMirrored,
-                animationSpeed: item.animationSpeed
+                animationSpeed: item.animationSpeed,
+                visualEffect: item.visualEffect
             ) { hovering in
                 withAnimation(.easeOut(duration: 0.15)) {
                     isHoveringStage = hovering
@@ -517,18 +518,33 @@ struct CursorPlaygroundHostView: NSViewRepresentable {
     let hotspot: CGPoint
     var isMirrored: Bool = false
     var animationSpeed: Double = 1.0
+    var visualEffect: CursorVisualEffect = .none
     let onHoverChanged: (Bool) -> Void
 
     func makeNSView(context: Context) -> PlaygroundTrackingNSView {
         let view = PlaygroundTrackingNSView()
         view.onHoverChanged = onHoverChanged
-        view.configure(cursorID: cursorID, asset: asset, hotspot: hotspot, isMirrored: isMirrored, animationSpeed: animationSpeed)
+        view.configure(
+            cursorID: cursorID,
+            asset: asset,
+            hotspot: hotspot,
+            isMirrored: isMirrored,
+            animationSpeed: animationSpeed,
+            visualEffect: visualEffect
+        )
         return view
     }
 
     func updateNSView(_ nsView: PlaygroundTrackingNSView, context: Context) {
         nsView.onHoverChanged = onHoverChanged
-        nsView.configure(cursorID: cursorID, asset: asset, hotspot: hotspot, isMirrored: isMirrored, animationSpeed: animationSpeed)
+        nsView.configure(
+            cursorID: cursorID,
+            asset: asset,
+            hotspot: hotspot,
+            isMirrored: isMirrored,
+            animationSpeed: animationSpeed,
+            visualEffect: visualEffect
+        )
     }
 
     static func dismantleNSView(_ nsView: PlaygroundTrackingNSView, coordinator: ()) {
@@ -557,6 +573,7 @@ final class PlaygroundTrackingNSView: NSView {
         let height: Int
         let isMirrored: Bool
         let speedBucket: Int
+        let visualEffect: CursorVisualEffect
     }
 
     override func hitTest(_ point: NSPoint) -> NSView? {
@@ -602,7 +619,8 @@ final class PlaygroundTrackingNSView: NSView {
         asset: CursorAsset,
         hotspot: CGPoint,
         isMirrored: Bool = false,
-        animationSpeed: Double = 1.0
+        animationSpeed: Double = 1.0,
+        visualEffect: CursorVisualEffect = .none
     ) {
         let speed = AniFile.clampedSpeed(animationSpeed)
         let clampedHotspot = CGPoint(
@@ -617,7 +635,8 @@ final class PlaygroundTrackingNSView: NSView {
             width: asset.width,
             height: asset.height,
             isMirrored: isMirrored,
-            speedBucket: Int((speed * 100).rounded())
+            speedBucket: Int((speed * 100).rounded()),
+            visualEffect: visualEffect
         )
         guard signature != lastSignature else { return }
         lastSignature = signature
@@ -631,13 +650,14 @@ final class PlaygroundTrackingNSView: NSView {
                 let aligned = ani.hasMixedSizes
                     ? Self.centeredImage(frame.image, width: ani.width, height: ani.height)
                     : frame.image
-                let finalCG = isMirrored ? (CursorMirrorTransform.flipHorizontally(aligned) ?? aligned) : aligned
+                let styled = CursorVisualEffect.apply(visualEffect, to: aligned, frameCount: 1) ?? aligned
+                let finalCG = isMirrored ? (CursorMirrorTransform.flipHorizontally(styled) ?? styled) : styled
                 let nsImage = NSImage(cgImage: finalCG, size: targetSize)
                 return NSCursor(image: nsImage, hotSpot: clampedHotspot)
             }
             delays = ani.frames.map { max($0.delay / speed, 1.0 / 60.0) }
         } else {
-            let nsImage = asset.makeMultiRepNSImage(mirrored: isMirrored)
+            let nsImage = asset.makeMultiRepNSImage(mirrored: isMirrored, visualEffect: visualEffect)
             cursors = [NSCursor(image: nsImage, hotSpot: clampedHotspot)]
             delays = []
         }

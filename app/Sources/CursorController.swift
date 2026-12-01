@@ -115,16 +115,17 @@ enum CursorAsset {
         }
     }
 
-    func makeMultiRepNSImage(mirrored: Bool = false) -> NSImage {
-        func maybeFlip(_ cg: CGImage) -> CGImage {
-            mirrored ? (CursorMirrorTransform.flipHorizontally(cg) ?? cg) : cg
+    func makeMultiRepNSImage(mirrored: Bool = false, visualEffect: CursorVisualEffect = .none) -> NSImage {
+        func transform(_ cg: CGImage) -> CGImage {
+            let styled = CursorVisualEffect.apply(visualEffect, to: cg, frameCount: 1) ?? cg
+            return mirrored ? (CursorMirrorTransform.flipHorizontally(styled) ?? styled) : styled
         }
         switch self {
         case .svg(_, _, let rendered):
             let size = NSSize(width: rendered.logicalSize.width, height: rendered.logicalSize.height)
             let nsImage = NSImage(size: size)
             for cg in [rendered.image1x, rendered.image2x, rendered.image3x] {
-                let rep = NSBitmapImageRep(cgImage: maybeFlip(cg))
+                let rep = NSBitmapImageRep(cgImage: transform(cg))
                 rep.size = size
                 nsImage.addRepresentation(rep)
             }
@@ -134,13 +135,13 @@ enum CursorAsset {
             let size = NSSize(width: multi.base.width, height: multi.base.height)
             let nsImage = NSImage(size: size)
             for cg in [multi.base.image] + multi.nativeAdditionalImages {
-                let rep = NSBitmapImageRep(cgImage: maybeFlip(cg))
+                let rep = NSBitmapImageRep(cgImage: transform(cg))
                 rep.size = size
                 nsImage.addRepresentation(rep)
             }
             return nsImage
         case .ani:
-            return NSImage(cgImage: maybeFlip(primaryImage), size: NSSize(width: width, height: height))
+            return NSImage(cgImage: transform(primaryImage), size: NSSize(width: width, height: height))
         }
     }
 }
@@ -220,6 +221,7 @@ struct ImportedCursor: Identifiable {
     let schemeName: String?
     let role: CursorRole?
     var animationSpeed: Double = 1.0
+    var visualEffect: CursorVisualEffect = .none
 
     var targetRole: CursorRole {
         role ?? .arrow
@@ -1951,8 +1953,9 @@ final class CursorController: ObservableObject {
     ) throws -> (expectation: AppliedCursorExpectation, warning: String?) {
         let snapshotDir = sessionStore.snapshotDirectory
         let shouldMirror = preferences.isLeftHandedMode && role.shouldMirrorInLeftHandedMode
-        func maybeFlip(_ cg: CGImage) -> CGImage {
-            shouldMirror ? (CursorMirrorTransform.flipHorizontally(cg) ?? cg) : cg
+        func maybeFlip(_ cg: CGImage, frameCount: Int = 1) -> CGImage {
+            let styled = CursorVisualEffect.apply(cursor.visualEffect, to: cg, frameCount: frameCount) ?? cg
+            return shouldMirror ? (CursorMirrorTransform.flipHorizontally(styled) ?? styled) : styled
         }
         func effectiveHotspot(for logicalWidth: CGFloat) -> CGPoint {
             shouldMirror
@@ -1978,7 +1981,7 @@ final class CursorController: ObservableObject {
                 hotspot: hotspot,
                 frameCount: 1,
                 frameDuration: 0,
-                additionalSheets: extras.map(maybeFlip),
+                additionalSheets: extras.map { maybeFlip($0) },
                 snapshotDirectory: snapshotDir,
                 keep: true,
                 refresh: refresh,
@@ -2060,7 +2063,7 @@ final class CursorController: ObservableObject {
             let hotspot = effectiveHotspot(for: logicalSize.width)
             do {
                 let sheet = try file.makeSpriteSheet(speedMultiplier: cursor.animationSpeed)
-                let flippedSheet = maybeFlip(sheet.image)
+                let flippedSheet = maybeFlip(sheet.image, frameCount: sheet.frameCount)
                 let extras = [engine.scaled(flippedSheet, factor: 2)].compactMap { $0 }
                 _ = try engine.apply(
                     key: key,
@@ -2418,7 +2421,8 @@ final class CursorController: ObservableObject {
             packName: entry.packName,
             schemeName: entry.schemeName,
             role: entry.role,
-            animationSpeed: AniFile.clampedSpeed(entry.animationSpeed ?? 1.0)
+            animationSpeed: AniFile.clampedSpeed(entry.animationSpeed ?? 1.0),
+            visualEffect: entry.visualEffect ?? .none
         )
     }
 
