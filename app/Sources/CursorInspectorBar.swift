@@ -33,12 +33,29 @@ struct CursorInspectorBar: View {
                 .lineLimit(1)
                 .truncationMode(.middle)
 
-            if let role = item.role {
+            Menu {
+                Picker("指定系统角色", selection: Binding<CursorRole?>(
+                    get: { item.role },
+                    set: { controller.rebindEntryRole(entryID: item.id, to: $0) }
+                )) {
+                    Text("未指定（默认箭头）").tag(Optional<CursorRole>.none)
+                    Divider()
+                    ForEach(CursorRole.systemApplicableRoles, id: \.self) { role in
+                        Text(role.displayName).tag(Optional(role))
+                    }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            } label: {
                 AuraBadge(
-                    text: role.displayName,
-                    tint: role.isSystemApplicable ? AuraPalette.primaryAccent : AuraPalette.neutral
+                    text: item.role?.displayName ?? "指定角色 ▾",
+                    tint: (item.role?.isSystemApplicable ?? true) ? AuraPalette.primaryAccent : AuraPalette.neutral
                 )
             }
+            .menuStyle(.borderlessButton)
+            .fixedSize(horizontal: true, vertical: false)
+            .accessibilityLabel("指定系统角色，当前：\(item.role?.displayName ?? "未指定（默认箭头）")")
+            .help("点击可将此光标重新指派为 13 个原生 macOS 角色之一")
 
             if item.needsCalibration {
                 Label("热点越界，暂用中心", systemImage: "exclamationmark.triangle.fill")

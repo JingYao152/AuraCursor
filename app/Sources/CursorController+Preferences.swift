@@ -17,6 +17,50 @@ extension CursorController {
         preferencesStore.save(preferences)
     }
 
+    func rebindEntryRole(entryID: UUID, to newRole: CursorRole?) {
+        guard let existing = library.entry(id: entryID), existing.role != newRole else { return }
+        let oldAppliedRoles = appliedEntryIDsByRole.filter { $0.value == entryID }.map(\.key)
+        let oldBaselineRoles = baselineEntriesByRole.filter { $0.value == entryID }.map(\.key)
+        let targetRole = newRole ?? .arrow
+
+        do {
+            guard let updated = try library.updateRole(id: entryID, role: newRole) else { return }
+
+            var restoredOldNames: [String] = []
+            for oldRole in oldAppliedRoles where oldRole != targetRole {
+                restore(role: oldRole)
+                restoredOldNames.append(oldRole.shortBadgeName)
+            }
+            var baselineChanged = false
+            for oldRole in oldBaselineRoles where oldRole != targetRole {
+                if baselineEntriesByRole.removeValue(forKey: oldRole) != nil {
+                    baselineChanged = true
+                }
+            }
+            if baselineChanged {
+                sessionState.setAppliedEntries(baselineEntriesByRole)
+                sessionStore.save(sessionState)
+            }
+
+            if item?.id == entryID {
+                if let reloaded = try? makeImportedCursor(entry: updated) {
+                    item = reloaded
+                    cacheSummary(for: updated, asset: reloaded.asset, needsCalibration: reloaded.needsCalibration)
+                }
+            }
+
+            let roleLabel = newRole?.displayName ?? "未指定（默认箭头）"
+            if restoredOldNames.isEmpty {
+                lifecycleNotice = "已将“\(updated.fileName)”的角色指定为「\(roleLabel)」。"
+            } else {
+                let joined = restoredOldNames.joined(separator: "、")
+                lifecycleNotice = "已将“\(updated.fileName)”的角色指定为「\(roleLabel)」（原「\(joined)」已恢复默认，可重新点击应用）。"
+            }
+        } catch {
+            errorMessage = "修改光标角色失败：\(error.localizedDescription)"
+        }
+    }
+
     func setLeftHandedMode(_ enabled: Bool) {
         guard preferences.isLeftHandedMode != enabled else { return }
         preferences.isLeftHandedMode = enabled

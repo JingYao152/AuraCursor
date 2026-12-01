@@ -224,6 +224,15 @@ final class CursorLibrary: ObservableObject {
         return updated[index]
     }
 
+    func updateRole(id: UUID, role: CursorRole?) throws -> LibraryEntry? {
+        guard let index = entries.firstIndex(where: { $0.id == id }) else { return nil }
+        var updated = entries
+        updated[index].role = role
+        try save(updated)
+        entries = updated
+        return updated[index]
+    }
+
     @discardableResult
     func remove(id: UUID) throws -> LibraryEntry? {
         guard let index = entries.firstIndex(where: { $0.id == id }) else { return nil }

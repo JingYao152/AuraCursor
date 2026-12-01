@@ -228,6 +228,20 @@ struct LibrarySidebarView: View {
                     controller.selectEntry(entry)
                     controller.isCalibrating = true
                 }
+                Menu("指定系统角色") {
+                    Picker("指定系统角色", selection: Binding<CursorRole?>(
+                        get: { entry.role },
+                        set: { controller.rebindEntryRole(entryID: entry.id, to: $0) }
+                    )) {
+                        Text("未指定（默认箭头）").tag(Optional<CursorRole>.none)
+                        Divider()
+                        ForEach(CursorRole.systemApplicableRoles, id: \.self) { role in
+                            Text(role.displayName).tag(Optional(role))
+                        }
+                    }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
+                }
                 Divider()
                 Button("从库中移除", role: .destructive) {
                     controller.removeEntry(entry)
