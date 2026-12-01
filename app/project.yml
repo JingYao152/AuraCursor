@@ -57,3 +57,4 @@ targets:
       - sdk: ImageIO.framework
       - sdk: ApplicationServices.framework
       - sdk: ServiceManagement.framework
+      - sdk: Carbon.framework

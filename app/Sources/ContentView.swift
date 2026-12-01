@@ -260,6 +260,14 @@ struct ContentView: View {
             }
 
             Toggle(
+                "全局热键（⌘⌥⇧R 恢复 / ⌘⌥⇧S 切方案）",
+                isOn: Binding(
+                    get: { controller.preferences.globalHotkeysEnabled },
+                    set: { controller.setGlobalHotkeysEnabled($0) }
+                )
+            )
+
+            Toggle(
                 "拖入后自动应用有效光标",
                 isOn: Binding(
                     get: { controller.preferences.autoApplyOnDrop },

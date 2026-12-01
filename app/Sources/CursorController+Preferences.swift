@@ -17,6 +17,29 @@ extension CursorController {
         preferencesStore.save(preferences)
     }
 
+    func setGlobalHotkeysEnabled(_ enabled: Bool) {
+        guard preferences.globalHotkeysEnabled != enabled else { return }
+        preferences.globalHotkeysEnabled = enabled
+        preferencesStore.save(preferences)
+        hotkeyManager?.setEnabled(enabled)
+        lifecycleNotice = enabled
+            ? "已启用全局热键：⌘⌥⇧R 紧急恢复，⌘⌥⇧S 循环切换方案（零 TCC 权限）。"
+            : "已关闭全局热键。"
+    }
+
+    func cycleToNextSavedScheme() {
+        guard !savedSchemes.isEmpty else {
+            lifecycleNotice = "暂无已保存方案可切换（可先应用光标并在“方案”菜单中保存）。"
+            return
+        }
+        let currentIndex = savedSchemes.firstIndex { scheme in
+            let map = scheme.resolvedMap()
+            return !map.isEmpty && map == appliedEntryIDsByRole
+        }
+        let nextIndex = currentIndex.map { ($0 + 1) % savedSchemes.count } ?? 0
+        applySavedScheme(savedSchemes[nextIndex])
+    }
+
     func rebindEntryRole(entryID: UUID, to newRole: CursorRole?) {
         guard let existing = library.entry(id: entryID), existing.role != newRole else { return }
         let oldAppliedRoles = appliedEntryIDsByRole.filter { $0.value == entryID }.map(\.key)

@@ -386,6 +386,7 @@ final class CursorController: ObservableObject {
     var appliedExpectationsByRole: [CursorRole: AppliedCursorExpectation] = [:]
     var applyGeneration: UInt64 = 0
     private var lifecycleObserver: SystemLifecycleObserver?
+    var hotkeyManager: GlobalHotkeyManager?
     var retryWorkItem: DispatchWorkItem?
     private var crashRecoveredEntriesByRole: [CursorRole: UUID] = [:]
     private var activeImportTask: Task<Void, Never>?
@@ -478,6 +479,17 @@ final class CursorController: ObservableObject {
         currentCursorScale = CursorScaleBounds.clamp(engine.currentCursorScale())
         loginItemManager.refreshStatus(expectedEnabled: sessionState.wantsLaunchAtLogin)
         runHealthCheck()
+        hotkeyManager = GlobalHotkeyManager(
+            onEmergencyRestore: { [weak self] in
+                guard let self else { return }
+                self.restore()
+                self.lifecycleNotice = "已通过全局紧急热键（⌘⌥⇧R）恢复全部系统默认光标。"
+            },
+            onCycleScheme: { [weak self] in
+                self?.cycleToNextSavedScheme()
+            }
+        )
+        hotkeyManager?.setEnabled(preferences.globalHotkeysEnabled)
         setupLifecycleObserver()
 
         let recoveredFromCrash = handleStartupSessionRecoveryIfNeeded()

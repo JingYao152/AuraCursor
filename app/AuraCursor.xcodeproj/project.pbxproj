@@ -24,6 +24,7 @@
 		49BE90F735B312C7DA6614FC /* LibrarySidebarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AEF3051B93120BF693BFA0E /* LibrarySidebarView.swift */; };
 		4C3C350D1B3267550F2CD9DC /* CapeFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = F86961E7DD24BF6084B37F16 /* CapeFile.swift */; };
 		4DB0B776004DAD2C5E130F80 /* CursorController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34B298CB0C78613C1809247B /* CursorController.swift */; };
+		4FFBA742A72D33ADED807D4E /* GlobalHotkeyManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8004CDB52EF2751359E0B4B4 /* GlobalHotkeyManager.swift */; };
 		5860BFB0231A02527479B7AC /* XcursorFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6F13E687B3A14ECC835BF61 /* XcursorFile.swift */; };
 		5FB1BB1D5623285C0FF59478 /* CursorController+Diagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39B50EE8E9337B44A71A7DEE /* CursorController+Diagnostics.swift */; };
 		6A008265713A7072377DB775 /* CursorInspectorBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82D175C98BC24159DE728C3F /* CursorInspectorBar.swift */; };
@@ -42,6 +43,7 @@
 		A33E963F636C6FBDA5AEFC2F /* CursorEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7072F797D1502FFF0071FF9F /* CursorEngine.swift */; };
 		A48B3BFAA9E996FC0036915B /* ImportReportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42C9C57BF89FBBD566FB4985 /* ImportReportView.swift */; };
 		A97FF793707566F98754EF24 /* DiagnosticLogger.swift in Sources */ = {isa = PBXBuildFile; fileRef = D30E7371CBC4BFD140FFE0C9 /* DiagnosticLogger.swift */; };
+		AF5F4EDCC6A17236FFEBC5E3 /* Carbon.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 34CD5297A7D4354D3DEC98CB /* Carbon.framework */; };
 		B2492188CCEEED25730870A4 /* SystemLifecycleObserver.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCD9AC59EA9288D4DD88D1C4 /* SystemLifecycleObserver.swift */; };
 		B79FCD0A5C7285D8D6E64B53 /* ServiceManagement.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 64F1E1921188C50901B8DF17 /* ServiceManagement.framework */; };
 		C8EB7ABD471121E48C977E3D /* BuiltinStarterPacks.swift in Sources */ = {isa = PBXBuildFile; fileRef = A972BFDF6F68A77199B89AF1 /* BuiltinStarterPacks.swift */; };
@@ -62,6 +64,7 @@
 		2247E3400598E0A2ECC1D685 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		2EEFD2916D1E552C6C150EAD /* CursorController+Xcursor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CursorController+Xcursor.swift"; sourceTree = "<group>"; };
 		34B298CB0C78613C1809247B /* CursorController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CursorController.swift; sourceTree = "<group>"; };
+		34CD5297A7D4354D3DEC98CB /* Carbon.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Carbon.framework; path = System/Library/Frameworks/Carbon.framework; sourceTree = SDKROOT; };
 		39B50EE8E9337B44A71A7DEE /* CursorController+Diagnostics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CursorController+Diagnostics.swift"; sourceTree = "<group>"; };
 		3E2F45BE009A4E73C232C860 /* AuraCursorApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuraCursorApp.swift; sourceTree = "<group>"; };
 		40F76E4EDA7B318339796645 /* CursorLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CursorLibrary.swift; sourceTree = "<group>"; };
@@ -80,6 +83,7 @@
 		71F8580336D0537854C80E42 /* LoginItemManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginItemManager.swift; sourceTree = "<group>"; };
 		735342FD166515C2AE803795 /* ZipPackImporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZipPackImporter.swift; sourceTree = "<group>"; };
 		7357668E37ACEEAD4796F3F3 /* CoreGraphics.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreGraphics.framework; path = System/Library/Frameworks/CoreGraphics.framework; sourceTree = SDKROOT; };
+		8004CDB52EF2751359E0B4B4 /* GlobalHotkeyManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlobalHotkeyManager.swift; sourceTree = "<group>"; };
 		82D175C98BC24159DE728C3F /* CursorInspectorBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CursorInspectorBar.swift; sourceTree = "<group>"; };
 		8534AD00D8002A0F3156848E /* FolderPackImporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolderPackImporter.swift; sourceTree = "<group>"; };
 		89064207D59FF4E2063CFB85 /* ZipArchiveReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZipArchiveReader.swift; sourceTree = "<group>"; };
@@ -116,6 +120,7 @@
 				89CFD1B013B6D6D166B371F7 /* ImageIO.framework in Frameworks */,
 				1D7A038E1E18718606F6365C /* ApplicationServices.framework in Frameworks */,
 				B79FCD0A5C7285D8D6E64B53 /* ServiceManagement.framework in Frameworks */,
+				AF5F4EDCC6A17236FFEBC5E3 /* Carbon.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -184,6 +189,7 @@
 				1A6E6E06109B31A181847BA7 /* FeedbackBannersStack.swift */,
 				DBCE7D555D381126A14577CA /* FirstLaunchDisclosureView.swift */,
 				A84890A95B9A45B6D58AAFF9 /* GlassSurface.swift */,
+				8004CDB52EF2751359E0B4B4 /* GlobalHotkeyManager.swift */,
 				9290A50BF96E6BBE0D16840F /* HotspotCalibrationView.swift */,
 				42C9C57BF89FBBD566FB4985 /* ImportReportView.swift */,
 				9AEF3051B93120BF693BFA0E /* LibrarySidebarView.swift */,
@@ -234,6 +240,7 @@
 			isa = PBXGroup;
 			children = (
 				F4CE62EE3773D2274CC39C34 /* ApplicationServices.framework */,
+				34CD5297A7D4354D3DEC98CB /* Carbon.framework */,
 				7357668E37ACEEAD4796F3F3 /* CoreGraphics.framework */,
 				D7EF8289D0E438885D375F7D /* ImageIO.framework */,
 				64F1E1921188C50901B8DF17 /* ServiceManagement.framework */,
@@ -330,6 +337,7 @@
 				09F4210B1C7BC9CD79BDBAD2 /* FirstLaunchDisclosureView.swift in Sources */,
 				26C4F7C039379A9DD86C14DD /* FolderPackImporter.swift in Sources */,
 				DC7024706A98F7621F0C8424 /* GlassSurface.swift in Sources */,
+				4FFBA742A72D33ADED807D4E /* GlobalHotkeyManager.swift in Sources */,
 				413C2BA84C224688AA44537C /* HotspotCalibrationView.swift in Sources */,
 				A48B3BFAA9E996FC0036915B /* ImportReportView.swift in Sources */,
 				8D3CEC1C99F2AFF3E98E719D /* InfParser.swift in Sources */,

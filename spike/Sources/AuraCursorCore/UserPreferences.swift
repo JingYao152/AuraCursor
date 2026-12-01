@@ -45,6 +45,7 @@ public struct AuraPreferences: Codable, Equatable, Sendable {
     public var appearanceAutoSwitchEnabled: Bool
     public var lightSchemeID: UUID?
     public var darkSchemeID: UUID?
+    public var globalHotkeysEnabled: Bool
 
     public init(
         autoApplyOnDrop: Bool = false,
@@ -53,7 +54,8 @@ public struct AuraPreferences: Codable, Equatable, Sendable {
         isLeftHandedMode: Bool = false,
         appearanceAutoSwitchEnabled: Bool = false,
         lightSchemeID: UUID? = nil,
-        darkSchemeID: UUID? = nil
+        darkSchemeID: UUID? = nil,
+        globalHotkeysEnabled: Bool = true
     ) {
         self.autoApplyOnDrop = autoApplyOnDrop
         self.libraryViewMode = libraryViewMode
@@ -62,6 +64,7 @@ public struct AuraPreferences: Codable, Equatable, Sendable {
         self.appearanceAutoSwitchEnabled = appearanceAutoSwitchEnabled
         self.lightSchemeID = lightSchemeID
         self.darkSchemeID = darkSchemeID
+        self.globalHotkeysEnabled = globalHotkeysEnabled
     }
 
     public init(from decoder: Decoder) throws {
@@ -73,6 +76,7 @@ public struct AuraPreferences: Codable, Equatable, Sendable {
         self.appearanceAutoSwitchEnabled = try container.decodeIfPresent(Bool.self, forKey: .appearanceAutoSwitchEnabled) ?? false
         self.lightSchemeID = try container.decodeIfPresent(UUID.self, forKey: .lightSchemeID)
         self.darkSchemeID = try container.decodeIfPresent(UUID.self, forKey: .darkSchemeID)
+        self.globalHotkeysEnabled = try container.decodeIfPresent(Bool.self, forKey: .globalHotkeysEnabled) ?? true
     }
 
     public static let `default` = AuraPreferences()

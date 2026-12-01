@@ -16,10 +16,16 @@ final class PreferencesAndSchemesTests: XCTestCase {
         let updated = AuraPreferences(
             autoApplyOnDrop: true,
             libraryViewMode: .flat,
-            libraryFilter: .needsCalibration
+            libraryFilter: .needsCalibration,
+            globalHotkeysEnabled: false
         )
         store.save(updated)
         XCTAssertEqual(store.load(), updated)
+
+        // 旧版不含 globalHotkeysEnabled 字段的 JSON 应向后兼容默认开启全局热键
+        let legacyJSON = Data(#"{"autoApplyOnDrop":false,"libraryFilter":"all","libraryViewMode":"flat"}"#.utf8)
+        let decodedLegacy = try? JSONDecoder().decode(AuraPreferences.self, from: legacyJSON)
+        XCTAssertEqual(decodedLegacy?.globalHotkeysEnabled, true)
 
         store.clear()
         XCTAssertEqual(store.load(), .default)
