@@ -718,6 +718,9 @@ extension CursorController {
     }
 
     func deleteSavedScheme(id: UUID) {
+        if activeAppRule?.targetSchemeID == id {
+            exitActiveAppRuleOverride(reason: "scheme_deleted")
+        }
         savedSchemes.removeAll { $0.id == id }
         savedSchemeStore.save(savedSchemes)
         if activeSavedSchemeID == id { activeSavedSchemeID = nil }

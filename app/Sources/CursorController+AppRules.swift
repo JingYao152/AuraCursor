@@ -167,6 +167,47 @@ extension CursorController {
             retryWorkItem = nil
             applyGeneration &+= 1
             applyTemporaryOverrideMap(map, rule: rule)
+
+        case .applyScheme:
+            guard let schemeID = rule.targetSchemeID,
+                  let scheme = savedSchemes.first(where: { $0.id == schemeID }) else {
+                diagnosticLogger.log(
+                    kind: .lifecycleEvent,
+                    status: "app_rule_skipped",
+                    detail: "target scheme missing"
+                )
+                if activeAppRule != nil {
+                    exitActiveAppRuleOverride(reason: "target_unavailable")
+                }
+                return
+            }
+            let resolved = scheme.resolvedMap()
+            var map: [CursorRole: LibraryEntry] = [:]
+            for role in CursorRole.systemApplicableRoles where canApply(role: role) {
+                guard let entryID = resolved[role],
+                      let entry = library.entry(id: entryID),
+                      let cursor = try? makeImportedCursor(entry: entry),
+                      !cursor.needsCalibration else {
+                    continue
+                }
+                map[role] = entry
+            }
+            guard !map.isEmpty else {
+                diagnosticLogger.log(
+                    kind: .lifecycleEvent,
+                    status: "app_rule_skipped",
+                    detail: "target scheme entries unavailable or uncalibrated"
+                )
+                if activeAppRule != nil {
+                    exitActiveAppRuleOverride(reason: "target_unavailable")
+                }
+                return
+            }
+            pendingBaselineRestoreAfterHealthRecovery = false
+            retryWorkItem?.cancel()
+            retryWorkItem = nil
+            applyGeneration &+= 1
+            applyTemporaryOverrideMap(map, rule: rule)
         }
     }
 
