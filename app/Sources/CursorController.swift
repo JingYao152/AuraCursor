@@ -370,6 +370,7 @@ final class CursorController: ObservableObject {
     @Published var hotkeyRegistrationResult: GlobalHotkeyManager.RegistrationResult = .inactive
     @Published var preferences: AuraPreferences = .default
     @Published var savedSchemes: [SavedCursorScheme] = []
+    @Published var lastBatchVisualEffectUndoSnapshot: [UUID: CursorVisualEffect?]?
     @Published var activeSavedSchemeID: UUID?
     @Published var previousSavedSchemeID: UUID?
     @Published var accessibilityPointerConflict: AccessibilityPointerConflict?

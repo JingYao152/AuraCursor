@@ -254,6 +254,24 @@ final class CursorLibrary: ObservableObject {
         return updated[index]
     }
 
+    func updateVisualEffect(forIDs ids: [UUID], effect: CursorVisualEffect) throws -> [LibraryEntry] {
+        let idSet = Set(ids)
+        guard !idSet.isEmpty else { return [] }
+        let normalizedEffect: CursorVisualEffect? = effect.isIdentity ? nil : effect
+        var updated = entries
+        var changedEntries: [LibraryEntry] = []
+        for index in updated.indices where idSet.contains(updated[index].id) {
+            if updated[index].visualEffect != normalizedEffect {
+                updated[index].visualEffect = normalizedEffect
+                changedEntries.append(updated[index])
+            }
+        }
+        guard !changedEntries.isEmpty else { return [] }
+        try save(updated)
+        entries = updated
+        return changedEntries
+    }
+
     @discardableResult
     func remove(id: UUID) throws -> LibraryEntry? {
         guard let index = entries.firstIndex(where: { $0.id == id }) else { return nil }

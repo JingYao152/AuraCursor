@@ -13,6 +13,20 @@ public struct CursorTintPreset: Identifiable, Equatable, Sendable {
     }
 }
 
+public struct CursorVisualStylePreset: Identifiable, Equatable, Sendable {
+    public let id: String
+    public let name: String
+    public let subtitle: String
+    public let effect: CursorVisualEffect
+
+    public init(id: String, name: String, subtitle: String, effect: CursorVisualEffect) {
+        self.id = id
+        self.name = name
+        self.subtitle = subtitle
+        self.effect = effect
+    }
+}
+
 public struct CursorVisualEffect: Codable, Equatable, Hashable, Sendable {
     public var tintHex: String?
     public var tintIntensity: Double
@@ -29,6 +43,45 @@ public struct CursorVisualEffect: Codable, Equatable, Hashable, Sendable {
         CursorTintPreset(name: "绯红", hex: "#EF4444"),
         CursorTintPreset(name: "纯白", hex: "#FFFFFF"),
         CursorTintPreset(name: "曜石", hex: "#14181F")
+    ]
+
+    public static let stylePresets: [CursorVisualStylePreset] = [
+        CursorVisualStylePreset(
+            id: "original",
+            name: "还原原色",
+            subtitle: "移除着色与柔和阴影",
+            effect: .none
+        ),
+        CursorVisualStylePreset(
+            id: "cyber-cyan",
+            name: "赛博青光",
+            subtitle: "高通透青色光感 + 轻度投影",
+            effect: CursorVisualEffect(tintHex: "#06B6D4", tintIntensity: 0.82, shadowOpacity: 0.36)
+        ),
+        CursorVisualStylePreset(
+            id: "warm-amber",
+            name: "暖琥珀",
+            subtitle: "温暖琥珀金 + 柔和轮廓投影",
+            effect: CursorVisualEffect(tintHex: "#F59E0B", tintIntensity: 0.78, shadowOpacity: 0.38)
+        ),
+        CursorVisualStylePreset(
+            id: "high-contrast-yellow",
+            name: "护眼高对比黄",
+            subtitle: "深色背景高可见度 + 强阴影",
+            effect: CursorVisualEffect(tintHex: "#FACC15", tintIntensity: 0.90, shadowOpacity: 0.48)
+        ),
+        CursorVisualStylePreset(
+            id: "vector-violet",
+            name: "矢量柔光紫",
+            subtitle: "柔和紫罗兰 + 均衡立体投影",
+            effect: CursorVisualEffect(tintHex: "#8B5CF6", tintIntensity: 0.78, shadowOpacity: 0.42)
+        ),
+        CursorVisualStylePreset(
+            id: "obsidian-shadow",
+            name: "曜石投影",
+            subtitle: "保留原色纹理，仅增强深色投影",
+            effect: CursorVisualEffect(tintHex: nil, tintIntensity: 0.78, shadowOpacity: 0.50)
+        )
     ]
 
     public init(

@@ -472,6 +472,196 @@ extension CursorController {
         }
     }
 
+    func packGroupEntries(for entryID: UUID) -> [LibraryEntry] {
+        guard let target = library.entry(id: entryID),
+              let packID = target.packID else { return [] }
+        let packEntries = library.entries.filter { $0.packID == packID }
+        let distinctSchemes = Set(packEntries.compactMap(\.schemeName))
+        if distinctSchemes.count > 1, let schemeName = target.schemeName {
+            return packEntries.filter { $0.schemeName == schemeName }
+        }
+        return packEntries
+    }
+
+    func applyVisualEffect(_ effect: CursorVisualEffect, toPackID packID: UUID, schemeName: String? = nil) {
+        let packEntries = library.entries.filter { $0.packID == packID }
+        let distinctSchemes = Set(packEntries.compactMap(\.schemeName))
+        let scopedEntries: [LibraryEntry]
+        if distinctSchemes.count > 1, let schemeName {
+            scopedEntries = packEntries.filter { $0.schemeName == schemeName }
+        } else {
+            scopedEntries = packEntries
+        }
+        let ids = scopedEntries.map(\.id)
+        guard !ids.isEmpty else { return }
+        applyVisualEffectBatch(effect, toEntryIDs: ids, scopeLabel: "整套指针包", recordUndo: true)
+    }
+
+    func applyVisualEffectToAllAppliedRoles(_ effect: CursorVisualEffect) {
+        let baselineSource = hasActiveAppRuleOverride ? baselineEntriesByRole : appliedEntryIDsByRole
+        let ids = Array(Set(baselineSource.values))
+        guard !ids.isEmpty else {
+            errorMessage = "当前没有已应用的系统光标角色。"
+            return
+        }
+        applyVisualEffectBatch(effect, toEntryIDs: ids, scopeLabel: "全部已应用角色", recordUndo: true)
+    }
+
+    func undoLastBatchVisualEffect() {
+        guard let snapshot = lastBatchVisualEffectUndoSnapshot, !snapshot.isEmpty else { return }
+        var restoredCount = 0
+        var changedEntries: [LibraryEntry] = []
+
+        do {
+            for (entryID, previousEffect) in snapshot {
+                let targetEffect = previousEffect ?? .none
+                if let updated = try library.updateVisualEffect(id: entryID, effect: targetEffect) {
+                    changedEntries.append(updated)
+                    restoredCount += 1
+                }
+            }
+        } catch {
+            errorMessage = "撤销批量视觉效果失败：\(error.localizedDescription)"
+            return
+        }
+
+        lastBatchVisualEffectUndoSnapshot = nil
+        syncVisualEffectUpdates(changedEntries: changedEntries, affectedScopeLabel: "撤销上次批量调色", restoredCountOverride: restoredCount)
+    }
+
+    private func applyVisualEffectBatch(
+        _ effect: CursorVisualEffect,
+        toEntryIDs targetIDs: [UUID],
+        scopeLabel: String,
+        recordUndo: Bool
+    ) {
+        let uniqueIDs = Array(Set(targetIDs))
+        let targetIDSet = Set(uniqueIDs)
+        let targetEntries = library.entries.filter { targetIDSet.contains($0.id) }
+        guard !targetEntries.isEmpty else { return }
+
+        let baselineSource = hasActiveAppRuleOverride ? baselineEntriesByRole : appliedEntryIDsByRole
+        let affectedRoles: [CursorRole] = CursorRole.systemApplicableRoles.filter { role in
+            guard let entryID = baselineSource[role], targetIDSet.contains(entryID) else {
+                return false
+            }
+            // 若当前激活了按应用规则临时覆盖，且该角色已被规则接管，则不破坏当前前台规则显示
+            if hasActiveAppRuleOverride, appliedEntryIDsByRole[role] != entryID {
+                return false
+            }
+            return true
+        }
+
+        // 预检受影响已应用角色，避免无效文件在落盘后才失败
+        let normalizedEffect: CursorVisualEffect? = effect.isIdentity ? nil : effect
+        if healthState.canApply && !affectedRoles.isEmpty {
+            for role in affectedRoles where canApply(role: role) {
+                guard let entryID = baselineSource[role],
+                      var previewEntry = library.entry(id: entryID) else { continue }
+                previewEntry.visualEffect = normalizedEffect
+                do {
+                    _ = try makeImportedCursor(entry: previewEntry)
+                } catch {
+                    errorMessage = "预检「\(previewEntry.fileName)」失败，未执行批量修改：\(error.localizedDescription)"
+                    return
+                }
+            }
+        }
+
+        var snapshot: [UUID: CursorVisualEffect?]?
+        if recordUndo {
+            var map: [UUID: CursorVisualEffect?] = [:]
+            for entry in targetEntries {
+                map[entry.id] = entry.visualEffect
+            }
+            snapshot = map
+        }
+
+        do {
+            let changedEntries = try library.updateVisualEffect(forIDs: uniqueIDs, effect: effect)
+            guard !changedEntries.isEmpty else {
+                lifecycleNotice = "\(scopeLabel)已处于目标视觉效果，无需重复更新。"
+                return
+            }
+            if let snapshot {
+                lastBatchVisualEffectUndoSnapshot = snapshot
+            }
+            syncVisualEffectUpdates(changedEntries: changedEntries, affectedScopeLabel: scopeLabel)
+        } catch {
+            errorMessage = "批量调整视觉效果失败：\(error.localizedDescription)"
+        }
+    }
+
+    private func syncVisualEffectUpdates(
+        changedEntries: [LibraryEntry],
+        affectedScopeLabel: String,
+        restoredCountOverride: Int? = nil
+    ) {
+        let changedIDSet = Set(changedEntries.map(\.id))
+        for entry in changedEntries {
+            if let reloaded = try? makeImportedCursor(entry: entry) {
+                if item?.id == entry.id {
+                    item = reloaded
+                }
+                cacheSummary(for: entry, asset: reloaded.asset, needsCalibration: reloaded.needsCalibration)
+            }
+        }
+
+        let baselineSource = hasActiveAppRuleOverride ? baselineEntriesByRole : appliedEntryIDsByRole
+        let rolesToRefresh = CursorRole.systemApplicableRoles.filter { role in
+            guard let entryID = baselineSource[role], changedIDSet.contains(entryID) else {
+                return false
+            }
+            if hasActiveAppRuleOverride, appliedEntryIDsByRole[role] != entryID {
+                return false
+            }
+            return true
+        }
+
+        var succeededCount = 0
+        var failedRoles: [String] = []
+        if healthState.canApply && !rolesToRefresh.isEmpty {
+            retryWorkItem?.cancel()
+            retryWorkItem = nil
+            applyGeneration &+= 1
+
+            for role in rolesToRefresh where canApply(role: role) {
+                guard let entryID = baselineSource[role],
+                      let updatedEntry = library.entry(id: entryID),
+                      let reloaded = try? makeImportedCursor(entry: updatedEntry) else {
+                    failedRoles.append(role.shortBadgeName)
+                    continue
+                }
+                let key = cgsKey(for: role)
+                do {
+                    let result = try registerCursorToSystem(
+                        reloaded,
+                        role: role,
+                        key: key,
+                        refresh: false,
+                        allowSnapshotCreation: false
+                    )
+                    appliedExpectationsByRole[role] = result.expectation
+                    succeededCount += 1
+                } catch {
+                    failedRoles.append(role.shortBadgeName)
+                }
+            }
+            if succeededCount > 0 {
+                engine.refreshCursor()
+            }
+        }
+
+        let count = restoredCountOverride ?? changedEntries.count
+        if !failedRoles.isEmpty {
+            errorMessage = "\(affectedScopeLabel)已保存 \(count) 项，但以下系统角色刷新失败：\(failedRoles.joined(separator: "、"))。"
+        } else if succeededCount > 0 {
+            lifecycleNotice = "\(affectedScopeLabel)已更新 \(count) 项视觉效果，并同步刷新 \(succeededCount) 个已应用系统角色。"
+        } else {
+            lifecycleNotice = "\(affectedScopeLabel)已更新 \(count) 项视觉效果。"
+        }
+    }
+
     func setLeftHandedMode(_ enabled: Bool) {
         guard preferences.isLeftHandedMode != enabled else { return }
         preferences.isLeftHandedMode = enabled

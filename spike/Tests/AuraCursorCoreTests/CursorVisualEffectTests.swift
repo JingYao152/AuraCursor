@@ -72,6 +72,23 @@ final class CursorVisualEffectTests: XCTestCase {
         XCTAssertEqual(decoded, valid)
     }
 
+    func testStylePresetsValidationAndBatchRender() throws {
+        XCTAssertGreaterThanOrEqual(CursorVisualEffect.stylePresets.count, 5)
+        let img = makeTestImage(width: 24, height: 24)
+        for preset in CursorVisualEffect.stylePresets {
+            if let hex = preset.effect.tintHex {
+                XCTAssertEqual(hex, CursorVisualEffect.normalizedHex(hex))
+            }
+            XCTAssertGreaterThanOrEqual(preset.effect.tintIntensity, 0.0)
+            XCTAssertLessThanOrEqual(preset.effect.tintIntensity, 1.0)
+            XCTAssertGreaterThanOrEqual(preset.effect.shadowOpacity, 0.0)
+            XCTAssertLessThanOrEqual(preset.effect.shadowOpacity, 0.65)
+            let rendered = try XCTUnwrap(CursorVisualEffect.apply(preset.effect, to: img))
+            XCTAssertEqual(rendered.width, 24)
+            XCTAssertEqual(rendered.height, 24)
+        }
+    }
+
     private func makeTestImage(width: Int, height: Int) -> CGImage {
         let ctx = CGContext(
             data: nil,
