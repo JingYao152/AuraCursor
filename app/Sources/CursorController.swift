@@ -479,7 +479,15 @@ final class CursorController: ObservableObject {
         sessionState = sessionStore.load()
         appRuleConfig = appRuleStore.load()
         preferences = preferencesStore.load()
-        savedSchemes = savedSchemeStore.load()
+        let loadedSchemes = savedSchemeStore.load()
+        let sanitizedSchemes = SavedSchemeStore.sanitizeHotkeys(
+            in: loadedSchemes,
+            reservedShortcuts: [preferences.emergencyRestoreHotkey, preferences.cycleSchemeHotkey]
+        )
+        savedSchemes = sanitizedSchemes.schemes
+        if sanitizedSchemes.changed {
+            savedSchemeStore.save(savedSchemes)
+        }
         currentCursorScale = CursorScaleBounds.clamp(engine.currentCursorScale())
         loginItemManager.refreshStatus(expectedEnabled: sessionState.wantsLaunchAtLogin)
         runHealthCheck()
@@ -492,6 +500,9 @@ final class CursorController: ObservableObject {
             },
             onCycleScheme: { [weak self] in
                 self?.cycleToNextSavedScheme()
+            },
+            onApplyScheme: { [weak self] schemeID in
+                self?.applySavedScheme(id: schemeID)
             }
         )
         hotkeyRegistrationResult = hotkeyManager?.apply(

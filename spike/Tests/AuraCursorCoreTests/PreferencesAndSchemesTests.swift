@@ -177,4 +177,89 @@ final class PreferencesAndSchemesTests: XCTestCase {
         XCTAssertEqual(decodedSanitized.emergencyRestoreHotkey, .defaultEmergencyRestore)
         XCTAssertEqual(decodedSanitized.cycleSchemeHotkey, .defaultCycleScheme)
     }
+
+    func testSavedSchemeHotkeyCompatibilityUpsertPreservationAndSanitization() throws {
+        let hotkey1 = GlobalHotkeyShortcut(
+            keyCode: 18, // 1
+            carbonModifiers: GlobalHotkeyShortcut.cmdFlag | GlobalHotkeyShortcut.optionFlag
+        )
+        let hotkey2 = GlobalHotkeyShortcut(
+            keyCode: 19, // 2
+            carbonModifiers: GlobalHotkeyShortcut.cmdFlag | GlobalHotkeyShortcut.optionFlag
+        )
+
+        // 1. 旧版不含 hotkey 的 schemes.json 向后兼容
+        let legacyID = UUID()
+        let legacyJSON = Data("""
+        [
+          {
+            "id": "\(legacyID.uuidString)",
+            "name": "旧方案",
+            "roleEntries": {},
+            "createdAt": 0,
+            "updatedAt": 0
+          }
+        ]
+        """.utf8)
+        let decodedLegacy = try JSONDecoder().decode([SavedCursorScheme].self, from: legacyJSON)
+        XCTAssertEqual(decodedLegacy.count, 1)
+        XCTAssertNil(decodedLegacy[0].hotkey)
+
+        // 2. 非法 hotkey 解码自动清洗为 nil
+        let invalidHotkeyJSON = Data("""
+        [
+          {
+            "id": "\(UUID().uuidString)",
+            "name": "非法热键方案",
+            "roleEntries": {},
+            "hotkey": { "keyCode": 15, "carbonModifiers": 0 },
+            "createdAt": 0,
+            "updatedAt": 0
+          }
+        ]
+        """.utf8)
+        let decodedInvalid = try JSONDecoder().decode([SavedCursorScheme].self, from: invalidHotkeyJSON)
+        XCTAssertNil(decodedInvalid[0].hotkey)
+
+        // 3. upsert 同名覆盖时保留原 id 与 hotkey
+        let original = SavedCursorScheme(
+            id: UUID(),
+            name: "工作流",
+            roleEntries: [CursorRole.arrow.rawValue: UUID()],
+            hotkey: hotkey1
+        )
+        let newArrowID = UUID()
+        let overwriteByName = SavedCursorScheme(
+            name: "  工作流 ",
+            roleEntries: [CursorRole.arrow.rawValue: newArrowID]
+        )
+        let upserted = SavedSchemeStore.upsert(overwriteByName, in: [original])
+        XCTAssertEqual(upserted.count, 1)
+        XCTAssertEqual(upserted[0].id, original.id)
+        XCTAssertEqual(upserted[0].hotkey, hotkey1)
+        XCTAssertEqual(upserted[0].roleEntries[CursorRole.arrow.rawValue], newArrowID)
+
+        // 4. sanitizeHotkeys 清洗与系统热键冲突及跨方案重复
+        let schemeA = SavedCursorScheme(name: "A", roleEntries: [:], hotkey: hotkey1)
+        let schemeB = SavedCursorScheme(name: "B", roleEntries: [:], hotkey: hotkey1) // 与 A 重复
+        let schemeC = SavedCursorScheme(name: "C", roleEntries: [:], hotkey: .defaultEmergencyRestore) // 与系统热键冲突
+        let schemeD = SavedCursorScheme(name: "D", roleEntries: [:], hotkey: hotkey2)
+
+        let sanitized = SavedSchemeStore.sanitizeHotkeys(
+            in: [schemeA, schemeB, schemeC, schemeD],
+            reservedShortcuts: [.defaultEmergencyRestore, .defaultCycleScheme]
+        )
+        XCTAssertTrue(sanitized.changed)
+        XCTAssertEqual(sanitized.schemes[0].hotkey, hotkey1)
+        XCTAssertNil(sanitized.schemes[1].hotkey)
+        XCTAssertNil(sanitized.schemes[2].hotkey)
+        XCTAssertEqual(sanitized.schemes[3].hotkey, hotkey2)
+
+        // 5. validate(against: [GlobalHotkeyShortcut]) 集合查重
+        if case .failure(let err) = hotkey1.validate(against: [hotkey2, hotkey1]) {
+            XCTAssertEqual(err, .duplicateBinding)
+        } else {
+            XCTFail("应拦截集合中的重复快捷键")
+        }
+    }
 }

@@ -18,9 +18,16 @@ extension CursorController {
     }
 
     var currentHotkeyBindings: GlobalHotkeyManager.Bindings {
-        GlobalHotkeyManager.Bindings(
+        var schemeHotkeys: [UUID: GlobalHotkeyShortcut] = [:]
+        for scheme in savedSchemes {
+            if let shortcut = scheme.hotkey {
+                schemeHotkeys[scheme.id] = shortcut
+            }
+        }
+        return GlobalHotkeyManager.Bindings(
             emergencyRestore: preferences.emergencyRestoreHotkey,
-            cycleScheme: preferences.cycleSchemeHotkey
+            cycleScheme: preferences.cycleSchemeHotkey,
+            schemeHotkeys: schemeHotkeys
         )
     }
 
@@ -86,6 +93,9 @@ extension CursorController {
     func updateGlobalHotkey(_ newShortcut: GlobalHotkeyShortcut, for action: GlobalHotkeyAction) -> String? {
         let otherAction: GlobalHotkeyAction = (action == .emergencyRestore) ? .cycleScheme : .emergencyRestore
         let otherShortcut = hotkeyShortcut(for: otherAction)
+        if let conflictingScheme = savedSchemes.first(where: { $0.hotkey == newShortcut }) {
+            return "该快捷键已被方案「\(conflictingScheme.name)」占用，请选择其他组合。"
+        }
         if case .failure(let validationError) = newShortcut.validate(against: otherShortcut) {
             return validationError.localizedDescription
         }
@@ -128,53 +138,172 @@ extension CursorController {
     }
 
     @discardableResult
+    func updateSchemeHotkey(_ newShortcut: GlobalHotkeyShortcut?, for schemeID: UUID) -> String? {
+        guard let index = savedSchemes.firstIndex(where: { $0.id == schemeID }) else {
+            return "未找到对应的已保存方案。"
+        }
+        let schemeName = savedSchemes[index].name
+        let oldShortcut = savedSchemes[index].hotkey
+
+        if let newShortcut {
+            if newShortcut == preferences.emergencyRestoreHotkey || newShortcut == preferences.cycleSchemeHotkey {
+                return GlobalHotkeyValidationError.duplicateBinding.localizedDescription
+            }
+            if let conflictingScheme = savedSchemes.first(where: { $0.id != schemeID && $0.hotkey == newShortcut }) {
+                return "该快捷键已被方案「\(conflictingScheme.name)」占用，请选择其他组合。"
+            }
+            let conflicts = [preferences.emergencyRestoreHotkey, preferences.cycleSchemeHotkey]
+                + savedSchemes.filter { $0.id != schemeID }.compactMap(\.hotkey)
+            if case .failure(let validationError) = newShortcut.validate(against: conflicts) {
+                return validationError.localizedDescription
+            }
+        }
+
+        let alreadyEffective = (oldShortcut == newShortcut)
+            && (newShortcut == nil || !preferences.globalHotkeysEnabled || hotkeyRegistrationResult.isSchemeRegistered(schemeID))
+        guard !alreadyEffective else { return nil }
+
+        guard preferences.globalHotkeysEnabled else {
+            savedSchemes[index].hotkey = newShortcut
+            savedSchemes[index].updatedAt = Date()
+            savedSchemeStore.save(savedSchemes)
+            _ = hotkeyManager?.apply(enabled: false, bindings: currentHotkeyBindings)
+            if let newShortcut {
+                lifecycleNotice = "已保存方案「\(schemeName)」快捷键为 \(newShortcut.displayString)（开启全局热键后生效）。"
+            } else {
+                lifecycleNotice = "已清除方案「\(schemeName)」的直达快捷键。"
+            }
+            return nil
+        }
+
+        guard let manager = hotkeyManager else {
+            return "全局热键管理器尚未就绪。"
+        }
+
+        let outcome = manager.updateSchemeBinding(newShortcut, for: schemeID)
+        hotkeyRegistrationResult = outcome.registrationResult
+
+        switch outcome {
+        case .updated:
+            savedSchemes[index].hotkey = newShortcut
+            savedSchemes[index].updatedAt = Date()
+            savedSchemeStore.save(savedSchemes)
+            if let newShortcut {
+                lifecycleNotice = "已将方案「\(schemeName)」快捷键更新为 \(newShortcut.displayString)。"
+            } else {
+                lifecycleNotice = "已清除方案「\(schemeName)」的直达快捷键。"
+            }
+            return nil
+        case .rolledBack:
+            let newLabel = newShortcut?.displayString ?? ""
+            let fallbackText = oldShortcut.map { "已自动保持原快捷键 \($0.displayString)" } ?? "已保持未绑定"
+            let message = "快捷键 \(newLabel) 已被系统或其他应用占用，\(fallbackText)。"
+            errorMessage = message
+            return message
+        case .rollbackFailed:
+            let newLabel = newShortcut?.displayString ?? ""
+            let oldLabel = oldShortcut?.displayString ?? "原绑定"
+            let message = "快捷键 \(newLabel) 已被占用，且 \(oldLabel) 回滚注册失败，请重新选择其他组合。"
+            errorMessage = message
+            return message
+        }
+    }
+
+    func clearAllSchemeHotkeys() {
+        var changed = false
+        for idx in savedSchemes.indices where savedSchemes[idx].hotkey != nil {
+            savedSchemes[idx].hotkey = nil
+            savedSchemes[idx].updatedAt = Date()
+            changed = true
+        }
+        guard changed else { return }
+        savedSchemeStore.save(savedSchemes)
+        hotkeyRegistrationResult = hotkeyManager?.apply(
+            enabled: preferences.globalHotkeysEnabled,
+            bindings: currentHotkeyBindings,
+            clearSuspension: true
+        ) ?? .inactive
+        lifecycleNotice = "已清除全部已保存方案的直达快捷键。"
+    }
+
+    @discardableResult
     func resetGlobalHotkey(for action: GlobalHotkeyAction) -> String? {
         updateGlobalHotkey(action.defaultShortcut, for: action)
     }
 
     @discardableResult
     func resetAllGlobalHotkeys() -> String? {
-        let defaults = GlobalHotkeyManager.Bindings.default
+        let defaultRestore = GlobalHotkeyShortcut.defaultEmergencyRestore
+        let defaultCycle = GlobalHotkeyShortcut.defaultCycleScheme
+        let defaultReserved = [defaultRestore, defaultCycle]
+
+        var clearedSchemeNames: [String] = []
+        for idx in savedSchemes.indices {
+            if let hk = savedSchemes[idx].hotkey, defaultReserved.contains(hk) {
+                clearedSchemeNames.append(savedSchemes[idx].name)
+                savedSchemes[idx].hotkey = nil
+                savedSchemes[idx].updatedAt = Date()
+            }
+        }
+        if !clearedSchemeNames.isEmpty {
+            savedSchemeStore.save(savedSchemes)
+        }
+
+        let targetBindings = GlobalHotkeyManager.Bindings(
+            emergencyRestore: defaultRestore,
+            cycleScheme: defaultCycle,
+            schemeHotkeys: Dictionary(
+                uniqueKeysWithValues: savedSchemes.compactMap { scheme in
+                    scheme.hotkey.map { (scheme.id, $0) }
+                }
+            )
+        )
+
         let oldBindings = currentHotkeyBindings
-        let alreadyEffective = (oldBindings == defaults)
+        let alreadyEffective = (oldBindings == targetBindings)
+            && clearedSchemeNames.isEmpty
             && (!preferences.globalHotkeysEnabled || hotkeyRegistrationResult.allRegistered)
         guard !alreadyEffective else { return nil }
 
+        let clearedSuffix = clearedSchemeNames.isEmpty
+            ? ""
+            : "（已自动清除与默认热键冲突的方案绑定：\(clearedSchemeNames.joined(separator: "、"))）"
+
         if !preferences.globalHotkeysEnabled {
-            preferences.emergencyRestoreHotkey = defaults.emergencyRestore
-            preferences.cycleSchemeHotkey = defaults.cycleScheme
+            preferences.emergencyRestoreHotkey = defaultRestore
+            preferences.cycleSchemeHotkey = defaultCycle
             preferencesStore.save(preferences)
             hotkeyRegistrationResult = hotkeyManager?.apply(
                 enabled: false,
-                bindings: defaults,
+                bindings: targetBindings,
                 clearSuspension: true
             ) ?? .inactive
-            lifecycleNotice = "已将全局热键恢复默认（\(defaults.emergencyRestore.displayString) / \(defaults.cycleScheme.displayString)）。"
+            lifecycleNotice = "已将系统全局热键恢复默认（\(defaultRestore.displayString) / \(defaultCycle.displayString)）\(clearedSuffix)。"
             return nil
         }
 
         let result = hotkeyManager?.apply(
             enabled: true,
-            bindings: defaults,
+            bindings: targetBindings,
             clearSuspension: true
         ) ?? .inactive
         hotkeyRegistrationResult = result
-        preferences.emergencyRestoreHotkey = defaults.emergencyRestore
-        preferences.cycleSchemeHotkey = defaults.cycleScheme
+        preferences.emergencyRestoreHotkey = defaultRestore
+        preferences.cycleSchemeHotkey = defaultCycle
         preferencesStore.save(preferences)
 
         if result.allRegistered {
-            lifecycleNotice = "已将全局热键恢复默认（\(defaults.emergencyRestore.displayString) / \(defaults.cycleScheme.displayString)）。"
+            lifecycleNotice = "已将系统全局热键恢复默认（\(defaultRestore.displayString) / \(defaultCycle.displayString)）\(clearedSuffix)。"
             return nil
         } else if result.anyRegistered {
             let conflictLabel = result.restoreRegistered
-                ? defaults.cycleScheme.displayString
-                : defaults.emergencyRestore.displayString
-            let msg = "已恢复默认配置，但 \(conflictLabel) 当前被系统或其他应用占用。"
+                ? defaultCycle.displayString
+                : defaultRestore.displayString
+            let msg = "已恢复默认配置，但 \(conflictLabel) 当前被系统或其他应用占用\(clearedSuffix)。"
             lifecycleNotice = msg
             return msg
         } else {
-            let msg = "已恢复默认配置，但 \(defaults.emergencyRestore.displayString) 与 \(defaults.cycleScheme.displayString) 当前均被占用。"
+            let msg = "已恢复默认配置，但 \(defaultRestore.displayString) 与 \(defaultCycle.displayString) 当前均被占用\(clearedSuffix)。"
             errorMessage = msg
             return msg
         }
@@ -206,6 +335,11 @@ extension CursorController {
         guard let prevID = previousSavedSchemeID,
               prevID != activeSavedScheme?.id else { return nil }
         return savedSchemes.first(where: { $0.id == prevID })
+    }
+
+    func applySavedScheme(id: UUID) {
+        guard let scheme = savedSchemes.first(where: { $0.id == id }) else { return }
+        applySavedScheme(scheme)
     }
 
     func switchToPreviousSavedScheme() {
@@ -398,6 +532,10 @@ extension CursorController {
         savedSchemeStore.save(savedSchemes)
         if activeSavedSchemeID == id { activeSavedSchemeID = nil }
         if previousSavedSchemeID == id { previousSavedSchemeID = nil }
+        let outcome = hotkeyManager?.updateSchemeBinding(nil, for: id)
+        hotkeyRegistrationResult = preferences.globalHotkeysEnabled
+            ? (outcome?.registrationResult ?? .inactive)
+            : .inactive
         var prefsChanged = false
         if preferences.lightSchemeID == id {
             preferences.lightSchemeID = nil
