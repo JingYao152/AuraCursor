@@ -1,0 +1,68 @@
+name: AuraCursor CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-verify:
+    name: macOS 15 Test, Build & Unsigned Release Gate
+    runs-on: macos-15
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen --version
+
+      - name: Run core unit & corpus regression tests
+        run: |
+          cd spike
+          swift test --disable-sandbox
+
+      - name: Run static guardrails & metadata quick preflight
+        run: ./scripts/preflight-release.sh --quick --skip-tests
+
+      - name: Generate Xcode project & build Debug
+        run: |
+          cd app
+          xcodegen generate
+          xcodebuild \
+            -project AuraCursor.xcodeproj \
+            -scheme AuraCursor \
+            -configuration Debug \
+            build
+
+      - name: Archive unsigned Release & verify Hardened Runtime + SHA-256
+        run: |
+          ./scripts/release.sh --unsigned --skip-tests
+          APP_OUT="dist/AuraCursor.app"
+          codesign --verify --deep --strict "$APP_OUT"
+          CODESIGN_INFO="$(codesign -dvv "$APP_OUT" 2>&1)"
+          grep -Eq '^CodeDirectory .*flags=0x[0-9a-fA-F]+\([^)]*runtime[^)]*\)' <<< "$CODESIGN_INFO"
+          VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP_OUT/Contents/Info.plist")"
+          BUILD="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP_OUT/Contents/Info.plist")"
+          [[ -n "$VERSION" && "$VERSION" != *'$('* ]]
+          [[ -n "$BUILD" && "$BUILD" != *'$('* ]]
+          ZIP_NAME="AuraCursor-${VERSION}-b${BUILD}-macos.zip"
+          (cd dist && shasum -a 256 -c "${ZIP_NAME}.sha256")

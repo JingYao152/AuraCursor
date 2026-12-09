@@ -5,18 +5,24 @@ ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 APP_DIR="$ROOT_DIR/app"
 DIST_DIR="$ROOT_DIR/dist"
 UNSIGNED=0
+SKIP_TESTS=0
 
 for arg in "$@"; do
   case "$arg" in
     --unsigned) UNSIGNED=1 ;;
+    --skip-tests) SKIP_TESTS=1 ;;
     -h|--help)
       cat <<'USAGE'
-Usage: ./scripts/release.sh [--unsigned]
+Usage: ./scripts/release.sh [--unsigned] [--skip-tests]
 
-Environment variables (required unless --unsigned is passed):
-  DEVELOPER_ID_APP   e.g. "Developer ID Application: Your Name (TEAMID)"
-  APPLE_TEAM_ID      10-character Apple Team ID
-  NOTARY_PROFILE     keychain profile configured via `xcrun notarytool store-credentials`
+Options:
+  --unsigned    Build & archive with ad-hoc signing + Hardened Runtime for local/CI verification
+  --skip-tests  Skip running `swift test --disable-sandbox` (when already executed by caller/CI)
+
+Environment variables:
+  DEVELOPER_ID_APP   (required unless --unsigned) e.g. "Developer ID Application: Your Name (TEAMID)"
+  APPLE_TEAM_ID      (required unless --unsigned) 10-character Apple Team ID
+  NOTARY_PROFILE     (optional; set to enable Apple notarization & stapling via `xcrun notarytool`)
 USAGE
       exit 0
       ;;
@@ -31,8 +37,12 @@ mkdir -p "$DIST_DIR"
 ARCHIVE_PATH="$DIST_DIR/AuraCursor.xcarchive"
 APP_OUT="$DIST_DIR/AuraCursor.app"
 
-echo "==> 1/5 Running core unit & corpus regression tests..."
-(cd "$ROOT_DIR/spike" && swift test --disable-sandbox)
+if [[ "$SKIP_TESTS" -eq 1 ]]; then
+  echo "==> 1/5 Skipping core unit tests (--skip-tests)."
+else
+  echo "==> 1/5 Running core unit & corpus regression tests..."
+  (cd "$ROOT_DIR/spike" && swift test --disable-sandbox)
+fi
 
 if ! command -v xcodegen >/dev/null 2>&1; then
   echo "Error: xcodegen not found. Install via 'brew install xcodegen'." >&2
@@ -92,6 +102,13 @@ else
 fi
 
 (cd "$DIST_DIR" && shasum -a 256 "$ZIP_NAME" > "$ZIP_NAME.sha256")
+SHA256="$(awk '{print $1}' "$ZIP_PATH.sha256")"
+
 echo "Release artifact ready:"
 echo "  $ZIP_PATH"
 echo "  $ZIP_PATH.sha256"
+echo ""
+echo "Homebrew Cask snippet (packaging/homebrew/auracursor.rb):"
+echo "  version \"${VERSION},${BUILD}\""
+echo "  sha256 \"${SHA256}\""
+echo "  # Release tag convention: v${VERSION}-b${BUILD}"
