@@ -22,32 +22,42 @@ struct GlassSurfaceModifier<S: InsettableShape>: ViewModifier {
                 .overlay(
                     shape.strokeBorder(Color.primary.opacity(0.16), lineWidth: 1)
                 )
-        } else if #available(macOS 26.0, *) {
-            content
-                .glassEffect(nativeGlass, in: shape)
         } else {
-            content
-                .background(materialStyle, in: shape)
-                .overlay(
-                    shape.strokeBorder(
-                        LinearGradient(
-                            colors: [
-                                Color.white.opacity(colorScheme == .dark ? 0.18 : 0.65),
-                                Color.primary.opacity(colorScheme == .dark ? 0.08 : 0.08)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        lineWidth: 1
-                    )
-                )
-                .shadow(
-                    color: Color.black.opacity(colorScheme == .dark ? 0.28 : 0.08),
-                    radius: 10,
-                    x: 0,
-                    y: 4
-                )
+            #if compiler(>=6.2)
+            if #available(macOS 26.0, *) {
+                content
+                    .glassEffect(nativeGlass, in: shape)
+            } else {
+                materialFallback(content)
+            }
+            #else
+            materialFallback(content)
+            #endif
         }
+    }
+
+    private func materialFallback(_ content: Content) -> some View {
+        content
+            .background(materialStyle, in: shape)
+            .overlay(
+                shape.strokeBorder(
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(colorScheme == .dark ? 0.18 : 0.65),
+                            Color.primary.opacity(colorScheme == .dark ? 0.08 : 0.08)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 1
+                )
+            )
+            .shadow(
+                color: Color.black.opacity(colorScheme == .dark ? 0.28 : 0.08),
+                radius: 10,
+                x: 0,
+                y: 4
+            )
     }
 
     private var fallbackSolidColor: Color {
@@ -72,6 +82,7 @@ struct GlassSurfaceModifier<S: InsettableShape>: ViewModifier {
         }
     }
 
+    #if compiler(>=6.2)
     @available(macOS 26.0, *)
     private var nativeGlass: Glass {
         let base: Glass
@@ -85,6 +96,7 @@ struct GlassSurfaceModifier<S: InsettableShape>: ViewModifier {
         }
         return interactive ? base.interactive() : base
     }
+    #endif
 }
 
 struct AuraGlassContainer<Content: View>: View {
@@ -97,6 +109,7 @@ struct AuraGlassContainer<Content: View>: View {
     }
 
     var body: some View {
+        #if compiler(>=6.2)
         if #available(macOS 26.0, *) {
             GlassEffectContainer(spacing: spacing) {
                 content()
@@ -104,6 +117,9 @@ struct AuraGlassContainer<Content: View>: View {
         } else {
             content()
         }
+        #else
+        content()
+        #endif
     }
 }
 
@@ -181,6 +197,7 @@ extension View {
 
     @ViewBuilder
     func auraGlassButtonStyle(prominent: Bool = false) -> some View {
+        #if compiler(>=6.2)
         if #available(macOS 26.0, *) {
             if prominent {
                 self.buttonStyle(.glassProminent)
@@ -194,5 +211,12 @@ extension View {
                 self.buttonStyle(.bordered)
             }
         }
+        #else
+        if prominent {
+            self.buttonStyle(.borderedProminent)
+        } else {
+            self.buttonStyle(.bordered)
+        }
+        #endif
     }
 }
