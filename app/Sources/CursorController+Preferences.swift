@@ -50,12 +50,20 @@ extension CursorController {
         if !enabled {
             preferences.globalHotkeysEnabled = false
             preferencesStore.save(preferences)
-            hotkeyRegistrationResult = hotkeyManager?.apply(enabled: false, bindings: currentHotkeyBindings) ?? .inactive
+            hotkeyRegistrationResult = hotkeyManager?.apply(
+                enabled: false,
+                bindings: currentHotkeyBindings,
+                clearSuspension: true
+            ) ?? .inactive
             lifecycleNotice = "已关闭全局热键。"
             return
         }
 
-        let result = hotkeyManager?.apply(enabled: true, bindings: currentHotkeyBindings) ?? .inactive
+        let result = hotkeyManager?.apply(
+            enabled: true,
+            bindings: currentHotkeyBindings,
+            clearSuspension: true
+        ) ?? .inactive
         hotkeyRegistrationResult = result
         if result.allRegistered {
             preferences.globalHotkeysEnabled = true
@@ -83,7 +91,9 @@ extension CursorController {
         }
 
         let oldShortcut = hotkeyShortcut(for: action)
-        guard oldShortcut != newShortcut else { return nil }
+        let alreadyEffective = (oldShortcut == newShortcut)
+            && (!preferences.globalHotkeysEnabled || hotkeyRegistrationResult.isRegistered(for: action))
+        guard !alreadyEffective else { return nil }
 
         guard preferences.globalHotkeysEnabled else {
             setStoredHotkey(newShortcut, for: action)
@@ -126,18 +136,28 @@ extension CursorController {
     func resetAllGlobalHotkeys() -> String? {
         let defaults = GlobalHotkeyManager.Bindings.default
         let oldBindings = currentHotkeyBindings
-        guard oldBindings != defaults else { return nil }
+        let alreadyEffective = (oldBindings == defaults)
+            && (!preferences.globalHotkeysEnabled || hotkeyRegistrationResult.allRegistered)
+        guard !alreadyEffective else { return nil }
 
         if !preferences.globalHotkeysEnabled {
             preferences.emergencyRestoreHotkey = defaults.emergencyRestore
             preferences.cycleSchemeHotkey = defaults.cycleScheme
             preferencesStore.save(preferences)
-            hotkeyRegistrationResult = hotkeyManager?.apply(enabled: false, bindings: defaults) ?? .inactive
+            hotkeyRegistrationResult = hotkeyManager?.apply(
+                enabled: false,
+                bindings: defaults,
+                clearSuspension: true
+            ) ?? .inactive
             lifecycleNotice = "已将全局热键恢复默认（\(defaults.emergencyRestore.displayString) / \(defaults.cycleScheme.displayString)）。"
             return nil
         }
 
-        let result = hotkeyManager?.apply(enabled: true, bindings: defaults) ?? .inactive
+        let result = hotkeyManager?.apply(
+            enabled: true,
+            bindings: defaults,
+            clearSuspension: true
+        ) ?? .inactive
         hotkeyRegistrationResult = result
         preferences.emergencyRestoreHotkey = defaults.emergencyRestore
         preferences.cycleSchemeHotkey = defaults.cycleScheme

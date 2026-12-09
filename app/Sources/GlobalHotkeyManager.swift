@@ -56,12 +56,14 @@ final class GlobalHotkeyManager {
 
     enum ActionUpdateOutcome: Equatable {
         case updated(RegistrationResult)
-        case rolledBack(RegistrationResult)
-        case rollbackFailed(RegistrationResult)
+        case rolledBack(RegistrationResult, failedStatus: OSStatus)
+        case rollbackFailed(RegistrationResult, failedStatus: OSStatus)
 
         var registrationResult: RegistrationResult {
             switch self {
-            case .updated(let result), .rolledBack(let result), .rollbackFailed(let result):
+            case .updated(let result),
+                 .rolledBack(let result, _),
+                 .rollbackFailed(let result, _):
                 return result
             }
         }
@@ -93,14 +95,18 @@ final class GlobalHotkeyManager {
     }
 
     deinit {
-        if let restoreHotKeyRef {
-            UnregisterEventHotKey(restoreHotKeyRef)
+        nonisolated(unsafe) let restoreRef = restoreHotKeyRef
+        nonisolated(unsafe) let cycleRef = cycleHotKeyRef
+        nonisolated(unsafe) let handlerRef = eventHandlerRef
+        let cleanup: @Sendable () -> Void = {
+            if let restoreRef { UnregisterEventHotKey(restoreRef) }
+            if let cycleRef { UnregisterEventHotKey(cycleRef) }
+            if let handlerRef { RemoveEventHandler(handlerRef) }
         }
-        if let cycleHotKeyRef {
-            UnregisterEventHotKey(cycleHotKeyRef)
-        }
-        if let eventHandlerRef {
-            RemoveEventHandler(eventHandlerRef)
+        if Thread.isMainThread {
+            cleanup()
+        } else {
+            DispatchQueue.main.async(execute: cleanup)
         }
     }
 
@@ -119,13 +125,16 @@ final class GlobalHotkeyManager {
 
     @discardableResult
     func setEnabled(_ enabled: Bool) -> RegistrationResult {
-        apply(enabled: enabled, bindings: currentBindings)
+        apply(enabled: enabled, bindings: currentBindings, clearSuspension: true)
     }
 
     @discardableResult
-    func apply(enabled: Bool, bindings: Bindings) -> RegistrationResult {
+    func apply(enabled: Bool, bindings: Bindings, clearSuspension: Bool = false) -> RegistrationResult {
         isEnabled = enabled
         currentBindings = bindings
+        if clearSuspension {
+            isSuspended = false
+        }
         return syncRegistrations()
     }
 
@@ -137,10 +146,12 @@ final class GlobalHotkeyManager {
     }
 
     /// 仅注销并重注册发生变更的单条动作，不动摇另一条已生效的热键；若新快捷键冲突则自动回滚旧快捷键。
+    /// 若相同快捷键上次注册失败，允许重新录入同一组合以重试注册。
     @discardableResult
     func updateBinding(_ newShortcut: GlobalHotkeyShortcut, for action: GlobalHotkeyAction) -> ActionUpdateOutcome {
         let oldShortcut = currentBindings[action]
-        guard oldShortcut != newShortcut else {
+        let alreadyEffective = (oldShortcut == newShortcut) && (!shouldBeActive || currentResult.isRegistered(for: action))
+        guard !alreadyEffective else {
             return .updated(currentResult)
         }
 
@@ -150,8 +161,9 @@ final class GlobalHotkeyManager {
         }
 
         guard ensureEventHandlerInstalled() else {
+            let installErr = (action == .emergencyRestore) ? lastRestoreStatus : lastCycleStatus
             currentBindings[action] = oldShortcut
-            return .rollbackFailed(currentResult)
+            return .rollbackFailed(currentResult, failedStatus: installErr)
         }
 
         unregisterAction(action)
@@ -164,9 +176,9 @@ final class GlobalHotkeyManager {
         currentBindings[action] = oldShortcut
         let rollbackStatus = registerAction(action, shortcut: oldShortcut)
         if rollbackStatus == noErr, currentResult.isRegistered(for: action) {
-            return .rolledBack(currentResult)
+            return .rolledBack(currentResult, failedStatus: newStatus)
         }
-        return .rollbackFailed(currentResult)
+        return .rollbackFailed(currentResult, failedStatus: newStatus)
     }
 
     private func syncRegistrations() -> RegistrationResult {
@@ -289,8 +301,8 @@ final class GlobalHotkeyManager {
         }
         let manager = Unmanaged<GlobalHotkeyManager>.fromOpaque(userData).takeUnretainedValue()
         let id = hotKeyID.id
-        DispatchQueue.main.async {
-            manager.handleHotKeyID(id)
+        Task { @MainActor [weak manager] in
+            manager?.handleHotKeyID(id)
         }
         return noErr
     }

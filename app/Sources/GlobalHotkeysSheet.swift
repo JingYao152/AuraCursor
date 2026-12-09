@@ -1,16 +1,141 @@
 import AppKit
 import SwiftUI
 
+/// 管理快捷键录制态的局部事件监听器，确保 `deinit` 与显式退出双保险清理 monitor 并恢复全局热键。
+@MainActor
+private final class HotkeyRecorderSession: ObservableObject {
+    @Published private(set) var recordingAction: GlobalHotkeyAction?
+    @Published private(set) var liveModifierPreview: String = ""
+    @Published var feedbackMessage: String?
+    @Published var isFeedbackError: Bool = false
+
+    weak var hostWindow: NSWindow?
+    private nonisolated(unsafe) var keyDownMonitor: Any?
+    private nonisolated(unsafe) var flagsMonitor: Any?
+    private nonisolated(unsafe) var isSuspendedBySession = false
+
+    deinit {
+        nonisolated(unsafe) let kd = keyDownMonitor
+        nonisolated(unsafe) let fl = flagsMonitor
+        let shouldResume = isSuspendedBySession
+        let cleanup: @Sendable () -> Void = {
+            if let kd { NSEvent.removeMonitor(kd) }
+            if let fl { NSEvent.removeMonitor(fl) }
+            if shouldResume {
+                Task { @MainActor in
+                    CursorController.shared.setGlobalHotkeysSuspended(false)
+                }
+            }
+        }
+        if Thread.isMainThread {
+            cleanup()
+        } else {
+            DispatchQueue.main.async(execute: cleanup)
+        }
+    }
+
+    func start(for action: GlobalHotkeyAction, controller: CursorController) {
+        stop(controller: controller, resumeHotkeys: false)
+        recordingAction = action
+        liveModifierPreview = GlobalHotkeyShortcut.modifierSymbols(
+            for: Self.carbonModifiers(from: NSEvent.modifierFlags)
+        )
+        feedbackMessage = nil
+        isFeedbackError = false
+
+        if !isSuspendedBySession {
+            isSuspendedBySession = true
+            controller.setGlobalHotkeysSuspended(true)
+        }
+
+        flagsMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
+            guard let self, self.recordingAction == action else { return event }
+            let carbonMods = Self.carbonModifiers(from: event.modifierFlags)
+            self.liveModifierPreview = GlobalHotkeyShortcut.modifierSymbols(for: carbonMods)
+            return event
+        }
+
+        keyDownMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self, weak controller] event in
+            guard let self, let controller, self.recordingAction == action else { return event }
+            if event.isARepeat {
+                return nil
+            }
+            let keyCode = UInt32(event.keyCode)
+            if keyCode == GlobalHotkeyShortcut.escapeKeyCode {
+                self.stop(controller: controller, resumeHotkeys: true)
+                return nil
+            }
+            let carbonMods = Self.carbonModifiers(from: event.modifierFlags)
+            let candidate = GlobalHotkeyShortcut(keyCode: keyCode, carbonModifiers: carbonMods)
+            self.stop(controller: controller, resumeHotkeys: true)
+
+            if let error = controller.updateGlobalHotkey(candidate, for: action) {
+                self.feedbackMessage = error
+                self.isFeedbackError = true
+            } else {
+                self.feedbackMessage = "已更新「\(action.displayName)」为 \(candidate.displayString)。"
+                self.isFeedbackError = false
+            }
+            return nil
+        }
+    }
+
+    func stop(controller: CursorController, resumeHotkeys: Bool = true) {
+        if let keyDownMonitor {
+            NSEvent.removeMonitor(keyDownMonitor)
+            self.keyDownMonitor = nil
+        }
+        if let flagsMonitor {
+            NSEvent.removeMonitor(flagsMonitor)
+            self.flagsMonitor = nil
+        }
+        recordingAction = nil
+        liveModifierPreview = ""
+        if resumeHotkeys && isSuspendedBySession {
+            isSuspendedBySession = false
+            controller.setGlobalHotkeysSuspended(false)
+        } else if !resumeHotkeys && !controller.preferences.globalHotkeysEnabled {
+            isSuspendedBySession = false
+        }
+    }
+
+    func markUnsuspendedByExternalApply() {
+        isSuspendedBySession = false
+    }
+
+    private static func carbonModifiers(from flags: NSEvent.ModifierFlags) -> UInt32 {
+        let relevant = flags.intersection(.deviceIndependentFlagsMask)
+        var result: UInt32 = 0
+        if relevant.contains(.command) { result |= GlobalHotkeyShortcut.cmdFlag }
+        if relevant.contains(.option) { result |= GlobalHotkeyShortcut.optionFlag }
+        if relevant.contains(.shift) { result |= GlobalHotkeyShortcut.shiftFlag }
+        if relevant.contains(.control) { result |= GlobalHotkeyShortcut.controlFlag }
+        return result
+    }
+}
+
+private struct SheetWindowAccessor: NSViewRepresentable {
+    let onResolve: (NSWindow?) -> Void
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView(frame: .zero)
+        DispatchQueue.main.async { [weak view] in
+            onResolve(view?.window)
+        }
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {
+        DispatchQueue.main.async { [weak nsView] in
+            onResolve(nsView?.window)
+        }
+    }
+}
+
 struct GlobalHotkeysSheet: View {
     @ObservedObject private var controller = CursorController.shared
+    @StateObject private var recorder = HotkeyRecorderSession()
     @Environment(\.dismiss) private var dismiss
-
-    @State private var recordingAction: GlobalHotkeyAction?
-    @State private var liveModifierPreview: String = ""
-    @State private var feedbackMessage: String?
-    @State private var isFeedbackError: Bool = false
-    @State private var keyDownMonitor: Any?
-    @State private var flagsMonitor: Any?
 
     private var hasCustomBindings: Bool {
         controller.preferences.emergencyRestoreHotkey != .defaultEmergencyRestore
@@ -28,9 +153,10 @@ struct GlobalHotkeysSheet: View {
                     Toggle("启用全局热键", isOn: Binding(
                         get: { controller.preferences.globalHotkeysEnabled },
                         set: { enabled in
-                            stopRecording()
+                            recorder.stop(controller: controller, resumeHotkeys: false)
+                            recorder.markUnsuspendedByExternalApply()
                             controller.setGlobalHotkeysEnabled(enabled)
-                            feedbackMessage = nil
+                            recorder.feedbackMessage = nil
                         }
                     ))
                     .toggleStyle(.switch)
@@ -38,12 +164,12 @@ struct GlobalHotkeysSheet: View {
                 }
             )
 
-            if let feedbackMessage {
+            if let feedbackMessage = recorder.feedbackMessage {
                 AuraBannerCard(
-                    icon: isFeedbackError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill",
-                    tint: isFeedbackError ? AuraPalette.warning : AuraPalette.success,
+                    icon: recorder.isFeedbackError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill",
+                    tint: recorder.isFeedbackError ? AuraPalette.warning : AuraPalette.success,
                     text: feedbackMessage,
-                    style: .tinted(isFeedbackError ? AuraPalette.warning : AuraPalette.success)
+                    style: .tinted(recorder.isFeedbackError ? AuraPalette.warning : AuraPalette.success)
                 )
             }
 
@@ -62,30 +188,31 @@ struct GlobalHotkeysSheet: View {
 
             HStack {
                 Button("全部恢复默认") {
-                    stopRecording()
+                    recorder.stop(controller: controller, resumeHotkeys: false)
+                    recorder.markUnsuspendedByExternalApply()
                     if let error = controller.resetAllGlobalHotkeys() {
-                        feedbackMessage = error
-                        isFeedbackError = true
+                        recorder.feedbackMessage = error
+                        recorder.isFeedbackError = true
                     } else {
-                        feedbackMessage = "已恢复全部默认全局快捷键。"
-                        isFeedbackError = false
+                        recorder.feedbackMessage = "已恢复全部默认全局快捷键。"
+                        recorder.isFeedbackError = false
                     }
                 }
                 .auraGlassButtonStyle(prominent: false)
-                .disabled(!hasCustomBindings)
+                .disabled(!hasCustomBindings && (!controller.preferences.globalHotkeysEnabled || controller.hotkeyRegistrationResult.allRegistered))
 
                 Spacer()
 
-                if recordingAction == nil {
+                if recorder.recordingAction == nil {
                     Button("完成") {
-                        stopRecording()
+                        recorder.stop(controller: controller, resumeHotkeys: true)
                         dismiss()
                     }
                     .auraGlassButtonStyle(prominent: true)
                     .keyboardShortcut(.defaultAction)
                 } else {
                     Button("完成") {
-                        stopRecording()
+                        recorder.stop(controller: controller, resumeHotkeys: true)
                         dismiss()
                     }
                     .auraGlassButtonStyle(prominent: true)
@@ -95,20 +222,28 @@ struct GlobalHotkeysSheet: View {
         .padding(AuraSpacing.lg + 2)
         .frame(width: 520, height: 360)
         .auraWindowGlassBackground()
+        .background(
+            SheetWindowAccessor { window in
+                recorder.hostWindow = window
+            }
+        )
         .onDisappear {
-            stopRecording()
+            recorder.stop(controller: controller, resumeHotkeys: true)
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in
-            stopRecording()
+            recorder.stop(controller: controller, resumeHotkeys: true)
         }
-        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { _ in
-            stopRecording()
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { notification in
+            guard let resignedWindow = notification.object as? NSWindow,
+                  let hostWindow = recorder.hostWindow,
+                  resignedWindow === hostWindow else { return }
+            recorder.stop(controller: controller, resumeHotkeys: true)
         }
     }
 
     private func actionRow(_ action: GlobalHotkeyAction) -> some View {
         let shortcut = controller.hotkeyShortcut(for: action)
-        let isRecording = recordingAction == action
+        let isRecording = recorder.recordingAction == action
         let isDefault = shortcut == action.defaultShortcut
         let isRegistered = controller.hotkeyRegistrationResult.isRegistered(for: action)
 
@@ -128,9 +263,9 @@ struct GlobalHotkeysSheet: View {
 
             Button {
                 if isRecording {
-                    stopRecording()
+                    recorder.stop(controller: controller, resumeHotkeys: true)
                 } else {
-                    startRecording(for: action)
+                    recorder.start(for: action, controller: controller)
                 }
             } label: {
                 Text(recorderLabel(isRecording: isRecording, shortcut: shortcut))
@@ -148,13 +283,13 @@ struct GlobalHotkeysSheet: View {
             .accessibilityLabel(isRecording ? "正在录制\(action.displayName)快捷键，按 Esc 取消" : "\(action.displayName)当前快捷键 \(shortcut.displayString)，点击修改")
 
             Button {
-                stopRecording()
+                recorder.stop(controller: controller, resumeHotkeys: true)
                 if let error = controller.resetGlobalHotkey(for: action) {
-                    feedbackMessage = error
-                    isFeedbackError = true
+                    recorder.feedbackMessage = error
+                    recorder.isFeedbackError = true
                 } else {
-                    feedbackMessage = "已恢复「\(action.displayName)」为默认 \(action.defaultShortcut.displayString)。"
-                    isFeedbackError = false
+                    recorder.feedbackMessage = "已恢复「\(action.displayName)」为默认 \(action.defaultShortcut.displayString)。"
+                    recorder.isFeedbackError = false
                 }
             } label: {
                 Image(systemName: "arrow.counterclockwise")
@@ -162,8 +297,8 @@ struct GlobalHotkeysSheet: View {
             }
             .buttonStyle(.borderless)
             .help("恢复默认（\(action.defaultShortcut.displayString)）")
-            .disabled(isDefault)
-            .opacity(isDefault ? 0.35 : 1.0)
+            .disabled(isDefault && (!controller.preferences.globalHotkeysEnabled || isRegistered))
+            .opacity((isDefault && (!controller.preferences.globalHotkeysEnabled || isRegistered)) ? 0.35 : 1.0)
         }
         .padding(AuraSpacing.md)
         .auraGlassCard(cornerRadius: AuraRadius.sm, style: .subtle)
@@ -199,72 +334,6 @@ struct GlobalHotkeysSheet: View {
         guard isRecording else {
             return shortcut.displayString
         }
-        return liveModifierPreview.isEmpty ? "请按键…" : "\(liveModifierPreview)…"
-    }
-
-    private func startRecording(for action: GlobalHotkeyAction) {
-        stopRecording()
-        recordingAction = action
-        liveModifierPreview = ""
-        feedbackMessage = nil
-        isFeedbackError = false
-        controller.setGlobalHotkeysSuspended(true)
-
-        flagsMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { event in
-            guard recordingAction == action else { return event }
-            let carbonMods = Self.carbonModifiers(from: event.modifierFlags)
-            liveModifierPreview = GlobalHotkeyShortcut.modifierSymbols(for: carbonMods)
-            return event
-        }
-
-        keyDownMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
-            guard recordingAction == action else { return event }
-            if event.isARepeat {
-                return nil
-            }
-            let keyCode = UInt32(event.keyCode)
-            if keyCode == GlobalHotkeyShortcut.escapeKeyCode {
-                stopRecording()
-                return nil
-            }
-            let carbonMods = Self.carbonModifiers(from: event.modifierFlags)
-            let candidate = GlobalHotkeyShortcut(keyCode: keyCode, carbonModifiers: carbonMods)
-            stopRecording()
-
-            if let error = controller.updateGlobalHotkey(candidate, for: action) {
-                feedbackMessage = error
-                isFeedbackError = true
-            } else {
-                feedbackMessage = "已更新「\(action.displayName)」为 \(candidate.displayString)。"
-                isFeedbackError = false
-            }
-            return nil
-        }
-    }
-
-    private func stopRecording() {
-        if let keyDownMonitor {
-            NSEvent.removeMonitor(keyDownMonitor)
-            self.keyDownMonitor = nil
-        }
-        if let flagsMonitor {
-            NSEvent.removeMonitor(flagsMonitor)
-            self.flagsMonitor = nil
-        }
-        if recordingAction != nil {
-            recordingAction = nil
-            liveModifierPreview = ""
-            controller.setGlobalHotkeysSuspended(false)
-        }
-    }
-
-    private static func carbonModifiers(from flags: NSEvent.ModifierFlags) -> UInt32 {
-        let relevant = flags.intersection(.deviceIndependentFlagsMask)
-        var result: UInt32 = 0
-        if relevant.contains(.command) { result |= GlobalHotkeyShortcut.cmdFlag }
-        if relevant.contains(.option) { result |= GlobalHotkeyShortcut.optionFlag }
-        if relevant.contains(.shift) { result |= GlobalHotkeyShortcut.shiftFlag }
-        if relevant.contains(.control) { result |= GlobalHotkeyShortcut.controlFlag }
-        return result
+        return recorder.liveModifierPreview.isEmpty ? "请按键…" : "\(recorder.liveModifierPreview)…"
     }
 }
