@@ -13,4 +13,4 @@
 ## 4. 验证与归档
 - [x] 4.1 校验 `.github/workflows/ci.yml` YAML 语法、`scripts/*.sh` 的 `bash -n` 语法以及 `ruby -c packaging/homebrew/auracursor.rb` 语法。
 - [x] 4.2 在 worktree 内运行 `cd spike && swift test --disable-sandbox`、`cd app && xcodegen generate && xcodebuild -project AuraCursor.xcodeproj -scheme AuraCursor -configuration Debug build`、`./scripts/preflight-release.sh --quick` 以及完整模式 `./scripts/preflight-release.sh`，并检查 `git diff --stat` 确认未改动任何 Swift 业务代码且未引入意外的 `xcodeproj` 脏 diff 或未追踪构建产物。
-- [ ] 4.3 合并前归档 OpenSpec 变更至 `openspec/changes/archive/2026-12-09-public-beta-release-engineering/` 并同步 spec 至 `openspec/specs/public-beta-release-engineering/spec.md`。
+- [x] 4.3 合并前归档 OpenSpec 变更至 `openspec/changes/archive/2026-12-09-public-beta-release-engineering/` 并同步 spec 至 `openspec/specs/public-beta-release-engineering/spec.md`。
