@@ -28,16 +28,16 @@
 - **懂你什么时候该换装**
   - **按应用切换**：给指定 App 单独配一套光标，或者切到写代码/修图软件时自动临时恢复系统默认。
   - **浅深色模式联动**：macOS 切暗黑模式时，光标也跟着自动换上深色方案。
-  - **零权限全局快捷键 & 菜单栏速切**：随时按 `⌘⌥⇧S` 轮换保存好的方案，或者在菜单栏一键切回上一套；万一在全屏游戏/演示里翻车，按 `⌘⌥⇧R` 一秒还原系统默认指针。
+  - **零权限全局快捷键 & 菜单栏速切**：随时按 `⌘⌥⇧S` 轮换保存好的方案，或者在菜单栏一键切回上一套；万一在全屏游戏/演示里翻车，按 `⌘⌥⇧R` 一秒还原系统默认指针。这两组快捷键都支持在应用内自定义录制（依然零辅助功能 / 输入监控权限）。
 
 ---
 
 ## 🚀 怎么上手使用
 
 ### 1. 获取应用
-目前处于 **Public Beta** 阶段，你可以直接拉代码本地编译（见下方），后续正式版会通过 **GitHub Releases** 与 **Homebrew Cask** 分发（模板已准备好：[`packaging/homebrew/auracursor.rb`](packaging/homebrew/auracursor.rb)）。
+目前处于 **Public Beta** 阶段，你可以直接从 [GitHub Releases (`v0.1-b1`)](https://github.com/JingYao152/AuraCursor/releases/tag/v0.1-b1) 下载无签名测试包，或者拉代码本地编译（见下方）；后续正式版还会接入公证与 **Homebrew Cask** 分发（模板已准备好：[`packaging/homebrew/auracursor.rb`](packaging/homebrew/auracursor.rb)）。
 
-> **系统要求**：macOS 15.0 Sequoia 及以上（Apple Silicon 已实机验证；因使用私有 CoreGraphics 接口，不上架 Mac App Store）。
+> **系统要求**：macOS 15.0 Sequoia 及以上（Apple Silicon 已实机验证；因使用私有 CoreGraphics 接口，不上架 Mac App Store）。如直接运行未公证的 Beta 包被 Gatekeeper 拦截，解压拖入 `/Applications` 后执行一次 `xattr -cr /Applications/AuraCursor.app` 即可。
 
 ### 2. 三步换上新光标
 1. **导入素材**：打开 AuraCursor，把下载好的 `.zip` / 文件夹 / `.cur` / `.ani` / `.cape` / Xcursor / PNG / GIF / SVG 直接拖进窗口；或者直接点一键导入内置的浅/深色入门包。
