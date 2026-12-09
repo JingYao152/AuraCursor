@@ -509,24 +509,20 @@ extension CursorController {
 
     func undoLastBatchVisualEffect() {
         guard let snapshot = lastBatchVisualEffectUndoSnapshot, !snapshot.isEmpty else { return }
-        var restoredCount = 0
-        var changedEntries: [LibraryEntry] = []
-
+        let changedEntries: [LibraryEntry]
         do {
-            for (entryID, previousEffect) in snapshot {
-                let targetEffect = previousEffect ?? .none
-                if let updated = try library.updateVisualEffect(id: entryID, effect: targetEffect) {
-                    changedEntries.append(updated)
-                    restoredCount += 1
-                }
-            }
+            changedEntries = try library.updateVisualEffects(snapshot)
         } catch {
             errorMessage = "撤销批量视觉效果失败：\(error.localizedDescription)"
             return
         }
 
         lastBatchVisualEffectUndoSnapshot = nil
-        syncVisualEffectUpdates(changedEntries: changedEntries, affectedScopeLabel: "撤销上次批量调色", restoredCountOverride: restoredCount)
+        guard !changedEntries.isEmpty else {
+            lifecycleNotice = "所选条目已恢复原视觉效果。"
+            return
+        }
+        syncVisualEffectUpdates(changedEntries: changedEntries, affectedScopeLabel: "撤销上次批量调色", restoredCountOverride: changedEntries.count)
     }
 
     private func applyVisualEffectBatch(
@@ -718,7 +714,7 @@ extension CursorController {
     }
 
     func deleteSavedScheme(id: UUID) {
-        if activeAppRule?.targetSchemeID == id {
+        if activeAppRule?.mode == .applyScheme, activeAppRule?.targetSchemeID == id {
             exitActiveAppRuleOverride(reason: "scheme_deleted")
         }
         savedSchemes.removeAll { $0.id == id }

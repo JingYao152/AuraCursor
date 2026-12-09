@@ -272,6 +272,25 @@ final class CursorLibrary: ObservableObject {
         return changedEntries
     }
 
+    func updateVisualEffects(_ effectsByID: [UUID: CursorVisualEffect?]) throws -> [LibraryEntry] {
+        guard !effectsByID.isEmpty else { return [] }
+        var updated = entries
+        var changedEntries: [LibraryEntry] = []
+        for index in updated.indices {
+            let entryID = updated[index].id
+            guard let targetRaw = effectsByID[entryID] else { continue }
+            let normalizedTarget: CursorVisualEffect? = (targetRaw?.isIdentity ?? true) ? nil : targetRaw
+            if updated[index].visualEffect != normalizedTarget {
+                updated[index].visualEffect = normalizedTarget
+                changedEntries.append(updated[index])
+            }
+        }
+        guard !changedEntries.isEmpty else { return [] }
+        try save(updated)
+        entries = updated
+        return changedEntries
+    }
+
     @discardableResult
     func remove(id: UUID) throws -> LibraryEntry? {
         guard let index = entries.firstIndex(where: { $0.id == id }) else { return nil }

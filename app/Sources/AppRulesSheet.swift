@@ -29,12 +29,16 @@ struct AppRulesSheet: View {
     private var filteredRules: [AppCursorRule] {
         guard !trimmedQuery.isEmpty else { return controller.appRuleConfig.rules }
         return controller.appRuleConfig.rules.filter { rule in
-            matchesSearch(
+            let liveSchemeName = rule.targetSchemeID.flatMap { schemeID in
+                controller.savedSchemes.first(where: { $0.id == schemeID })?.name
+            } ?? ""
+            return matchesSearch(
                 trimmedQuery,
                 candidates: [
                     rule.appName,
                     rule.bundleIdentifier,
                     rule.targetLabel ?? "",
+                    liveSchemeName,
                     rule.mode.displayName,
                 ]
             )
@@ -583,6 +587,7 @@ struct AppRulesSheet: View {
 
     private func startInstalledAppsScanIfNeeded() {
         guard !hasScannedInstalledApps, !isScanningInstalledApps else { return }
+        scanTask?.cancel()
         isScanningInstalledApps = true
         let selfID = Bundle.main.bundleIdentifier.map(AppCursorRuleEngine.normalizeBundleID)
 
