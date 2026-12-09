@@ -79,6 +79,9 @@ struct ContentView: View {
         .sheet(isPresented: $controller.isShowingAppRules) {
             AppRulesSheet()
         }
+        .sheet(isPresented: $controller.isShowingGlobalHotkeys) {
+            GlobalHotkeysSheet()
+        }
         .sheet(isPresented: $controller.isCalibrating) {
             if let item = controller.item {
                 HotspotCalibrationView(
@@ -261,12 +264,16 @@ struct ContentView: View {
             }
 
             Toggle(
-                "全局热键（⌘⌥⇧R 恢复 / ⌘⌥⇧S 切方案）",
+                "全局热键（\(controller.preferences.emergencyRestoreHotkey.displayString) 恢复 / \(controller.preferences.cycleSchemeHotkey.displayString) 切方案）",
                 isOn: Binding(
                     get: { controller.preferences.globalHotkeysEnabled },
                     set: { controller.setGlobalHotkeysEnabled($0) }
                 )
             )
+
+            Button("自定义全局热键…") {
+                controller.isShowingGlobalHotkeys = true
+            }
 
             Toggle(
                 "拖入后自动应用有效光标",

@@ -154,12 +154,17 @@ struct MenuBarView: View {
             }
 
             Toggle(
-                "全局热键（⌘⌥⇧R / ⌘⌥⇧S）",
+                "全局热键（\(controller.globalHotkeysSummaryLabel)）",
                 isOn: Binding(
                     get: { controller.preferences.globalHotkeysEnabled },
                     set: { controller.setGlobalHotkeysEnabled($0) }
                 )
             )
+
+            Button("自定义全局热键…") {
+                openMainWindow()
+                controller.isShowingGlobalHotkeys = true
+            }
 
             Divider()
 

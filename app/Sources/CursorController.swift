@@ -366,6 +366,8 @@ final class CursorController: ObservableObject {
     @Published var appRuleConfig: AppCursorRuleConfig = .default
     @Published var activeAppRule: AppCursorRule?
     @Published var isShowingAppRules = false
+    @Published var isShowingGlobalHotkeys = false
+    @Published var hotkeyRegistrationResult: GlobalHotkeyManager.RegistrationResult = .inactive
     @Published var preferences: AuraPreferences = .default
     @Published var savedSchemes: [SavedCursorScheme] = []
     @Published var activeSavedSchemeID: UUID?
@@ -485,13 +487,17 @@ final class CursorController: ObservableObject {
             onEmergencyRestore: { [weak self] in
                 guard let self else { return }
                 self.restore()
-                self.lifecycleNotice = "已通过全局紧急热键（⌘⌥⇧R）恢复全部系统默认光标。"
+                let label = self.preferences.emergencyRestoreHotkey.displayString
+                self.lifecycleNotice = "已通过全局紧急热键（\(label)）恢复全部系统默认光标。"
             },
             onCycleScheme: { [weak self] in
                 self?.cycleToNextSavedScheme()
             }
         )
-        hotkeyManager?.setEnabled(preferences.globalHotkeysEnabled)
+        hotkeyRegistrationResult = hotkeyManager?.apply(
+            enabled: preferences.globalHotkeysEnabled,
+            bindings: currentHotkeyBindings
+        ) ?? .inactive
         setupLifecycleObserver()
 
         let recoveredFromCrash = handleStartupSessionRecoveryIfNeeded()
@@ -1206,7 +1212,7 @@ final class CursorController: ObservableObject {
         if hadAppliedCursor {
             restoreAllSystemCursorsSafely(clearPersistentSnapshot: true)
         }
-        hotkeyManager?.setEnabled(false)
+        hotkeyRegistrationResult = hotkeyManager?.setEnabled(false) ?? .inactive
         restoreOriginalCursorScaleIfNeeded(saveSession: false)
         appliedEntryIDsByRole = [:]
         baselineEntriesByRole = [:]

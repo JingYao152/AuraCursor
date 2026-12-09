@@ -68,4 +68,113 @@ final class PreferencesAndSchemesTests: XCTestCase {
         store.clear()
         XCTAssertTrue(store.load().isEmpty)
     }
+
+    func testGlobalHotkeyShortcutFormattingAndValidation() {
+        // 默认绑定与刻意保留的 ⌘⌥⇧⌃ 顺序
+        XCTAssertEqual(GlobalHotkeyShortcut.defaultEmergencyRestore.displayString, "⌘⌥⇧R")
+        XCTAssertEqual(GlobalHotkeyShortcut.defaultCycleScheme.displayString, "⌘⌥⇧S")
+        XCTAssertNoThrow(try GlobalHotkeyShortcut.defaultEmergencyRestore.validate(against: .defaultCycleScheme).get())
+
+        // 修饰键掩码归一化（剥离非支持的 CapsLock/Fn 等高位）
+        let noisy = GlobalHotkeyShortcut(
+            keyCode: 40, // K
+            carbonModifiers: GlobalHotkeyShortcut.cmdFlag | GlobalHotkeyShortcut.optionFlag | 0xFFFF0000
+        )
+        XCTAssertEqual(noisy.carbonModifiers, GlobalHotkeyShortcut.cmdFlag | GlobalHotkeyShortcut.optionFlag)
+        XCTAssertEqual(noisy.displayString, "⌘⌥K")
+        XCTAssertNoThrow(try noisy.validate().get())
+
+        // 离散功能键允许裸键与带修饰键
+        let f1 = GlobalHotkeyShortcut(keyCode: 122, carbonModifiers: 0)
+        let cmdF12 = GlobalHotkeyShortcut(keyCode: 111, carbonModifiers: GlobalHotkeyShortcut.cmdFlag)
+        let f19 = GlobalHotkeyShortcut(keyCode: 80, carbonModifiers: 0)
+        XCTAssertEqual(f1.displayString, "F1")
+        XCTAssertEqual(cmdF12.displayString, "⌘F12")
+        XCTAssertEqual(f19.displayString, "F19")
+        XCTAssertNoThrow(try f1.validate().get())
+        XCTAssertNoThrow(try cmdF12.validate().get())
+        XCTAssertNoThrow(try f19.validate().get())
+
+        func validationError(_ result: Result<Void, GlobalHotkeyValidationError>) -> GlobalHotkeyValidationError? {
+            if case .failure(let error) = result { return error }
+            return nil
+        }
+
+        // 拒绝裸字母键、仅 Shift、纯修饰键、Esc、未映射键码
+        XCTAssertEqual(
+            validationError(GlobalHotkeyShortcut(keyCode: 15, carbonModifiers: 0).validate()),
+            .missingRequiredModifier
+        )
+        XCTAssertEqual(
+            validationError(GlobalHotkeyShortcut(keyCode: 15, carbonModifiers: GlobalHotkeyShortcut.shiftFlag).validate()),
+            .missingRequiredModifier
+        )
+        XCTAssertEqual(
+            validationError(GlobalHotkeyShortcut(keyCode: 55, carbonModifiers: GlobalHotkeyShortcut.cmdFlag).validate()),
+            .modifierOnlyKey
+        )
+        XCTAssertEqual(
+            validationError(GlobalHotkeyShortcut(keyCode: 53, carbonModifiers: GlobalHotkeyShortcut.cmdFlag).validate()),
+            .reservedEscapeKey
+        )
+        XCTAssertEqual(
+            validationError(GlobalHotkeyShortcut(keyCode: 250, carbonModifiers: GlobalHotkeyShortcut.cmdFlag).validate()),
+            .unsupportedKey
+        )
+
+        // 拒绝系统高危与单 ⌘ 常用编辑组合
+        XCTAssertEqual(
+            validationError(GlobalHotkeyShortcut(keyCode: 12, carbonModifiers: GlobalHotkeyShortcut.cmdFlag).validate()),
+            .reservedSystemShortcut("⌘Q")
+        )
+        XCTAssertEqual(
+            validationError(GlobalHotkeyShortcut(keyCode: 8, carbonModifiers: GlobalHotkeyShortcut.cmdFlag).validate()),
+            .reservedSystemShortcut("⌘C")
+        )
+        XCTAssertEqual(
+            validationError(GlobalHotkeyShortcut(keyCode: 13, carbonModifiers: GlobalHotkeyShortcut.cmdFlag).validate()),
+            .reservedSystemShortcut("⌘W")
+        )
+        XCTAssertEqual(
+            validationError(GlobalHotkeyShortcut(keyCode: 12, carbonModifiers: GlobalHotkeyShortcut.cmdFlag | GlobalHotkeyShortcut.controlFlag).validate()),
+            .reservedSystemShortcut("⌘⌃Q")
+        )
+
+        // 拒绝两条动作重复绑定
+        XCTAssertEqual(
+            validationError(GlobalHotkeyShortcut.defaultEmergencyRestore.validate(against: .defaultEmergencyRestore)),
+            .duplicateBinding
+        )
+    }
+
+    func testPreferencesCustomHotkeysPersistenceAndTwoStageSanitization() throws {
+        let customRestore = GlobalHotkeyShortcut(keyCode: 40, carbonModifiers: GlobalHotkeyShortcut.cmdFlag | GlobalHotkeyShortcut.optionFlag)
+        let customCycle = GlobalHotkeyShortcut(keyCode: 111, carbonModifiers: GlobalHotkeyShortcut.cmdFlag)
+
+        let prefs = AuraPreferences(
+            emergencyRestoreHotkey: customRestore,
+            cycleSchemeHotkey: customCycle
+        )
+        let encoded = try JSONEncoder().encode(prefs)
+        let decoded = try JSONDecoder().decode(AuraPreferences.self, from: encoded)
+        XCTAssertEqual(decoded.emergencyRestoreHotkey, customRestore)
+        XCTAssertEqual(decoded.cycleSchemeHotkey, customCycle)
+
+        // 旧版不含快捷键字段的 JSON 应回退默认值
+        let legacyJSON = Data(#"{"globalHotkeysEnabled":true}"#.utf8)
+        let decodedLegacy = try JSONDecoder().decode(AuraPreferences.self, from: legacyJSON)
+        XCTAssertEqual(decodedLegacy.emergencyRestoreHotkey, .defaultEmergencyRestore)
+        XCTAssertEqual(decodedLegacy.cycleSchemeHotkey, .defaultCycleScheme)
+
+        // 交叉损坏 JSON：紧急恢复设为 ⌘⌥⇧S，循环切换设为非法裸键 R -> 回退后冲突 -> 双条同步回退默认
+        let crossCorruptedJSON = Data(#"""
+        {
+          "emergencyRestoreHotkey": { "keyCode": 1, "carbonModifiers": 2816 },
+          "cycleSchemeHotkey": { "keyCode": 15, "carbonModifiers": 0 }
+        }
+        """#.utf8)
+        let decodedSanitized = try JSONDecoder().decode(AuraPreferences.self, from: crossCorruptedJSON)
+        XCTAssertEqual(decodedSanitized.emergencyRestoreHotkey, .defaultEmergencyRestore)
+        XCTAssertEqual(decodedSanitized.cycleSchemeHotkey, .defaultCycleScheme)
+    }
 }

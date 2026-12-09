@@ -37,6 +37,199 @@ public enum CursorScaleBounds {
     }
 }
 
+public enum GlobalHotkeyAction: String, Codable, Equatable, Sendable, CaseIterable, Identifiable {
+    case emergencyRestore
+    case cycleScheme
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .emergencyRestore:
+            return "紧急恢复系统默认光标"
+        case .cycleScheme:
+            return "循环切换已保存方案"
+        }
+    }
+
+    public var subtitle: String {
+        switch self {
+        case .emergencyRestore:
+            return "任意前台应用下立即还原全部系统默认光标"
+        case .cycleScheme:
+            return "按顺序切换下一套已保存的光标方案"
+        }
+    }
+
+    public var defaultShortcut: GlobalHotkeyShortcut {
+        switch self {
+        case .emergencyRestore:
+            return .defaultEmergencyRestore
+        case .cycleScheme:
+            return .defaultCycleScheme
+        }
+    }
+}
+
+public enum GlobalHotkeyValidationError: Error, Equatable, Sendable, LocalizedError {
+    case modifierOnlyKey
+    case reservedEscapeKey
+    case unsupportedKey
+    case missingRequiredModifier
+    case reservedSystemShortcut(String)
+    case duplicateBinding
+
+    public var errorDescription: String? {
+        switch self {
+        case .modifierOnlyKey:
+            return "不能仅使用修饰键，请再按一个主键。"
+        case .reservedEscapeKey:
+            return "Esc 保留用于取消录制，请选择其他按键。"
+        case .unsupportedKey:
+            return "暂不支持该按键，请改用字母、数字、方向键、常用符号或 F1–F19。"
+        case .missingRequiredModifier:
+            return "非功能键请至少搭配 ⌘、⌥ 或 ⌃ 之一，以免干扰正常输入。"
+        case .reservedSystemShortcut(let label):
+            return "快捷键 \(label) 为系统高频保留组合，请改用其他组合。"
+        case .duplicateBinding:
+            return "该快捷键已被另一条全局动作占用，请选择不同组合。"
+        }
+    }
+}
+
+/// 纯 Foundation 的 Carbon 虚拟键码与修饰键组合模型（无外部依赖、可跨平台单测）。
+public struct GlobalHotkeyShortcut: Codable, Equatable, Hashable, Sendable {
+    public var keyCode: UInt32
+    public var carbonModifiers: UInt32
+
+    public static let cmdFlag: UInt32 = 0x0100
+    public static let shiftFlag: UInt32 = 0x0200
+    public static let optionFlag: UInt32 = 0x0800
+    public static let controlFlag: UInt32 = 0x1000
+    public static let supportedModifiersMask: UInt32 = cmdFlag | shiftFlag | optionFlag | controlFlag
+
+    public static let escapeKeyCode: UInt32 = 53
+
+    /// 默认紧急恢复快捷键：⌘⌥⇧R（kVK_ANSI_R = 15）
+    public static let defaultEmergencyRestore = GlobalHotkeyShortcut(
+        keyCode: 15,
+        carbonModifiers: cmdFlag | optionFlag | shiftFlag
+    )
+
+    /// 默认循环切换方案快捷键：⌘⌥⇧S（kVK_ANSI_S = 1）
+    public static let defaultCycleScheme = GlobalHotkeyShortcut(
+        keyCode: 1,
+        carbonModifiers: cmdFlag | optionFlag | shiftFlag
+    )
+
+    /// macOS 非连续功能键虚拟键码白名单（F1–F19）
+    public static let functionKeyCodes: Set<UInt32> = [
+        122, 120, 99, 118, 96, 97, 98, 100, 101, 109,
+        103, 111, 105, 107, 113, 106, 64, 79, 80,
+    ]
+
+    /// 纯修饰键虚拟键码集合（左右 Command/Shift/Option/Control、CapsLock、Fn）
+    public static let modifierOnlyKeyCodes: Set<UInt32> = [
+        54, 55, 56, 57, 58, 59, 60, 61, 62, 63,
+    ]
+
+    /// 受支持虚拟键码到可读键名的映射表
+    public static let keyCodeLabels: [UInt32: String] = [
+        0: "A", 1: "S", 2: "D", 3: "F", 4: "H", 5: "G", 6: "Z", 7: "X", 8: "C", 9: "V",
+        11: "B", 12: "Q", 13: "W", 14: "E", 15: "R", 16: "Y", 17: "T",
+        18: "1", 19: "2", 20: "3", 21: "4", 22: "6", 23: "5", 24: "=", 25: "9",
+        26: "7", 27: "-", 28: "8", 29: "0", 30: "]", 31: "O", 32: "U", 33: "[",
+        34: "I", 35: "P", 36: "Return", 37: "L", 38: "J", 39: "'", 40: "K", 41: ";",
+        42: "\\", 43: ",", 44: "/", 45: "N", 46: "M", 47: ".", 48: "Tab", 49: "Space",
+        50: "`", 51: "Delete",
+        64: "F17", 79: "F18", 80: "F19",
+        96: "F5", 97: "F6", 98: "F7", 99: "F3", 100: "F8", 101: "F9",
+        103: "F11", 105: "F13", 106: "F16", 107: "F14", 109: "F10", 111: "F12", 113: "F15",
+        117: "FwdDel", 118: "F4", 120: "F2", 122: "F1",
+        123: "←", 124: "→", 125: "↓", 126: "↑",
+    ]
+
+    /// 系统高危或单 ⌘ 高频编辑保留组合
+    private static let reservedSystemShortcuts: Set<GlobalHotkeyShortcut> = [
+        // 系统级保留：⌘Q / ⌘W / ⌘H / ⌘M / ⌘, / ⌘Tab / ⌘Space / ⌘⌃Q
+        GlobalHotkeyShortcut(keyCode: 12, carbonModifiers: cmdFlag),
+        GlobalHotkeyShortcut(keyCode: 13, carbonModifiers: cmdFlag),
+        GlobalHotkeyShortcut(keyCode: 4, carbonModifiers: cmdFlag),
+        GlobalHotkeyShortcut(keyCode: 46, carbonModifiers: cmdFlag),
+        GlobalHotkeyShortcut(keyCode: 43, carbonModifiers: cmdFlag),
+        GlobalHotkeyShortcut(keyCode: 48, carbonModifiers: cmdFlag),
+        GlobalHotkeyShortcut(keyCode: 49, carbonModifiers: cmdFlag),
+        GlobalHotkeyShortcut(keyCode: 12, carbonModifiers: cmdFlag | controlFlag),
+        // 单 ⌘ 常用全局编辑键：⌘C / ⌘V / ⌘X / ⌘A / ⌘Z / ⌘S
+        GlobalHotkeyShortcut(keyCode: 8, carbonModifiers: cmdFlag),
+        GlobalHotkeyShortcut(keyCode: 9, carbonModifiers: cmdFlag),
+        GlobalHotkeyShortcut(keyCode: 7, carbonModifiers: cmdFlag),
+        GlobalHotkeyShortcut(keyCode: 0, carbonModifiers: cmdFlag),
+        GlobalHotkeyShortcut(keyCode: 6, carbonModifiers: cmdFlag),
+        GlobalHotkeyShortcut(keyCode: 1, carbonModifiers: cmdFlag),
+    ]
+
+    public init(keyCode: UInt32, carbonModifiers: UInt32) {
+        self.keyCode = keyCode
+        self.carbonModifiers = carbonModifiers & Self.supportedModifiersMask
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.keyCode = try container.decode(UInt32.self, forKey: .keyCode)
+        let rawModifiers = try container.decode(UInt32.self, forKey: .carbonModifiers)
+        self.carbonModifiers = rawModifiers & Self.supportedModifiersMask
+    }
+
+    public var isFunctionKey: Bool {
+        Self.functionKeyCodes.contains(keyCode)
+    }
+
+    public var keyLabel: String? {
+        Self.keyCodeLabels[keyCode]
+    }
+
+    /// 刻意保持 AuraCursor 既有的 `⌘⌥⇧⌃` 修饰键顺序（与历史文档/界面中的 `⌘⌥⇧R` / `⌘⌥⇧S` 一致）。
+    public static func modifierSymbols(for carbonModifiers: UInt32) -> String {
+        let normalized = carbonModifiers & supportedModifiersMask
+        var symbols = ""
+        if normalized & cmdFlag != 0 { symbols += "⌘" }
+        if normalized & optionFlag != 0 { symbols += "⌥" }
+        if normalized & shiftFlag != 0 { symbols += "⇧" }
+        if normalized & controlFlag != 0 { symbols += "⌃" }
+        return symbols
+    }
+
+    public var displayString: String {
+        let mods = Self.modifierSymbols(for: carbonModifiers)
+        let key = keyLabel ?? "Key(\(keyCode))"
+        return mods + key
+    }
+
+    public func validate(against other: GlobalHotkeyShortcut? = nil) -> Result<Void, GlobalHotkeyValidationError> {
+        if Self.modifierOnlyKeyCodes.contains(keyCode) {
+            return .failure(.modifierOnlyKey)
+        }
+        if keyCode == Self.escapeKeyCode {
+            return .failure(.reservedEscapeKey)
+        }
+        guard keyLabel != nil else {
+            return .failure(.unsupportedKey)
+        }
+        let primaryModifiers = Self.cmdFlag | Self.optionFlag | Self.controlFlag
+        if !isFunctionKey && (carbonModifiers & primaryModifiers) == 0 {
+            return .failure(.missingRequiredModifier)
+        }
+        if Self.reservedSystemShortcuts.contains(self) {
+            return .failure(.reservedSystemShortcut(displayString))
+        }
+        if let other, other == self {
+            return .failure(.duplicateBinding)
+        }
+        return .success(())
+    }
+}
+
 public struct AuraPreferences: Codable, Equatable, Sendable {
     public var autoApplyOnDrop: Bool
     public var libraryViewMode: LibraryViewMode
@@ -46,6 +239,8 @@ public struct AuraPreferences: Codable, Equatable, Sendable {
     public var lightSchemeID: UUID?
     public var darkSchemeID: UUID?
     public var globalHotkeysEnabled: Bool
+    public var emergencyRestoreHotkey: GlobalHotkeyShortcut
+    public var cycleSchemeHotkey: GlobalHotkeyShortcut
 
     public init(
         autoApplyOnDrop: Bool = false,
@@ -55,7 +250,9 @@ public struct AuraPreferences: Codable, Equatable, Sendable {
         appearanceAutoSwitchEnabled: Bool = false,
         lightSchemeID: UUID? = nil,
         darkSchemeID: UUID? = nil,
-        globalHotkeysEnabled: Bool = true
+        globalHotkeysEnabled: Bool = true,
+        emergencyRestoreHotkey: GlobalHotkeyShortcut = .defaultEmergencyRestore,
+        cycleSchemeHotkey: GlobalHotkeyShortcut = .defaultCycleScheme
     ) {
         self.autoApplyOnDrop = autoApplyOnDrop
         self.libraryViewMode = libraryViewMode
@@ -65,6 +262,8 @@ public struct AuraPreferences: Codable, Equatable, Sendable {
         self.lightSchemeID = lightSchemeID
         self.darkSchemeID = darkSchemeID
         self.globalHotkeysEnabled = globalHotkeysEnabled
+        self.emergencyRestoreHotkey = emergencyRestoreHotkey
+        self.cycleSchemeHotkey = cycleSchemeHotkey
     }
 
     public init(from decoder: Decoder) throws {
@@ -77,6 +276,21 @@ public struct AuraPreferences: Codable, Equatable, Sendable {
         self.lightSchemeID = try container.decodeIfPresent(UUID.self, forKey: .lightSchemeID)
         self.darkSchemeID = try container.decodeIfPresent(UUID.self, forKey: .darkSchemeID)
         self.globalHotkeysEnabled = try container.decodeIfPresent(Bool.self, forKey: .globalHotkeysEnabled) ?? true
+
+        // 两阶段安全清洗：先逐条校验非法值回退默认，再检查交叉重复并双条回退
+        let decodedRestore = (try? container.decodeIfPresent(GlobalHotkeyShortcut.self, forKey: .emergencyRestoreHotkey))
+            ?? .defaultEmergencyRestore
+        let decodedCycle = (try? container.decodeIfPresent(GlobalHotkeyShortcut.self, forKey: .cycleSchemeHotkey))
+            ?? .defaultCycleScheme
+
+        var sanitizedRestore = (try? decodedRestore.validate().get()) != nil ? decodedRestore : .defaultEmergencyRestore
+        var sanitizedCycle = (try? decodedCycle.validate().get()) != nil ? decodedCycle : .defaultCycleScheme
+        if sanitizedRestore == sanitizedCycle {
+            sanitizedRestore = .defaultEmergencyRestore
+            sanitizedCycle = .defaultCycleScheme
+        }
+        self.emergencyRestoreHotkey = sanitizedRestore
+        self.cycleSchemeHotkey = sanitizedCycle
     }
 
     public static let `default` = AuraPreferences()

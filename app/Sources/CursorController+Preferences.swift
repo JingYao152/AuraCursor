@@ -17,32 +17,155 @@ extension CursorController {
         preferencesStore.save(preferences)
     }
 
+    var currentHotkeyBindings: GlobalHotkeyManager.Bindings {
+        GlobalHotkeyManager.Bindings(
+            emergencyRestore: preferences.emergencyRestoreHotkey,
+            cycleScheme: preferences.cycleSchemeHotkey
+        )
+    }
+
+    var globalHotkeysSummaryLabel: String {
+        "\(preferences.emergencyRestoreHotkey.displayString) / \(preferences.cycleSchemeHotkey.displayString)"
+    }
+
+    func hotkeyShortcut(for action: GlobalHotkeyAction) -> GlobalHotkeyShortcut {
+        switch action {
+        case .emergencyRestore: return preferences.emergencyRestoreHotkey
+        case .cycleScheme: return preferences.cycleSchemeHotkey
+        }
+    }
+
+    func setGlobalHotkeysSuspended(_ suspended: Bool) {
+        let result = hotkeyManager?.setSuspended(suspended) ?? .inactive
+        if !suspended {
+            hotkeyRegistrationResult = result
+        }
+    }
+
     func setGlobalHotkeysEnabled(_ enabled: Bool) {
         guard preferences.globalHotkeysEnabled != enabled else { return }
+        let restoreLabel = preferences.emergencyRestoreHotkey.displayString
+        let cycleLabel = preferences.cycleSchemeHotkey.displayString
+
         if !enabled {
             preferences.globalHotkeysEnabled = false
             preferencesStore.save(preferences)
-            hotkeyManager?.setEnabled(false)
+            hotkeyRegistrationResult = hotkeyManager?.apply(enabled: false, bindings: currentHotkeyBindings) ?? .inactive
             lifecycleNotice = "已关闭全局热键。"
             return
         }
 
-        let result = hotkeyManager?.setEnabled(true)
-            ?? GlobalHotkeyManager.RegistrationResult(restoreRegistered: false, cycleRegistered: false)
+        let result = hotkeyManager?.apply(enabled: true, bindings: currentHotkeyBindings) ?? .inactive
+        hotkeyRegistrationResult = result
         if result.allRegistered {
             preferences.globalHotkeysEnabled = true
             preferencesStore.save(preferences)
-            lifecycleNotice = "已启用全局热键：⌘⌥⇧R 紧急恢复，⌘⌥⇧S 循环切换方案（零 TCC 权限）。"
+            lifecycleNotice = "已启用全局热键：\(restoreLabel) 紧急恢复，\(cycleLabel) 循环切换方案（零 TCC 权限）。"
         } else if result.anyRegistered {
             preferences.globalHotkeysEnabled = true
             preferencesStore.save(preferences)
-            let activeLabel = result.restoreRegistered ? "⌘⌥⇧R 紧急恢复" : "⌘⌥⇧S 循环切换方案"
-            let conflictLabel = result.restoreRegistered ? "⌘⌥⇧S" : "⌘⌥⇧R"
+            let activeLabel = result.restoreRegistered ? "\(restoreLabel) 紧急恢复" : "\(cycleLabel) 循环切换方案"
+            let conflictLabel = result.restoreRegistered ? cycleLabel : restoreLabel
             lifecycleNotice = "已部分启用全局热键（\(activeLabel) 可用，\(conflictLabel) 与系统或其他应用冲突）。"
         } else {
             preferences.globalHotkeysEnabled = false
             preferencesStore.save(preferences)
-            errorMessage = "未能启用全局热键：⌘⌥⇧R 与 ⌘⌥⇧S 均被系统或其他应用占用。"
+            errorMessage = "未能启用全局热键：\(restoreLabel) 与 \(cycleLabel) 均被系统或其他应用占用。"
+        }
+    }
+
+    @discardableResult
+    func updateGlobalHotkey(_ newShortcut: GlobalHotkeyShortcut, for action: GlobalHotkeyAction) -> String? {
+        let otherAction: GlobalHotkeyAction = (action == .emergencyRestore) ? .cycleScheme : .emergencyRestore
+        let otherShortcut = hotkeyShortcut(for: otherAction)
+        if case .failure(let validationError) = newShortcut.validate(against: otherShortcut) {
+            return validationError.localizedDescription
+        }
+
+        let oldShortcut = hotkeyShortcut(for: action)
+        guard oldShortcut != newShortcut else { return nil }
+
+        guard preferences.globalHotkeysEnabled else {
+            setStoredHotkey(newShortcut, for: action)
+            preferencesStore.save(preferences)
+            _ = hotkeyManager?.apply(enabled: false, bindings: currentHotkeyBindings)
+            lifecycleNotice = "已保存「\(action.displayName)」快捷键为 \(newShortcut.displayString)（开启全局热键后生效）。"
+            return nil
+        }
+
+        guard let manager = hotkeyManager else {
+            return "全局热键管理器尚未就绪。"
+        }
+
+        let outcome = manager.updateBinding(newShortcut, for: action)
+        hotkeyRegistrationResult = outcome.registrationResult
+
+        switch outcome {
+        case .updated:
+            setStoredHotkey(newShortcut, for: action)
+            preferencesStore.save(preferences)
+            lifecycleNotice = "已将「\(action.displayName)」快捷键更新为 \(newShortcut.displayString)。"
+            return nil
+        case .rolledBack:
+            let message = "快捷键 \(newShortcut.displayString) 已被系统或其他应用占用，已自动保持原快捷键 \(oldShortcut.displayString)。"
+            errorMessage = message
+            return message
+        case .rollbackFailed:
+            let message = "快捷键 \(newShortcut.displayString) 已被占用，且原快捷键 \(oldShortcut.displayString) 回滚注册失败，请重新选择其他组合。"
+            errorMessage = message
+            return message
+        }
+    }
+
+    @discardableResult
+    func resetGlobalHotkey(for action: GlobalHotkeyAction) -> String? {
+        updateGlobalHotkey(action.defaultShortcut, for: action)
+    }
+
+    @discardableResult
+    func resetAllGlobalHotkeys() -> String? {
+        let defaults = GlobalHotkeyManager.Bindings.default
+        let oldBindings = currentHotkeyBindings
+        guard oldBindings != defaults else { return nil }
+
+        if !preferences.globalHotkeysEnabled {
+            preferences.emergencyRestoreHotkey = defaults.emergencyRestore
+            preferences.cycleSchemeHotkey = defaults.cycleScheme
+            preferencesStore.save(preferences)
+            hotkeyRegistrationResult = hotkeyManager?.apply(enabled: false, bindings: defaults) ?? .inactive
+            lifecycleNotice = "已将全局热键恢复默认（\(defaults.emergencyRestore.displayString) / \(defaults.cycleScheme.displayString)）。"
+            return nil
+        }
+
+        let result = hotkeyManager?.apply(enabled: true, bindings: defaults) ?? .inactive
+        hotkeyRegistrationResult = result
+        preferences.emergencyRestoreHotkey = defaults.emergencyRestore
+        preferences.cycleSchemeHotkey = defaults.cycleScheme
+        preferencesStore.save(preferences)
+
+        if result.allRegistered {
+            lifecycleNotice = "已将全局热键恢复默认（\(defaults.emergencyRestore.displayString) / \(defaults.cycleScheme.displayString)）。"
+            return nil
+        } else if result.anyRegistered {
+            let conflictLabel = result.restoreRegistered
+                ? defaults.cycleScheme.displayString
+                : defaults.emergencyRestore.displayString
+            let msg = "已恢复默认配置，但 \(conflictLabel) 当前被系统或其他应用占用。"
+            lifecycleNotice = msg
+            return msg
+        } else {
+            let msg = "已恢复默认配置，但 \(defaults.emergencyRestore.displayString) 与 \(defaults.cycleScheme.displayString) 当前均被占用。"
+            errorMessage = msg
+            return msg
+        }
+    }
+
+    private func setStoredHotkey(_ shortcut: GlobalHotkeyShortcut, for action: GlobalHotkeyAction) {
+        switch action {
+        case .emergencyRestore:
+            preferences.emergencyRestoreHotkey = shortcut
+        case .cycleScheme:
+            preferences.cycleSchemeHotkey = shortcut
         }
     }
 
