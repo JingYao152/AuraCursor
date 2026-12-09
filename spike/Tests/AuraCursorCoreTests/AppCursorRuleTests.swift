@@ -128,4 +128,74 @@ final class AppCursorRuleTests: XCTestCase {
         XCTAssertFalse(AppCursorRuleEngine.isTargetMissing(rule: validPackRule, availableEntryIDs: [], availablePackIDs: [validPackID]))
         XCTAssertTrue(AppCursorRuleEngine.isTargetMissing(rule: missingPackRule, availableEntryIDs: [], availablePackIDs: [validPackID]))
     }
+
+    func testApplySchemeModeCompatibilityAndTargetMissing() throws {
+        let schemeID = UUID()
+        let missingSchemeID = UUID()
+
+        // 1. 旧版不含 targetSchemeID 的 app-rules.json 向后兼容解码
+        let legacyJSON = Data("""
+        {
+          "isEnabled": true,
+          "rules": [
+            {
+              "id": "\(UUID().uuidString)",
+              "bundleIdentifier": "com.figma.Desktop",
+              "appName": "Figma",
+              "mode": "fallbackToSystem",
+              "isEnabled": true,
+              "createdAt": 0
+            }
+          ]
+        }
+        """.utf8)
+        let decodedLegacy = try JSONDecoder().decode(AppCursorRuleConfig.self, from: legacyJSON)
+        XCTAssertEqual(decodedLegacy.rules.count, 1)
+        XCTAssertNil(decodedLegacy.rules[0].targetSchemeID)
+
+        // 2. .applyScheme 编解码与 actionSummary
+        let schemeRule = AppCursorRule(
+            bundleIdentifier: "com.apple.dt.Xcode",
+            appName: "Xcode",
+            mode: .applyScheme,
+            targetSchemeID: schemeID,
+            targetLabel: "极客深色"
+        )
+        XCTAssertEqual(schemeRule.actionSummary, "切换方案：极客深色")
+        let data = try JSONEncoder().encode(schemeRule)
+        let decodedRule = try JSONDecoder().decode(AppCursorRule.self, from: data)
+        XCTAssertEqual(decodedRule, schemeRule)
+
+        // 3. 方案缺失校验
+        let missingRule = AppCursorRule(
+            bundleIdentifier: "com.apple.dt.Xcode",
+            appName: "Xcode",
+            mode: .applyScheme,
+            targetSchemeID: missingSchemeID
+        )
+        let nilRule = AppCursorRule(
+            bundleIdentifier: "com.apple.dt.Xcode",
+            appName: "Xcode",
+            mode: .applyScheme,
+            targetSchemeID: nil
+        )
+        XCTAssertFalse(AppCursorRuleEngine.isTargetMissing(
+            rule: schemeRule,
+            availableEntryIDs: [],
+            availablePackIDs: [],
+            availableSchemeIDs: [schemeID]
+        ))
+        XCTAssertTrue(AppCursorRuleEngine.isTargetMissing(
+            rule: missingRule,
+            availableEntryIDs: [],
+            availablePackIDs: [],
+            availableSchemeIDs: [schemeID]
+        ))
+        XCTAssertTrue(AppCursorRuleEngine.isTargetMissing(
+            rule: nilRule,
+            availableEntryIDs: [],
+            availablePackIDs: [],
+            availableSchemeIDs: [schemeID]
+        ))
+    }
 }

@@ -4,12 +4,14 @@ public enum AppRuleActionMode: String, Codable, Equatable, Sendable, CaseIterabl
     case fallbackToSystem
     case applyEntry
     case applyPack
+    case applyScheme
 
     public var displayName: String {
         switch self {
         case .fallbackToSystem: return "自动回退系统默认"
         case .applyEntry: return "切换为指定光标"
         case .applyPack: return "切换为指定指针包"
+        case .applyScheme: return "切换为已保存方案"
         }
     }
 }
@@ -21,9 +23,23 @@ public struct AppCursorRule: Codable, Identifiable, Equatable, Sendable {
     public var mode: AppRuleActionMode
     public var targetEntryID: UUID?
     public var targetPackID: UUID?
+    public var targetSchemeID: UUID?
     public var targetLabel: String?
     public var isEnabled: Bool
     public var createdAt: Date
+
+    private enum CodingKeys: String, CodingKey {
+        case id
+        case bundleIdentifier
+        case appName
+        case mode
+        case targetEntryID
+        case targetPackID
+        case targetSchemeID
+        case targetLabel
+        case isEnabled
+        case createdAt
+    }
 
     public init(
         id: UUID = UUID(),
@@ -32,6 +48,7 @@ public struct AppCursorRule: Codable, Identifiable, Equatable, Sendable {
         mode: AppRuleActionMode = .fallbackToSystem,
         targetEntryID: UUID? = nil,
         targetPackID: UUID? = nil,
+        targetSchemeID: UUID? = nil,
         targetLabel: String? = nil,
         isEnabled: Bool = true,
         createdAt: Date = Date()
@@ -44,9 +61,50 @@ public struct AppCursorRule: Codable, Identifiable, Equatable, Sendable {
         self.mode = mode
         self.targetEntryID = targetEntryID
         self.targetPackID = targetPackID
+        self.targetSchemeID = targetSchemeID
         self.targetLabel = targetLabel
         self.isEnabled = isEnabled
         self.createdAt = createdAt
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let id = try container.decode(UUID.self, forKey: .id)
+        let bundleIdentifier = try container.decode(String.self, forKey: .bundleIdentifier)
+        let appName = try container.decode(String.self, forKey: .appName)
+        let mode = try container.decodeIfPresent(AppRuleActionMode.self, forKey: .mode) ?? .fallbackToSystem
+        let targetEntryID = try container.decodeIfPresent(UUID.self, forKey: .targetEntryID)
+        let targetPackID = try container.decodeIfPresent(UUID.self, forKey: .targetPackID)
+        let targetSchemeID = try container.decodeIfPresent(UUID.self, forKey: .targetSchemeID)
+        let targetLabel = try container.decodeIfPresent(String.self, forKey: .targetLabel)
+        let isEnabled = try container.decodeIfPresent(Bool.self, forKey: .isEnabled) ?? true
+        let createdAt = try container.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date()
+        self.init(
+            id: id,
+            bundleIdentifier: bundleIdentifier,
+            appName: appName,
+            mode: mode,
+            targetEntryID: targetEntryID,
+            targetPackID: targetPackID,
+            targetSchemeID: targetSchemeID,
+            targetLabel: targetLabel,
+            isEnabled: isEnabled,
+            createdAt: createdAt
+        )
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(bundleIdentifier, forKey: .bundleIdentifier)
+        try container.encode(appName, forKey: .appName)
+        try container.encode(mode, forKey: .mode)
+        try container.encodeIfPresent(targetEntryID, forKey: .targetEntryID)
+        try container.encodeIfPresent(targetPackID, forKey: .targetPackID)
+        try container.encodeIfPresent(targetSchemeID, forKey: .targetSchemeID)
+        try container.encodeIfPresent(targetLabel, forKey: .targetLabel)
+        try container.encode(isEnabled, forKey: .isEnabled)
+        try container.encode(createdAt, forKey: .createdAt)
     }
 
     public var actionSummary: String {
@@ -63,6 +121,11 @@ public struct AppCursorRule: Codable, Identifiable, Equatable, Sendable {
                 return "切换指针包：\(label)"
             }
             return "切换为指定指针包（未指定）"
+        case .applyScheme:
+            if let label = targetLabel, !label.isEmpty {
+                return "切换方案：\(label)"
+            }
+            return "切换为已保存方案（未指定）"
         }
     }
 }
@@ -170,11 +233,12 @@ public enum AppCursorRuleEngine {
         return updated
     }
 
-    /// 检查规则引用的目标条目或指针包是否已从本地库中移除
+    /// 检查规则引用的目标条目、指针包或已保存方案是否已从本地库中移除
     public static func isTargetMissing(
         rule: AppCursorRule,
         availableEntryIDs: Set<UUID>,
-        availablePackIDs: Set<UUID>
+        availablePackIDs: Set<UUID>,
+        availableSchemeIDs: Set<UUID> = []
     ) -> Bool {
         switch rule.mode {
         case .fallbackToSystem:
@@ -185,6 +249,9 @@ public enum AppCursorRuleEngine {
         case .applyPack:
             guard let id = rule.targetPackID else { return true }
             return !availablePackIDs.contains(id)
+        case .applyScheme:
+            guard let id = rule.targetSchemeID else { return true }
+            return !availableSchemeIDs.contains(id)
         }
     }
 }
