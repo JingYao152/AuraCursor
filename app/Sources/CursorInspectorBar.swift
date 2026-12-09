@@ -223,6 +223,75 @@ struct CursorInspectorBar: View {
             .controlSize(.small)
             .auraGlassButtonStyle(prominent: current.hasShadow)
 
+            Divider()
+                .frame(height: 14)
+
+            Menu {
+                ForEach(CursorVisualEffect.stylePresets) { preset in
+                    Button {
+                        controller.updateVisualEffect(preset.effect)
+                    } label: {
+                        HStack {
+                            Text(preset.name)
+                            if current == preset.effect {
+                                Image(systemName: "checkmark")
+                            }
+                        }
+                    }
+                }
+            } label: {
+                Label("风格预设", systemImage: "paintpalette")
+                    .font(.caption)
+            }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+            .help("套用完整风格预设到当前选中光标")
+
+            let currentEntry = controller.library.entry(id: item.id)
+            let packGroup = controller.packGroupEntries(for: item.id)
+            let baselineAppliedCount = controller.hasActiveAppRuleOverride
+                ? controller.baselineEntriesByRole.count
+                : controller.appliedEntryIDsByRole.count
+            if packGroup.count >= 2 || baselineAppliedCount > 0 || controller.lastBatchVisualEffectUndoSnapshot != nil {
+                Menu {
+                    if let packID = currentEntry?.packID, packGroup.count >= 2 {
+                        Button("应用当前效果到整套指针包（\(packGroup.count) 项）") {
+                            controller.applyVisualEffect(current, toPackID: packID, schemeName: currentEntry?.schemeName)
+                        }
+                    }
+                    if baselineAppliedCount > 0 {
+                        Button("应用当前效果到全部已应用角色（\(baselineAppliedCount) 项）") {
+                            controller.applyVisualEffectToAllAppliedRoles(current)
+                        }
+                    }
+                    if packGroup.count >= 2 || baselineAppliedCount > 0 {
+                        Divider()
+                    }
+                    if let packID = currentEntry?.packID, packGroup.count >= 2 {
+                        Button("整套指针包还原原色") {
+                            controller.applyVisualEffect(.none, toPackID: packID, schemeName: currentEntry?.schemeName)
+                        }
+                    }
+                    if baselineAppliedCount > 0 {
+                        Button("全部已应用角色还原原色") {
+                            controller.applyVisualEffectToAllAppliedRoles(.none)
+                        }
+                    }
+                    if controller.lastBatchVisualEffectUndoSnapshot != nil {
+                        Divider()
+                        Button("撤销上次批量调色") {
+                            controller.undoLastBatchVisualEffect()
+                        }
+                    }
+                } label: {
+                    Label("批量应用", systemImage: "square.stack.3d.down.right")
+                        .font(.caption)
+                }
+                .menuStyle(.borderlessButton)
+                .fixedSize()
+                .help("将当前视觉效果批量应用到整套指针包或全部已应用系统角色")
+            }
+
             Spacer()
         }
     }
