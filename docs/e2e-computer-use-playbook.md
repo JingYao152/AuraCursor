@@ -14,7 +14,7 @@
 4. **中断兜底**：任何用例失败或提前终止时，MUST 在结束前执行以下紧急恢复命令，确保不残留异常光标：
    ```bash
    killall AuraCursor 2>/dev/null || true
-   /Volumes/数据/ClaudeCodeProjects/AuraCursor/spike/.build/debug/aura-spike remove --key com.apple.coregraphics.Arrow
+   ${REPO_ROOT:-.}/spike/.build/debug/aura-spike remove --key com.apple.coregraphics.Arrow
    ```
 
 ---
@@ -24,8 +24,9 @@
 在 Bash 中运行以下命令，确认可执行文件与测试库就绪：
 
 ```bash
-APP="/Volumes/数据/ClaudeCodeProjects/AuraCursor/app/build/Build/Products/Debug/AuraCursor.app"
-SPIKE="/Volumes/数据/ClaudeCodeProjects/AuraCursor/spike/.build/debug/aura-spike"
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+APP="$REPO_ROOT/app/build/Build/Products/Debug/AuraCursor.app"
+SPIKE="${REPO_ROOT:-.}/spike/.build/debug/aura-spike"
 SUPPORT="$HOME/Library/Application Support/AuraCursor"
 
 test -d "$APP" && echo "APP_OK" || echo "APP_MISSING"
