@@ -207,6 +207,10 @@ public struct GlobalHotkeyShortcut: Codable, Equatable, Hashable, Sendable {
     }
 
     public func validate(against other: GlobalHotkeyShortcut? = nil) -> Result<Void, GlobalHotkeyValidationError> {
+        validate(against: other.map { [$0] } ?? [])
+    }
+
+    public func validate(against conflicts: [GlobalHotkeyShortcut]) -> Result<Void, GlobalHotkeyValidationError> {
         if Self.modifierOnlyKeyCodes.contains(keyCode) {
             return .failure(.modifierOnlyKey)
         }
@@ -223,7 +227,7 @@ public struct GlobalHotkeyShortcut: Codable, Equatable, Hashable, Sendable {
         if Self.reservedSystemShortcuts.contains(self) {
             return .failure(.reservedSystemShortcut(displayString))
         }
-        if let other, other == self {
+        if conflicts.contains(self) {
             return .failure(.duplicateBinding)
         }
         return .success(())
@@ -335,13 +339,24 @@ public struct SavedCursorScheme: Codable, Identifiable, Equatable, Sendable {
     public var name: String
     /// key: CursorRole.rawValue, value: LibraryEntry.id
     public var roleEntries: [String: UUID]
+    public var hotkey: GlobalHotkeyShortcut?
     public let createdAt: Date
     public var updatedAt: Date
+
+    private enum CodingKeys: String, CodingKey {
+        case id
+        case name
+        case roleEntries
+        case hotkey
+        case createdAt
+        case updatedAt
+    }
 
     public init(
         id: UUID = UUID(),
         name: String,
         roleEntries: [String: UUID],
+        hotkey: GlobalHotkeyShortcut? = nil,
         createdAt: Date = Date(),
         updatedAt: Date = Date()
     ) {
@@ -349,8 +364,30 @@ public struct SavedCursorScheme: Codable, Identifiable, Equatable, Sendable {
         self.id = id
         self.name = trimmed.isEmpty ? "未命名方案" : trimmed
         self.roleEntries = roleEntries
+        if let hotkey, (try? hotkey.validate().get()) != nil {
+            self.hotkey = hotkey
+        } else {
+            self.hotkey = nil
+        }
         self.createdAt = createdAt
         self.updatedAt = updatedAt
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.id = try container.decode(UUID.self, forKey: .id)
+        let rawName = try container.decode(String.self, forKey: .name)
+        let trimmed = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.name = trimmed.isEmpty ? "未命名方案" : trimmed
+        self.roleEntries = try container.decode([String: UUID].self, forKey: .roleEntries)
+        if let decodedHotkey = try container.decodeIfPresent(GlobalHotkeyShortcut.self, forKey: .hotkey),
+           (try? decodedHotkey.validate().get()) != nil {
+            self.hotkey = decodedHotkey
+        } else {
+            self.hotkey = nil
+        }
+        self.createdAt = try container.decode(Date.self, forKey: .createdAt)
+        self.updatedAt = try container.decode(Date.self, forKey: .updatedAt)
     }
 
     public var roleCount: Int {
@@ -400,11 +437,42 @@ public final class SavedSchemeStore {
     public static func upsert(_ scheme: SavedCursorScheme, in schemes: [SavedCursorScheme]) -> [SavedCursorScheme] {
         var updated = schemes
         if let idx = updated.firstIndex(where: { $0.id == scheme.id || $0.name.caseInsensitiveCompare(scheme.name) == .orderedSame }) {
-            updated[idx] = scheme
+            let existing = updated[idx]
+            updated[idx] = SavedCursorScheme(
+                id: existing.id,
+                name: scheme.name,
+                roleEntries: scheme.roleEntries,
+                hotkey: scheme.hotkey ?? existing.hotkey,
+                createdAt: existing.createdAt,
+                updatedAt: scheme.updatedAt
+            )
         } else {
             updated.append(scheme)
         }
         return updated
+    }
+
+    public static func sanitizeHotkeys(
+        in schemes: [SavedCursorScheme],
+        reservedShortcuts: [GlobalHotkeyShortcut]
+    ) -> (schemes: [SavedCursorScheme], changed: Bool) {
+        var result: [SavedCursorScheme] = []
+        result.reserveCapacity(schemes.count)
+        var seenShortcuts: [GlobalHotkeyShortcut] = []
+        var changed = false
+
+        for var scheme in schemes {
+            if let shortcut = scheme.hotkey {
+                if case .success = shortcut.validate(against: reservedShortcuts + seenShortcuts) {
+                    seenShortcuts.append(shortcut)
+                } else {
+                    scheme.hotkey = nil
+                    changed = true
+                }
+            }
+            result.append(scheme)
+        }
+        return (result, changed)
     }
 
     public func clear() {

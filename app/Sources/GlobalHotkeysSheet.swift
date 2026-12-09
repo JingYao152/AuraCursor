@@ -1,10 +1,15 @@
 import AppKit
 import SwiftUI
 
+private enum RecorderTarget: Equatable {
+    case global(GlobalHotkeyAction)
+    case scheme(UUID)
+}
+
 /// 管理快捷键录制态的局部事件监听器，确保 `deinit` 与显式退出双保险清理 monitor 并恢复全局热键。
 @MainActor
 private final class HotkeyRecorderSession: ObservableObject {
-    @Published private(set) var recordingAction: GlobalHotkeyAction?
+    @Published private(set) var recordingTarget: RecorderTarget?
     @Published private(set) var liveModifierPreview: String = ""
     @Published var feedbackMessage: String?
     @Published var isFeedbackError: Bool = false
@@ -34,9 +39,9 @@ private final class HotkeyRecorderSession: ObservableObject {
         }
     }
 
-    func start(for action: GlobalHotkeyAction, controller: CursorController) {
+    func start(for target: RecorderTarget, controller: CursorController) {
         stop(controller: controller, resumeHotkeys: false)
-        recordingAction = action
+        recordingTarget = target
         liveModifierPreview = GlobalHotkeyShortcut.modifierSymbols(
             for: Self.carbonModifiers(from: NSEvent.modifierFlags)
         )
@@ -49,14 +54,14 @@ private final class HotkeyRecorderSession: ObservableObject {
         }
 
         flagsMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
-            guard let self, self.recordingAction == action else { return event }
+            guard let self, self.recordingTarget == target else { return event }
             let carbonMods = Self.carbonModifiers(from: event.modifierFlags)
             self.liveModifierPreview = GlobalHotkeyShortcut.modifierSymbols(for: carbonMods)
             return event
         }
 
         keyDownMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self, weak controller] event in
-            guard let self, let controller, self.recordingAction == action else { return event }
+            guard let self, let controller, self.recordingTarget == target else { return event }
             if event.isARepeat {
                 return nil
             }
@@ -69,12 +74,24 @@ private final class HotkeyRecorderSession: ObservableObject {
             let candidate = GlobalHotkeyShortcut(keyCode: keyCode, carbonModifiers: carbonMods)
             self.stop(controller: controller, resumeHotkeys: true)
 
-            if let error = controller.updateGlobalHotkey(candidate, for: action) {
-                self.feedbackMessage = error
-                self.isFeedbackError = true
-            } else {
-                self.feedbackMessage = "已更新「\(action.displayName)」为 \(candidate.displayString)。"
-                self.isFeedbackError = false
+            switch target {
+            case .global(let action):
+                if let error = controller.updateGlobalHotkey(candidate, for: action) {
+                    self.feedbackMessage = error
+                    self.isFeedbackError = true
+                } else {
+                    self.feedbackMessage = "已更新「\(action.displayName)」为 \(candidate.displayString)。"
+                    self.isFeedbackError = false
+                }
+            case .scheme(let schemeID):
+                let schemeName = controller.savedSchemes.first(where: { $0.id == schemeID })?.name ?? "所选方案"
+                if let error = controller.updateSchemeHotkey(candidate, for: schemeID) {
+                    self.feedbackMessage = error
+                    self.isFeedbackError = true
+                } else {
+                    self.feedbackMessage = "已将方案「\(schemeName)」直达快捷键设为 \(candidate.displayString)。"
+                    self.isFeedbackError = false
+                }
             }
             return nil
         }
@@ -89,7 +106,7 @@ private final class HotkeyRecorderSession: ObservableObject {
             NSEvent.removeMonitor(flagsMonitor)
             self.flagsMonitor = nil
         }
-        recordingAction = nil
+        recordingTarget = nil
         liveModifierPreview = ""
         if resumeHotkeys && isSuspendedBySession {
             isSuspendedBySession = false
@@ -137,16 +154,20 @@ struct GlobalHotkeysSheet: View {
     @StateObject private var recorder = HotkeyRecorderSession()
     @Environment(\.dismiss) private var dismiss
 
-    private var hasCustomBindings: Bool {
+    private var hasCustomSystemBindings: Bool {
         controller.preferences.emergencyRestoreHotkey != .defaultEmergencyRestore
             || controller.preferences.cycleSchemeHotkey != .defaultCycleScheme
+    }
+
+    private var hasAnySchemeHotkeys: Bool {
+        controller.savedSchemes.contains { $0.hotkey != nil }
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: AuraSpacing.md) {
             AuraSheetHeader(
                 title: "自定义全局快捷键",
-                subtitle: "基于原生 Carbon 全局热键与窗口内局部按键捕获，零辅助功能与输入监控权限。",
+                subtitle: "基于原生 Carbon 全局热键与窗口内局部按键捕获，无需额外系统权限。",
                 icon: "command.square",
                 iconTint: AuraPalette.primaryAccent,
                 trailing: {
@@ -173,10 +194,55 @@ struct GlobalHotkeysSheet: View {
                 )
             }
 
-            VStack(spacing: AuraSpacing.sm) {
-                ForEach(GlobalHotkeyAction.allCases) { action in
-                    actionRow(action)
+            ScrollView {
+                VStack(alignment: .leading, spacing: AuraSpacing.md) {
+                    VStack(alignment: .leading, spacing: AuraSpacing.sm) {
+                        Text("系统级动作")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                        ForEach(GlobalHotkeyAction.allCases) { action in
+                            actionRow(action)
+                        }
+                    }
+
+                    VStack(alignment: .leading, spacing: AuraSpacing.sm) {
+                        HStack {
+                            Text("已保存方案直达快捷键")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                            Spacer()
+                            if hasAnySchemeHotkeys {
+                                Button("清除全部方案快捷键") {
+                                    recorder.stop(controller: controller, resumeHotkeys: true)
+                                    controller.clearAllSchemeHotkeys()
+                                    recorder.feedbackMessage = "已清除全部方案直达快捷键。"
+                                    recorder.isFeedbackError = false
+                                }
+                                .font(.caption)
+                                .buttonStyle(.borderless)
+                            }
+                        }
+
+                        if controller.savedSchemes.isEmpty {
+                            HStack(spacing: AuraSpacing.sm) {
+                                Image(systemName: "square.stack.3d.up")
+                                    .foregroundStyle(.secondary)
+                                Text("暂无已保存方案。可在主界面“方案”菜单保存当前配置后，在此为其绑定直达快捷键。")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(AuraSpacing.md)
+                            .auraGlassCard(cornerRadius: AuraRadius.sm, style: .subtle)
+                        } else {
+                            ForEach(controller.savedSchemes) { scheme in
+                                schemeRow(scheme)
+                            }
+                        }
+                    }
                 }
+                .padding(.vertical, 2)
             }
 
             Text("提示：点击快捷键胶囊后直接按下新组合键；非功能键需至少包含 ⌘、⌥ 或 ⌃ 之一，按 Esc 取消录制。")
@@ -184,26 +250,24 @@ struct GlobalHotkeysSheet: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
-            Spacer(minLength: 0)
-
             HStack {
-                Button("全部恢复默认") {
+                Button("恢复默认系统热键") {
                     recorder.stop(controller: controller, resumeHotkeys: false)
                     recorder.markUnsuspendedByExternalApply()
                     if let error = controller.resetAllGlobalHotkeys() {
                         recorder.feedbackMessage = error
                         recorder.isFeedbackError = true
                     } else {
-                        recorder.feedbackMessage = "已恢复全部默认全局快捷键。"
+                        recorder.feedbackMessage = controller.lifecycleNotice ?? "已恢复默认系统全局快捷键。"
                         recorder.isFeedbackError = false
                     }
                 }
                 .auraGlassButtonStyle(prominent: false)
-                .disabled(!hasCustomBindings && (!controller.preferences.globalHotkeysEnabled || controller.hotkeyRegistrationResult.allRegistered))
+                .disabled(!hasCustomSystemBindings && (!controller.preferences.globalHotkeysEnabled || controller.hotkeyRegistrationResult.allRegistered))
 
                 Spacer()
 
-                if recorder.recordingAction == nil {
+                if recorder.recordingTarget == nil {
                     Button("完成") {
                         recorder.stop(controller: controller, resumeHotkeys: true)
                         dismiss()
@@ -220,13 +284,19 @@ struct GlobalHotkeysSheet: View {
             }
         }
         .padding(AuraSpacing.lg + 2)
-        .frame(width: 520, height: 360)
+        .frame(width: 540, height: 500)
         .auraWindowGlassBackground()
         .background(
             SheetWindowAccessor { window in
                 recorder.hostWindow = window
             }
         )
+        .onChange(of: controller.savedSchemes) { _, newSchemes in
+            if case .scheme(let targetID) = recorder.recordingTarget,
+               !newSchemes.contains(where: { $0.id == targetID }) {
+                recorder.stop(controller: controller, resumeHotkeys: true)
+            }
+        }
         .onDisappear {
             recorder.stop(controller: controller, resumeHotkeys: true)
         }
@@ -243,7 +313,8 @@ struct GlobalHotkeysSheet: View {
 
     private func actionRow(_ action: GlobalHotkeyAction) -> some View {
         let shortcut = controller.hotkeyShortcut(for: action)
-        let isRecording = recorder.recordingAction == action
+        let target = RecorderTarget.global(action)
+        let isRecording = recorder.recordingTarget == target
         let isDefault = shortcut == action.defaultShortcut
         let isRegistered = controller.hotkeyRegistrationResult.isRegistered(for: action)
 
@@ -265,7 +336,7 @@ struct GlobalHotkeysSheet: View {
                 if isRecording {
                     recorder.stop(controller: controller, resumeHotkeys: true)
                 } else {
-                    recorder.start(for: action, controller: controller)
+                    recorder.start(for: target, controller: controller)
                 }
             } label: {
                 Text(recorderLabel(isRecording: isRecording, shortcut: shortcut))
@@ -304,36 +375,109 @@ struct GlobalHotkeysSheet: View {
         .auraGlassCard(cornerRadius: AuraRadius.sm, style: .subtle)
     }
 
+    private func schemeRow(_ scheme: SavedCursorScheme) -> some View {
+        let target = RecorderTarget.scheme(scheme.id)
+        let isRecording = recorder.recordingTarget == target
+        let isRegistered = controller.hotkeyRegistrationResult.isSchemeRegistered(scheme.id)
+
+        return HStack(spacing: AuraSpacing.md) {
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 6) {
+                    Text(scheme.name)
+                        .font(.callout.weight(.medium))
+                        .lineLimit(1)
+                    schemeStatusBadge(
+                        enabled: controller.preferences.globalHotkeysEnabled,
+                        hasShortcut: scheme.hotkey != nil,
+                        isRegistered: isRegistered
+                    )
+                }
+                Text("包含 \(scheme.roleCount) 个已配置角色")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Spacer(minLength: AuraSpacing.sm)
+
+            Button {
+                if isRecording {
+                    recorder.stop(controller: controller, resumeHotkeys: true)
+                } else {
+                    recorder.start(for: target, controller: controller)
+                }
+            } label: {
+                Text(recorderLabel(isRecording: isRecording, shortcut: scheme.hotkey))
+                    .font(.system(.callout, design: .monospaced).weight(.semibold))
+                    .foregroundStyle(isRecording ? AuraPalette.primaryAccent : (scheme.hotkey == nil ? .secondary : .primary))
+                    .frame(minWidth: 118)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+            }
+            .buttonStyle(.plain)
+            .auraGlassCard(
+                cornerRadius: AuraRadius.sm,
+                style: isRecording ? .tinted(AuraPalette.primaryAccent) : .subtle
+            )
+
+            Button {
+                recorder.stop(controller: controller, resumeHotkeys: true)
+                if let error = controller.updateSchemeHotkey(nil, for: scheme.id) {
+                    recorder.feedbackMessage = error
+                    recorder.isFeedbackError = true
+                } else {
+                    recorder.feedbackMessage = "已清除方案「\(scheme.name)」的直达快捷键。"
+                    recorder.isFeedbackError = false
+                }
+            } label: {
+                Image(systemName: "xmark.circle")
+                    .font(.caption)
+            }
+            .buttonStyle(.borderless)
+            .help("清除此方案快捷键")
+            .disabled(scheme.hotkey == nil)
+            .opacity(scheme.hotkey == nil ? 0.35 : 1.0)
+        }
+        .padding(AuraSpacing.md)
+        .auraGlassCard(cornerRadius: AuraRadius.sm, style: .subtle)
+    }
+
     @ViewBuilder
     private func statusBadge(enabled: Bool, isRegistered: Bool) -> some View {
         if !enabled {
-            Text("已暂停")
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 2)
-                .background(Color.secondary.opacity(0.12), in: Capsule())
+            badgePill("已暂停", color: .secondary, bgOpacity: 0.12)
         } else if isRegistered {
-            Text("已生效")
-                .font(.caption2)
-                .foregroundStyle(AuraPalette.success)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 2)
-                .background(AuraPalette.success.opacity(0.14), in: Capsule())
+            badgePill("已生效", color: AuraPalette.success, bgOpacity: 0.14)
         } else {
-            Text("被占用")
-                .font(.caption2)
-                .foregroundStyle(AuraPalette.warning)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 2)
-                .background(AuraPalette.warning.opacity(0.16), in: Capsule())
+            badgePill("被占用", color: AuraPalette.warning, bgOpacity: 0.16)
         }
     }
 
-    private func recorderLabel(isRecording: Bool, shortcut: GlobalHotkeyShortcut) -> String {
-        guard isRecording else {
-            return shortcut.displayString
+    @ViewBuilder
+    private func schemeStatusBadge(enabled: Bool, hasShortcut: Bool, isRegistered: Bool) -> some View {
+        if !hasShortcut {
+            badgePill("未绑定", color: .secondary, bgOpacity: 0.10)
+        } else if !enabled {
+            badgePill("已暂停", color: .secondary, bgOpacity: 0.12)
+        } else if isRegistered {
+            badgePill("已生效", color: AuraPalette.success, bgOpacity: 0.14)
+        } else {
+            badgePill("被占用", color: AuraPalette.warning, bgOpacity: 0.16)
         }
-        return recorder.liveModifierPreview.isEmpty ? "请按键…" : "\(recorder.liveModifierPreview)…"
+    }
+
+    private func badgePill(_ text: String, color: Color, bgOpacity: Double) -> some View {
+        Text(text)
+            .font(.caption2)
+            .foregroundStyle(color)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(color.opacity(bgOpacity), in: Capsule())
+    }
+
+    private func recorderLabel(isRecording: Bool, shortcut: GlobalHotkeyShortcut?) -> String {
+        if isRecording {
+            return recorder.liveModifierPreview.isEmpty ? "请按键…" : "\(recorder.liveModifierPreview)…"
+        }
+        return shortcut?.displayString ?? "未绑定"
     }
 }
