@@ -25,6 +25,7 @@ targets:
     platform: macOS
     sources:
       - path: Sources
+      - path: Assets.xcassets
       - path: ../spike/Sources/AuraCursorCore/CurFile.swift
       - path: ../spike/Sources/AuraCursorCore/AniFile.swift
       - path: ../spike/Sources/AuraCursorCore/SvgFile.swift
@@ -52,6 +53,7 @@ targets:
         MARKETING_VERSION: "0.1"
         CURRENT_PROJECT_VERSION: "1"
         MACOSX_DEPLOYMENT_TARGET: "15.0"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     dependencies:
       - sdk: CoreGraphics.framework
       - sdk: ImageIO.framework
