@@ -11,6 +11,10 @@
 - [ ] 在 Release + Hardened Runtime 构建下，应用系统箭头（Arrow）、文本光标（IBeam）、手型光标（Hand）及缩放/十字准星等 13 个可应用系统角色，1 秒内生效且回读一致；交互式角色重绑定后实时生效。
 - [ ] 单独恢复某一角色时，其余已应用角色（含 Dock 覆盖）不受影响；点击“恢复全部系统光标”或触发全局紧急恢复热键（默认 `⌘⌥⇧R`，支持自定义）后全部还原且 `snapshot/` 目录已清理。
 - [ ] 验证高阶场景：左手镜像模式、动画光标调速（`.ani` / 多帧 GIF / 动画 Xcursor）、CoreGraphics 非破坏性染色/柔光阴影、按应用光标规则切换、浅深色外观联动、全局方案循环热键（默认 `⌘⌥⇧S`，支持自定义及冲突回滚）及菜单栏“切回上一套方案”均正常生效。
+- [ ] 验证**方案级直达全局快捷键**：在“自定义全局快捷键”弹窗中为已保存方案录制/清除直达热键，确认前台任意应用按下后立即切换目标方案；验证系统热键与各方案热键的**双向冲突拦截**、同名覆盖保存保留原 `id` 与 `hotkey`、删除方案同步注销热键、系统占用冲突自动回滚，以及“恢复默认系统热键”仅清除与 `⌘⌥⇧R` / `⌘⌥⇧S` 冲突的方案绑定并保留其余方案绑定。
+- [ ] 验证**离线视觉风格预设与原子批量调色/单步撤销**：在检查器中核验 6 套离线风格预设（还原原色、赛博青光、暖琥珀、护眼高对比黄、矢量柔光紫、曜石投影）仅更新当前选中项；验证将当前效果一键批量应用到**整套指针包**（组内 ≥2 项）与**全部已应用系统角色**、一键批量还原原色及“撤销上次批量调色”（单次原子写盘还原）；确认原始源文件哈希未变、未应用条目不会被自动绑定到系统角色、正在生效的按应用规则临时覆盖不被破坏，且仅触发单次系统光标刷新。
+- [ ] 验证**按应用规则绑定已保存方案与本地零权限应用搜索**：在“按前台应用自动规则”弹窗中按应用名、Bundle ID、已绑定方案名或预设关键词实时过滤，确认后台浅层扫描 `/Applications`、`~/Applications`、`/System/Applications`（最多 2 层、不进入 `.app/Contents/`）去重展示未运行本地应用且无 TCC 权限弹窗；验证 `.applyScheme` 绑定已保存方案切入自动切换、离开应用或删除目标方案时立即无损还原基线，目标方案缺失时展示告警并可一键重绑；验证旧版 `preferences.json` / `schemes.json` / `app-rules.json` 向后兼容解码。
+- [ ] 核对录屏/截图与端到端回归：确认静态自定义光标在系统截图可见，已知多帧动画光标在 QuickTime 录屏/系统截图下的限制与规避建议已在 `README.md` 及对应版本 Release Notes（如 `docs/release-notes-v0.1-b2.md`）中如实记录，并按 `docs/e2e-computer-use-playbook.md`（含 TC-09 至 TC-11）完成端到端回归。
 - [ ] 退出应用（`Cmd-Q` / 菜单栏退出）与“恢复并移除”100% 恢复系统默认光标并注销 `SMAppService` 登录项。
 - [ ] 强杀进程（`kill -9`）后重新启动：系统默认光标立即恢复、展示异常退出横幅且不静默自动重应用；若用户不点击“重新应用”并正常退出，再次重启不复活上次光标。
 - [ ] 睡眠唤醒、外接显示器拔插/改缩放后，光标保持可见（自定义或自动回退系统默认），不崩溃、不空白。
@@ -25,4 +29,4 @@
 - [ ] 使用至少 5 个真实社区下载的指针包（覆盖 `.cur` / `.ani` / 文件夹+`Install.inf` / `.zip` / `.cape` / Xcursor / PNG / GIF / SVG）手测导入、预览与整包应用，确认源文件哈希未变化。
 - [ ] 若提供预编译包：通过 `./scripts/release.sh` 完成 Developer ID 签名、Apple 公证（`notarytool`）与 `stapler staple`，并在一台无开发环境的干净 Mac 上双击打开通过 Gatekeeper 检查（无需右键绕过）。
 - [ ] 随 GitHub Release（Tag 约定 `v<VERSION>-b<BUILD>`）附带 `AuraCursor-<VERSION>-b<BUILD>-macos.zip`、`.sha256` 校验文件及已测试 macOS 版本声明。
-- [ ] 同步更新 [`packaging/homebrew/auracursor.rb`](../packaging/homebrew/auracursor.rb) 中的 `version`、`sha256`（发布至 Tap 前须替换 `:no_check`）及仓库 `<OWNER>`，并通过 `ruby -c packaging/homebrew/auracursor.rb` 与 `brew audit --cask` 校验。
+- [ ] 同步更新 [`packaging/homebrew/auracursor.rb`](../packaging/homebrew/auracursor.rb) 中的 `version`（逗号格式，如 `"0.1,2"`）与 `sha256`（替换为 `./scripts/release.sh` 输出值；若发布至自有 fork Tap 请同步替换仓库所有者 `JingYao152`），并通过 `ruby -c packaging/homebrew/auracursor.rb` 与 `brew audit --cask` 校验。

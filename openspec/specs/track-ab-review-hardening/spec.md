@@ -1,7 +1,7 @@
 # track-ab-review-hardening Specification
 
 ## Purpose
-TBD - created by archiving change track-ab-review-hardening. Update Purpose after archive.
+加固 Track A（角色重绑定、动画调速、非破坏性视觉着色）与 Track B（内置矢量入门包、零 TCC 全局热键、菜单栏速切）在代码审查中发现的状态一致性、多表面视觉预览同步及热键注册冲突反馈缺陷，确保 `activeSavedSchemeID` / `previousSavedSchemeID` 生命周期同步、全预览表面实时反映 `CursorVisualEffect`，以及 `GlobalHotkeyManager` 校验 Carbon `OSStatus` 并在注册失败时安全回滚并明确提示用户。
 
 ## Requirements
 
