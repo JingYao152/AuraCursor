@@ -1,6 +1,6 @@
 # AuraCursor v0.1-b2 Release Notes（Public Beta 2）
 
-> 发布状态：发版筹备稿（基于 `v0.1-b1` 之后的完整变更整理；正式打 Tag `v0.1-b2` 并执行 `./scripts/release.sh` 后，请按文末提示回填正式包 SHA-256 校验值）。  
+> 发布状态：已打包预检通过（Tag 约定 `v0.1-b2`，本地产物 `dist/AuraCursor-0.1-b2-macos.zip` 已完成 Hardened Runtime 与 SHA-256 校验；如使用 Developer ID 重新签名公证，请同步刷新下方与 `packaging/homebrew/auracursor.rb` 的 SHA-256）。  
 > 系统要求：**macOS 15.0 Sequoia 及以上**（Apple Silicon 已实机验证；零第三方依赖、完全本地离线、零 TCC 隐私权限）。
 
 ---
@@ -27,12 +27,17 @@
 - 按前台应用自动规则新增动作模式 **「切换为已保存方案」**：可将常用软件直接绑定到已保存的混搭或整包方案，切入该应用时先校验方案有效性再自动切换，离开应用或目标方案被删除时立即无损恢复用户基线；若目标方案已被移除，规则行会展示醒目告警并支持一键重绑。
 - **实时搜索与本地已安装应用自动发现**：规则弹窗顶部新增统一搜索框，支持按应用名称、Bundle ID、已绑定方案名、规则动作或预设分类实时筛选；后台异步浅层扫描 `/Applications`、`~/Applications`、`/System/Applications`（最多 2 层、不深入 `.app/Contents/`）并自动去重，无需手动在访达中翻找未运行的 `.app`，全程零网络请求、零额外权限。
 
+### 5. 原生 Stitch 玻璃工坊风格 macOS 应用图标（`AppIcon`）与体验细节
+- 新增纯 Swift + CoreGraphics 离线确定性图标生成脚本（`scripts/generate-app-icon.swift`）与完整 `Assets.xcassets/AppIcon.appiconset`（`16pt` 至 `512pt` `@1x`/`@2x` 全尺寸，最高 `1024×1024`），打包产物原生内嵌 `AppIcon.icns` 与 `Assets.car`。
+- **菜单栏方案直达快捷键角标**：在顶部菜单栏的已保存方案列表中，为绑定了直达热键（且全局热键总开关开启）的方案直接显示快捷键提示。
+- **首次启动与安全说明升级**：在「欢迎使用 AuraCursor / 使用与安全说明」弹窗新增「录屏与多屏表现说明」，提前告知系统截图/录屏对 CGS 多帧动画图集光标的渲染边界与一键规避方式。
+
 ---
 
 ## 🔧 稳定性加固与文档对齐
 
 - **批量撤销与规则守卫加固**：将批量调色撤销升级为单次原子写盘（避免逐条写入的半成功状态）；优化按应用规则搜索使其同步匹配目标方案的最新名称；收紧删除方案时退出覆盖的规则模式判定；加固快捷键录制器的窗口作用域、暂停态同步与失败重试行为。
-- **规格与验收体系补齐**：修复 `openspec/specs/track-ab-review-hardening/spec.md` 遗留占位说明，同步更新 `README.md`、`docs/release-checklist.md` 与 `docs/e2e-computer-use-playbook.md`（新增 TC-09 至 TC-11 端到端回归用例）。
+- **全 9 种输入格式语料回归与规格补齐**：核心回归测试扩充至 **107 项**（完整覆盖 `.cur` / `.ani` / UTF-8 & UTF-16LE & GB18030 `Install.inf` / `.zip` / `.cape` 往返 / Xcursor 静态与动画主题 / PNG & 多帧 GIF 转换 / SVG 1x–3x 矢量包及跨格式负向畸形安全语料，严格校验源文件 SHA-256 不变与零临时目录泄漏）；修复 `openspec/specs/track-ab-review-hardening/spec.md` 遗留占位说明，同步更新 `README.md`、`docs/release-checklist.md` 与 `docs/e2e-computer-use-playbook.md`（新增 TC-09 至 TC-11 端到端回归用例）。
 
 ---
 
@@ -58,7 +63,7 @@
 4. **配置平滑继承**：`~/Library/Application Support/AuraCursor` 下的 `library/`、`preferences.json`、`schemes.json` 与 `app-rules.json` 均 100% 向后兼容旧版数据，无需重新导入或重新配置。
 
 ### 方式二：通过 Homebrew Cask 安装 / 升级
-> 仓库已提供标准化 Cask 模板：[`packaging/homebrew/auracursor.rb`](../packaging/homebrew/auracursor.rb)（遵循 `version "0.1,2"` 与 `v0.1-b2` Tag 约定，发布至 Tap 前需先由发版流程回填正式 `version` 与 `sha256`）。
+> 仓库已同步更新 Cask 模板：[`packaging/homebrew/auracursor.rb`](../packaging/homebrew/auracursor.rb)（已对齐 `version "0.1,2"`、`v0.1-b2` Tag 约定与当前预检包 `sha256`；若发布至 Tap 前使用 Developer ID 重新签名公证，请同步刷新 `sha256`）。
 
 待维护者完成 Tap 同步后，可执行以下命令安装或升级（未公证测试阶段如被拦截可配合 `--no-quarantine` 或上述 `xattr -cr`）：
 
@@ -72,13 +77,13 @@ brew upgrade --cask auracursor
 
 ---
 
-## 🔐 产物校验和（SHA-256 · 发版打包后待回填）
+## 🔐 产物校验和（SHA-256）
 
-> **发版维护者操作提示**：合并本分支并在正式发布分支将 `app/project.yml` 升级至 `0.1` / build `2` 后，执行 `./scripts/release.sh`（或 `./scripts/release.sh --unsigned`）产出 `dist/AuraCursor-0.1-b2-macos.zip` 与 `.sha256`，请将脚本输出的 `version "0.1,2"` 与 64 位 `sha256` 同步回填至 `packaging/homebrew/auracursor.rb`，并将该校验值填入下方表格（回填后建议运行 `./scripts/preflight-release.sh --quick` 确认版本号与 Cask 一致）。
+> 注：以下为本地 `--unsigned`（Ad-hoc + Hardened Runtime）预检包 `dist/AuraCursor-0.1-b2-macos.zip` 的 SHA-256（已同步写入 `packaging/homebrew/auracursor.rb`）；若后续使用 Apple Developer ID 签名公证重打正式包，请以新产出的 `.sha256` 刷新本表与 Cask。
 
 | 产物文件名 | SHA-256 |
 |---|---|
-| `AuraCursor-0.1-b2-macos.zip` | `<!-- PENDING_SHA256: 执行 ./scripts/release.sh 后回填 dist/AuraCursor-0.1-b2-macos.zip.sha256 -->` |
+| `AuraCursor-0.1-b2-macos.zip` | `e643218ed9026b69109dadd524a492a9ca2ac7ddb5f6cb59e9683addf0d17682` |
 
 下载后可使用以下命令校验文件完整性：
 

@@ -5,8 +5,8 @@
 # 3. Publish the GitHub Release with tag `v<VERSION>-b<BUILD>` (e.g. `v0.1-b1`) and verify with `brew audit --cask`.
 
 cask "auracursor" do
-  version "0.1,1"
-  sha256 "1942b880f3476370b9a812c83f7494db1cec4146339dafbfa3ac15f5ba2c587c"
+  version "0.1,2"
+  sha256 "e643218ed9026b69109dadd524a492a9ca2ac7ddb5f6cb59e9683addf0d17682"
 
   url "https://github.com/JingYao152/AuraCursor/releases/download/v#{version.csv.first}-b#{version.csv.second}/AuraCursor-#{version.csv.first}-b#{version.csv.second}-macos.zip"
   name "AuraCursor"
