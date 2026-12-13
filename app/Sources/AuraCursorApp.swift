@@ -9,6 +9,7 @@ struct AuraCursorApp: App {
     var body: some Scene {
         Window("AuraCursor", id: "main") {
             ContentView()
+                .environment(\.locale, controller.effectiveLocale)
         }
         .defaultSize(width: 980, height: 660)
         .windowStyle(.hiddenTitleBar)
@@ -17,9 +18,10 @@ struct AuraCursorApp: App {
 
         MenuBarExtra {
             MenuBarView()
+                .environment(\.locale, controller.effectiveLocale)
         } label: {
             Image(systemName: menuBarSymbolName)
-                .accessibilityLabel("AuraCursor 系统光标")
+                .accessibilityLabel(AuraL10n.shell("shell.menubar.accessibility_label"))
         }
         .menuBarExtraStyle(.menu)
     }

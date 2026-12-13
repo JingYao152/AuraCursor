@@ -262,4 +262,224 @@ final class PreferencesAndSchemesTests: XCTestCase {
             XCTFail("应拦截集合中的重复快捷键")
         }
     }
+
+    func testAuraLanguageResolutionAndMenuLabels() {
+        XCTAssertEqual(AuraLanguage.system.rawValue, "system")
+        XCTAssertEqual(AuraLanguage.zhHans.rawValue, "zh-Hans")
+        XCTAssertEqual(AuraLanguage.en.rawValue, "en")
+
+        XCTAssertEqual(AuraLanguage.system.menuDisplayName, "跟随系统 (System)")
+        XCTAssertEqual(AuraLanguage.zhHans.menuDisplayName, "简体中文")
+        XCTAssertEqual(AuraLanguage.en.menuDisplayName, "English")
+
+        XCTAssertEqual(ResolvedAuraLanguage.zhHans.lprojName, "zh-Hans")
+        XCTAssertEqual(ResolvedAuraLanguage.en.lprojName, "en")
+        XCTAssertEqual(ResolvedAuraLanguage.zhHans.locale.identifier, "zh-Hans")
+        XCTAssertEqual(ResolvedAuraLanguage.en.locale.identifier, "en")
+
+        // 显式选择不受系统首选语言列表影响
+        XCTAssertEqual(AuraLanguage.zhHans.resolved(preferredLanguages: ["en-US"]), .zhHans)
+        XCTAssertEqual(AuraLanguage.en.resolved(preferredLanguages: ["zh-Hans-CN"]), .en)
+
+        // 跟随系统：按序匹配主语言子标签，不因地区码 -CN 误判 en-CN
+        XCTAssertEqual(AuraLanguage.system.resolved(preferredLanguages: ["zh-Hans-CN", "en-US"]), .zhHans)
+        XCTAssertEqual(AuraLanguage.system.resolved(preferredLanguages: ["zh-Hant-TW"]), .zhHans)
+        XCTAssertEqual(AuraLanguage.system.resolved(preferredLanguages: ["zh_CN"]), .zhHans)
+        XCTAssertEqual(AuraLanguage.system.resolved(preferredLanguages: ["ZH-Hans"]), .zhHans)
+
+        XCTAssertEqual(AuraLanguage.system.resolved(preferredLanguages: ["en-CN", "zh-Hans-CN"]), .en)
+        XCTAssertEqual(AuraLanguage.system.resolved(preferredLanguages: ["en_CN"]), .en)
+        XCTAssertEqual(AuraLanguage.system.resolved(preferredLanguages: ["en@rg=cnzzzz", "zh-Hans-CN"]), .en)
+        XCTAssertEqual(AuraLanguage.system.resolved(preferredLanguages: ["en-US"]), .en)
+
+        // 顺位跳过未支持语言与畸形前导分隔符标签，若全部未命中则回退 .en
+        XCTAssertEqual(AuraLanguage.system.resolved(preferredLanguages: ["zh-Hans@calendar=gregorian"]), .zhHans)
+        XCTAssertEqual(AuraLanguage.system.resolved(preferredLanguages: ["ja-JP", "zh-Hans-CN"]), .zhHans)
+        XCTAssertEqual(AuraLanguage.system.resolved(preferredLanguages: ["ja-JP", "en-GB", "zh-Hans-CN"]), .en)
+        XCTAssertEqual(AuraLanguage.system.resolved(preferredLanguages: ["-zh", "_en", "@zh", "zh-Hans-CN"]), .zhHans)
+        XCTAssertEqual(AuraLanguage.system.resolved(preferredLanguages: ["-zh"]), .en)
+        XCTAssertEqual(AuraLanguage.system.resolved(preferredLanguages: ["_en", "zh-Hans"]), .zhHans)
+        XCTAssertEqual(AuraLanguage.system.resolved(preferredLanguages: ["enb-US", "zh-Hans"]), .zhHans)
+        XCTAssertEqual(AuraLanguage.system.resolved(preferredLanguages: ["ja-JP"]), .en)
+        XCTAssertEqual(AuraLanguage.system.resolved(preferredLanguages: ["fr-FR", "de-DE"]), .en)
+        XCTAssertEqual(AuraLanguage.system.resolved(preferredLanguages: ["", "   "]), .en)
+        XCTAssertEqual(AuraLanguage.system.resolved(preferredLanguages: []), .en)
+    }
+
+    func testPreferencesAppLanguagePersistenceAndLegacyCompatibility() throws {
+        XCTAssertEqual(AuraPreferences.default.appLanguage, .system)
+
+        // 往返序列化
+        for lang in AuraLanguage.allCases {
+            let prefs = AuraPreferences(appLanguage: lang)
+            let data = try JSONEncoder().encode(prefs)
+            let decoded = try JSONDecoder().decode(AuraPreferences.self, from: data)
+            XCTAssertEqual(decoded.appLanguage, lang)
+        }
+
+        // 旧版 JSON 缺失 appLanguage 字段 -> 回退 .system
+        let legacyJSON = Data(#"{"autoApplyOnDrop":true,"libraryFilter":"applicable","libraryViewMode":"flat"}"#.utf8)
+        let decodedLegacy = try JSONDecoder().decode(AuraPreferences.self, from: legacyJSON)
+        XCTAssertEqual(decodedLegacy.appLanguage, .system)
+        XCTAssertTrue(decodedLegacy.autoApplyOnDrop)
+        XCTAssertEqual(decodedLegacy.libraryViewMode, .flat)
+        XCTAssertEqual(decodedLegacy.libraryFilter, .applicable)
+
+        // 未知/损坏 appLanguage 值 -> 安全回退 .system，不影响其他偏好
+        let unknownLanguageJSON = Data(#"{"appLanguage":"ja-JP","autoApplyOnDrop":true}"#.utf8)
+        let decodedUnknown = try JSONDecoder().decode(AuraPreferences.self, from: unknownLanguageJSON)
+        XCTAssertEqual(decodedUnknown.appLanguage, .system)
+        XCTAssertTrue(decodedUnknown.autoApplyOnDrop)
+    }
+
+    func testCorePreferencesBilingualCopy() throws {
+        let allValidationErrors: [GlobalHotkeyValidationError] = [
+            .modifierOnlyKey,
+            .reservedEscapeKey,
+            .unsupportedKey,
+            .missingRequiredModifier,
+            .reservedSystemShortcut("⌘Q"),
+            .duplicateBinding,
+        ]
+
+        func containsCJK(_ text: String) -> Bool {
+            text.unicodeScalars.contains { scalar in
+                (0x4E00...0x9FFF).contains(scalar.value)
+                    || (0x3400...0x4DBF).contains(scalar.value)
+                    || (0x3000...0x303F).contains(scalar.value)
+                    || (0xFF00...0xFFEF).contains(scalar.value)
+            }
+        }
+
+        // 简体中文校验
+        AuraLocalizationContext.withLanguage(.zhHans) {
+            XCTAssertEqual(LibraryViewMode.flat.displayName, "全部列表")
+            XCTAssertEqual(LibraryViewMode.groupedByPack.displayName, "按包分组")
+            XCTAssertEqual(LibraryFilterMode.all.displayName, "全部")
+            XCTAssertEqual(LibraryFilterMode.applicable.displayName, "可应用")
+            XCTAssertEqual(LibraryFilterMode.needsCalibration.displayName, "需校准")
+            XCTAssertEqual(GlobalHotkeyAction.emergencyRestore.displayName, "紧急恢复系统默认光标")
+            XCTAssertEqual(GlobalHotkeyAction.cycleScheme.displayName, "循环切换已保存方案")
+            XCTAssertTrue(GlobalHotkeyAction.emergencyRestore.subtitle.contains("系统默认光标"))
+            XCTAssertTrue(GlobalHotkeyAction.cycleScheme.subtitle.contains("光标方案"))
+            for error in allValidationErrors {
+                let desc = error.errorDescription ?? ""
+                XCTAssertFalse(desc.isEmpty)
+                XCTAssertTrue(containsCJK(desc), "简体中文模式下错误文案应包含中文: \(desc)")
+            }
+            XCTAssertTrue(GlobalHotkeyValidationError.reservedSystemShortcut("⌘Q").errorDescription?.contains("⌘Q") == true)
+            XCTAssertEqual(SavedCursorScheme(name: "   ", roleEntries: [:]).name, "未命名方案")
+        }
+
+        // 英文校验（全部 15+ 处均应输出无 CJK 字符或中文标点残留的自然英文）
+        try AuraLocalizationContext.withLanguage(.en) {
+            let englishStrings: [String] = [
+                LibraryViewMode.flat.displayName,
+                LibraryViewMode.groupedByPack.displayName,
+                LibraryFilterMode.all.displayName,
+                LibraryFilterMode.applicable.displayName,
+                LibraryFilterMode.needsCalibration.displayName,
+                GlobalHotkeyAction.emergencyRestore.displayName,
+                GlobalHotkeyAction.cycleScheme.displayName,
+                GlobalHotkeyAction.emergencyRestore.subtitle,
+                GlobalHotkeyAction.cycleScheme.subtitle,
+            ] + allValidationErrors.map { $0.errorDescription ?? "" }
+
+            for text in englishStrings {
+                XCTAssertFalse(text.isEmpty)
+                XCTAssertFalse(containsCJK(text), "英文模式下不应残留中文字符: \(text)")
+            }
+            XCTAssertTrue(GlobalHotkeyValidationError.reservedSystemShortcut("⌘Q").errorDescription?.contains("⌘Q") == true)
+            XCTAssertEqual(SavedCursorScheme(name: "  \n ", roleEntries: [:]).name, "Untitled Scheme")
+
+            let emptyNameJSON = Data("""
+            {
+              "id": "\(UUID().uuidString)",
+              "name": "   ",
+              "roleEntries": {},
+              "createdAt": 0,
+              "updatedAt": 0
+            }
+            """.utf8)
+            let decodedEmpty = try JSONDecoder().decode(SavedCursorScheme.self, from: emptyNameJSON)
+            XCTAssertEqual(decodedEmpty.name, "Untitled Scheme")
+        }
+    }
+
+    func testLocalizationContextThreadIsolationNestingAndErrorRestore() {
+        let originalProcessLanguage = AuraLocalizationContext.processLanguage
+        defer { AuraLocalizationContext.setProcessLanguage(originalProcessLanguage) }
+
+        // 验证进程级语言真实切换（覆盖非默认值 .en，避免假阳性盲区）
+        AuraLocalizationContext.setProcessLanguage(.en)
+        XCTAssertEqual(AuraLocalizationContext.processLanguage, .en)
+        XCTAssertEqual(AuraLocalizationContext.currentLanguage, .en)
+        XCTAssertEqual(LibraryFilterMode.all.displayName, "All")
+
+        AuraLocalizationContext.setProcessLanguage(.zhHans)
+        XCTAssertEqual(AuraLocalizationContext.processLanguage, .zhHans)
+        XCTAssertEqual(AuraLocalizationContext.currentLanguage, .zhHans)
+
+        // 嵌套覆盖与精确还原，且闭包内允许调用 setProcessLanguage（证明不持锁执行闭包，无死锁；退出后透出新进程语言）
+        AuraLocalizationContext.withLanguage(.zhHans) {
+            XCTAssertEqual(AuraLocalizationContext.currentLanguage, .zhHans)
+            AuraLocalizationContext.setProcessLanguage(.en)
+            XCTAssertEqual(AuraLocalizationContext.processLanguage, .en)
+            XCTAssertEqual(AuraLocalizationContext.currentLanguage, .zhHans)
+
+            AuraLocalizationContext.withLanguage(.en) {
+                XCTAssertEqual(AuraLocalizationContext.currentLanguage, .en)
+            }
+            XCTAssertEqual(AuraLocalizationContext.currentLanguage, .zhHans)
+        }
+        XCTAssertEqual(AuraLocalizationContext.currentLanguage, .en)
+
+        AuraLocalizationContext.setProcessLanguage(.zhHans)
+        XCTAssertEqual(AuraLocalizationContext.currentLanguage, .zhHans)
+
+        // 抛出异常后 defer 仍精确恢复原覆盖
+        struct SampleError: Error {}
+        AuraLocalizationContext.withLanguage(.zhHans) {
+            do {
+                try AuraLocalizationContext.withLanguage(.en) {
+                    XCTAssertEqual(AuraLocalizationContext.currentLanguage, .en)
+                    throw SampleError()
+                }
+                XCTFail("应抛出 SampleError")
+            } catch is SampleError {
+                // expected
+            } catch {
+                XCTFail("意外错误类型: \(error)")
+            }
+            XCTAssertEqual(AuraLocalizationContext.currentLanguage, .zhHans)
+        }
+        XCTAssertEqual(AuraLocalizationContext.currentLanguage, .zhHans)
+
+        // 多线程并发局部语言隔离互不污染
+        let iterations = 40
+        let failureLock = NSLock()
+        var mismatches: [String] = []
+        DispatchQueue.concurrentPerform(iterations: iterations) { index in
+            let expected: ResolvedAuraLanguage = (index % 2 == 0) ? .en : .zhHans
+            AuraLocalizationContext.withLanguage(expected) {
+                for _ in 0..<20 {
+                    let current = AuraLocalizationContext.currentLanguage
+                    let label = LibraryFilterMode.all.displayName
+                    let expectedLabel = (expected == .en) ? "All" : "全部"
+                    if current != expected || label != expectedLabel {
+                        failureLock.lock()
+                        mismatches.append("iter=\(index) expected=\(expected) got=\(current) label=\(label)")
+                        failureLock.unlock()
+                    }
+                }
+            }
+            if AuraLocalizationContext.currentLanguage != .zhHans {
+                failureLock.lock()
+                mismatches.append("iter=\(index) leaked override after exit: \(AuraLocalizationContext.currentLanguage)")
+                failureLock.unlock()
+            }
+        }
+        XCTAssertTrue(mismatches.isEmpty, "并发局部语言隔离失败: \(mismatches.prefix(5))")
+        XCTAssertEqual(AuraLocalizationContext.processLanguage, .zhHans)
+    }
 }

@@ -1,6 +1,7 @@
 name: AuraCursor
 options:
   bundleIdPrefix: com.auracursor
+  developmentLanguage: zh-Hans
   deploymentTarget:
     macOS: "15.0"
   createIntermediateGroups: true
@@ -11,6 +12,7 @@ settings:
     SWIFT_VERSION: "5.0"
     CODE_SIGN_STYLE: Manual
     DEVELOPMENT_TEAM: ""
+    STRING_CATALOG_GENERATE_SYMBOLS: NO
   configs:
     Debug:
       CODE_SIGN_IDENTITY: "-"
@@ -25,26 +27,46 @@ targets:
     platform: macOS
     sources:
       - path: Sources
+      - path: Resources
       - path: Assets.xcassets
       - path: ../spike/Sources/AuraCursorCore/CurFile.swift
+        group: AuraCursor/spike/Sources/AuraCursorCore
       - path: ../spike/Sources/AuraCursorCore/AniFile.swift
+        group: AuraCursor/spike/Sources/AuraCursorCore
       - path: ../spike/Sources/AuraCursorCore/SvgFile.swift
+        group: AuraCursor/spike/Sources/AuraCursorCore
       - path: ../spike/Sources/AuraCursorCore/CursorRole.swift
+        group: AuraCursor/spike/Sources/AuraCursorCore
       - path: ../spike/Sources/AuraCursorCore/AppCursorRule.swift
+        group: AuraCursor/spike/Sources/AuraCursorCore
       - path: ../spike/Sources/AuraCursorCore/CapeFile.swift
+        group: AuraCursor/spike/Sources/AuraCursorCore
       - path: ../spike/Sources/AuraCursorCore/XcursorFile.swift
+        group: AuraCursor/spike/Sources/AuraCursorCore
       - path: ../spike/Sources/AuraCursorCore/MediaCursorConverter.swift
+        group: AuraCursor/spike/Sources/AuraCursorCore
       - path: ../spike/Sources/AuraCursorCore/CursorMirrorTransform.swift
+        group: AuraCursor/spike/Sources/AuraCursorCore
       - path: ../spike/Sources/AuraCursorCore/CursorVisualEffect.swift
+        group: AuraCursor/spike/Sources/AuraCursorCore
       - path: ../spike/Sources/AuraCursorCore/BuiltinStarterPacks.swift
+        group: AuraCursor/spike/Sources/AuraCursorCore
       - path: ../spike/Sources/AuraCursorCore/AccessibilityPointerDetector.swift
+        group: AuraCursor/spike/Sources/AuraCursorCore
       - path: ../spike/Sources/AuraCursorCore/UserPreferences.swift
+        group: AuraCursor/spike/Sources/AuraCursorCore
       - path: ../spike/Sources/AuraCursorCore/InfParser.swift
+        group: AuraCursor/spike/Sources/AuraCursorCore
       - path: ../spike/Sources/AuraCursorCore/FolderPackImporter.swift
+        group: AuraCursor/spike/Sources/AuraCursorCore
       - path: ../spike/Sources/AuraCursorCore/ZipArchiveReader.swift
+        group: AuraCursor/spike/Sources/AuraCursorCore
       - path: ../spike/Sources/AuraCursorCore/ZipPackImporter.swift
+        group: AuraCursor/spike/Sources/AuraCursorCore
       - path: ../spike/Sources/AuraCursorCore/DiagnosticLogger.swift
+        group: AuraCursor/spike/Sources/AuraCursorCore
       - path: ../spike/Sources/AuraSpike/CursorEngine.swift
+        group: AuraCursor/spike/Sources/AuraSpike
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.auracursor.app

@@ -136,6 +136,8 @@ struct AuraSectionHeader<Trailing: View>: View {
 }
 
 struct AuraBannerCard<Actions: View>: View {
+    /// 读取环境 `locale` 以建立 SwiftUI 重绘依赖（运行时随 `controller.effectiveLocale` 与 `AuraLocalizationContext` 同步切换）。
+    @Environment(\.locale) private var locale
     let icon: String
     let tint: Color
     let text: String
@@ -160,6 +162,7 @@ struct AuraBannerCard<Actions: View>: View {
     }
 
     var body: some View {
+        let _ = locale
         HStack(spacing: AuraSpacing.sm + 2) {
             Image(systemName: icon)
                 .foregroundStyle(tint)
@@ -175,7 +178,8 @@ struct AuraBannerCard<Actions: View>: View {
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
-                .help("关闭提示")
+                .help(AuraL10n.shell("shell.banner.dismiss"))
+                .accessibilityLabel(AuraL10n.shell("shell.banner.dismiss"))
             }
         }
         .padding(.horizontal, AuraSpacing.md)

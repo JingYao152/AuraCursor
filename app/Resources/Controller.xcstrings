@@ -1,0 +1,24 @@
+{
+  "sourceLanguage" : "zh-Hans",
+  "strings" : {
+    "controller.crash_recovery.notice" : {
+      "comment" : "Startup recovery banner notice shown after an unclean exit",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AuraCursor exited unexpectedly last time, so your system cursors were restored. For safety, custom cursors were not re-applied automatically—please confirm and re-enable manually."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上次异常退出，已恢复系统光标。为保证安全未自动重新应用，请确认后手动启用。"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}
