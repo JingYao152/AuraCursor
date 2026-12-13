@@ -137,7 +137,7 @@ struct MenuBarView: View {
                         }
                     )) {
                         ForEach(controller.savedSchemes) { scheme in
-                            Text("\(scheme.name)（\(scheme.roleCount) 角色）").tag(Optional(scheme.id))
+                            Text(schemeMenuLabel(for: scheme)).tag(Optional(scheme.id))
                         }
                     }
                     .pickerStyle(.inline)
@@ -198,6 +198,15 @@ struct MenuBarView: View {
             }
             .keyboardShortcut("q")
         }
+    }
+
+    private func schemeMenuLabel(for scheme: SavedCursorScheme) -> String {
+        guard controller.preferences.globalHotkeysEnabled, let hotkey = scheme.hotkey else {
+            return "\(scheme.name)（\(scheme.roleCount) 角色）"
+        }
+        let isConflicted = controller.hotkeyRegistrationResult.schemeRegistered[scheme.id] == false
+        let hotkeyHint = isConflicted ? "\(hotkey.displayString) 热键冲突" : hotkey.displayString
+        return "\(scheme.name)（\(scheme.roleCount) 角色 · \(hotkeyHint)）"
     }
 
     private func openMainWindow() {
