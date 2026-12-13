@@ -36,7 +36,7 @@
 ## 🚀 怎么上手使用
 
 ### 1. 获取应用
-目前处于 **Public Beta** 阶段，你可以直接从 [GitHub Releases (`v0.1-b1`)](https://github.com/JingYao152/AuraCursor/releases/tag/v0.1-b1) 下载无签名测试包，或拉代码本地编译体验最新特性（见下方，下一阶段更新日志见 [`docs/release-notes-v0.1-b2.md`](docs/release-notes-v0.1-b2.md)）；后续正式版还会接入公证与 **Homebrew Cask** 分发（模板已准备好：[`packaging/homebrew/auracursor.rb`](packaging/homebrew/auracursor.rb)）。
+目前处于 **Public Beta** 阶段，你可以直接从 [GitHub Releases (`v0.1-b2`)](https://github.com/JingYao152/AuraCursor/releases/tag/v0.1-b2) 下载无签名测试包（本版更新日志见 [`docs/release-notes-v0.1-b2.md`](docs/release-notes-v0.1-b2.md)），或者拉代码本地编译（见下方）；后续正式版还会接入公证与 **Homebrew Cask** 分发（模板已准备好：[`packaging/homebrew/auracursor.rb`](packaging/homebrew/auracursor.rb)）。
 
 > **系统要求**：macOS 15.0 Sequoia 及以上（Apple Silicon 已实机验证；因使用私有 CoreGraphics 接口，不上架 Mac App Store）。如直接运行未公证的 Beta 包被 Gatekeeper 拦截，解压拖入 `/Applications` 后执行一次 `xattr -cr /Applications/AuraCursor.app` 即可。
 
