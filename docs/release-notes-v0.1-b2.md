@@ -83,7 +83,7 @@ brew upgrade --cask auracursor
 
 | 产物文件名 | SHA-256 |
 |---|---|
-| `AuraCursor-0.1-b2-macos.zip` | `e643218ed9026b69109dadd524a492a9ca2ac7ddb5f6cb59e9683addf0d17682` |
+| `AuraCursor-0.1-b2-macos.zip` | `29102f628dba0e836a7911fcc02e57a96ca6eba2d733f28eb482574767cf8fe5` |
 
 下载后可使用以下命令校验文件完整性：
 

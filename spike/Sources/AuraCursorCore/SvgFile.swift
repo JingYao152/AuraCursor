@@ -233,7 +233,15 @@ public enum SvgParser {
             throw err
         }
         if !ok {
-            let reason = parser.parserError?.localizedDescription ?? "无效 XML 结构"
+            let line = parser.lineNumber
+            let column = parser.columnNumber
+            let location = line > 0 ? "（第 \(line) 行，第 \(max(1, column)) 列）" : ""
+            let reason: String
+            if let code = (parser.parserError as NSError?)?.code {
+                reason = "XML 语法不完整或标签未闭合\(location)，错误码 \(code)"
+            } else {
+                reason = "无效 XML 结构\(location)"
+            }
             throw SvgError.malformedXML(reason)
         }
         return try delegate.buildDocument()

@@ -188,7 +188,7 @@ public enum FolderPackImporter {
                 skipped.append(SkippedPackItem(
                     role: ref.role,
                     fileName: ref.rawReference,
-                    reason: "无法访问文件：\(error.localizedDescription)"
+                    reason: "无法访问或读取该光标文件"
                 ))
                 continue
             }

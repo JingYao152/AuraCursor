@@ -6,7 +6,7 @@
 
 cask "auracursor" do
   version "0.1,2"
-  sha256 "e643218ed9026b69109dadd524a492a9ca2ac7ddb5f6cb59e9683addf0d17682"
+  sha256 "29102f628dba0e836a7911fcc02e57a96ca6eba2d733f28eb482574767cf8fe5"
 
   url "https://github.com/JingYao152/AuraCursor/releases/download/v#{version.csv.first}-b#{version.csv.second}/AuraCursor-#{version.csv.first}-b#{version.csv.second}-macos.zip"
   name "AuraCursor"

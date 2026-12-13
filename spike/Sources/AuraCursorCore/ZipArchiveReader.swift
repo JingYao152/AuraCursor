@@ -94,7 +94,7 @@ public enum ZipArchiveReader {
         do {
             archiveData = try Data(contentsOf: zipURL, options: .mappedIfSafe)
         } catch {
-            throw ZipPackError.unreadableArchive(error.localizedDescription)
+            throw ZipPackError.unreadableArchive("文件不存在、无读取权限或内容损坏")
         }
 
         let entries = try parseCentralDirectory(from: archiveData)
