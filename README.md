@@ -5,6 +5,8 @@
 ![Zero Dependencies](https://img.shields.io/badge/dependencies-0-22C55E)
 ![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)
 
+**简体中文** | [English](README.en.md)
+
 **给 macOS 换一套好看的鼠标指针，本来就不该那么折腾。**
 
 网上有大把精致的 Windows 动态指针包（`.cur` / `.ani`）、macOS `.cape`、Linux Xcursor 主题，甚至随便一张喜欢的像素 PNG 或动图 GIF——但在 Mac 上想把它们变成系统级光标，往往要么得装闭源付费软件，要么被弹窗追着要“辅助功能 / 输入监控”权限，甚至还得关 SIP。

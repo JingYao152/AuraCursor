@@ -18,7 +18,7 @@
    - 三类静态红线扫描（网络 API、TCC API、Info.plist/`app/project.yml` 权限键），扫描 Swift 源码时跳过纯单行 `//` 注释行；
    - 第一段版本校验：`app/Info.plist` 保留 `$(MARKETING_VERSION)` / `$(CURRENT_PROJECT_VERSION)` / `$(MACOSX_DEPLOYMENT_TARGET)`，且可从 `app/project.yml` 解析有效版本号与最低系统版本；
    - `packaging/homebrew/auracursor.rb` 存在、通过 `ruby -c` 语法校验，且版本与最低系统版本配置与 `app/project.yml` 一致；
-   - 文档一致性检查：`README.md` 与 `docs/release-checklist.md` 不含过时的“核心三角色”或“v1.1 支持”表述，且包含 `preflight-release.sh`、`.github/workflows/ci.yml` 与 `packaging/homebrew/auracursor.rb` 指引。
+   - 文档一致性检查：`README.md`、`README.en.md` 与 `docs/release-checklist.md` 均存在且可读，不含过时的中英文三角色表述（“核心三角色”、`core three/3 roles`、`three core roles`）或带边界的 `v1.1`/`V1.1`（不误报 `v1.10`/`v1.1.0`），均包含 `scripts/preflight-release.sh`、`.github/workflows/ci.yml` 与 `packaging/homebrew/auracursor.rb` 指引，且 `README.md` 与 `README.en.md` 顶部前 20 行内分别包含精确整行双向语言切换条（`**简体中文** | [English](README.en.md)` 与 `[简体中文](README.md) | **English**`）。
 2. **完整模式额外检查**：
    - 执行 `cd app && xcodegen generate` 与 Debug `xcodebuild`；
    - 执行 `./scripts/release.sh --unsigned --skip-tests`；
@@ -34,6 +34,10 @@
 - **WHEN** 源码、配置或文档违反静态红线、版本一致性或构建门禁
 - **THEN** 脚本 MUST 以非零退出码终止并输出具体失败项与定位信息
 
+#### Scenario: 英文 README 缺失、含过时表述、缺少必需工程路径或双向互链断裂时门禁失败
+- **WHEN** `README.en.md` 不存在或不可读、包含过时词（如 `核心三角色`、`core three roles`、`v1.1`）、缺少三处必需工程路径引用之一，或 `README.md` 与 `README.en.md` 任意一侧顶部前 20 行缺少精确整行双向语言切换条
+- **THEN** `scripts/preflight-release.sh` Step 5 MUST 以非零退出码终止并输出具体失败原因
+
 ### Requirement: Homebrew Cask 分发模板与 Release SHA-256 同步指引
 仓库 MUST 提供 `packaging/homebrew/auracursor.rb` 模板，采用 `version "0.1,1"` 逗号格式与 `v#{version.csv.first}-b#{version.csv.second}` Tag 约定，指向 `AuraCursor-#{version.csv.first}-b#{version.csv.second}-macos.zip`，并声明 `depends_on macos: ">= :sequoia"`、`app "AuraCursor.app"`、`uninstall quit: "com.auracursor.app"` 以及完整的 `zap trash` 清理路径；`scripts/release.sh` MUST 支持可选 `--skip-tests` 参数，并在完成打包后直接输出可复制到 Cask 模板的 `version "${VERSION},${BUILD}"` 与 `sha256 "${SHA256}"` 片段。
 
@@ -42,15 +46,19 @@
 - **THEN** 终端输出生成产物的路径、SHA-256 校验值以及可直接复制到 `packaging/homebrew/auracursor.rb` 的 `version` 与 `sha256` 更新片段
 
 ### Requirement: README 与发布检查清单对齐当前产品能力
-`README.md` 与 `docs/release-checklist.md` MUST 准确反映 AuraCursor 当前已实现的 Public Beta 能力（13 角色系统替换与实时重绑定、多格式导入/导出、左手镜像、按应用规则与已保存方案绑定及零权限本地应用搜索、浅深外观联动、ANI 调速、CoreGraphics 非破坏性染色/柔光阴影、6 套离线视觉风格预设与整包/已应用角色原子批量调色及单步撤销、离线双主题入门包、零 TCC 自定义全局热键与方案级直达热键及双向冲突保护、菜单栏上一套方案速切），包含 QuickTime 等系统录屏/截图与远程桌面下自定义 CGS 光标及多帧动画光标的表现说明与基于现有功能的排查建议，以及完整的 CI、preflight 脚本与 Homebrew Cask 流程。
+`README.md`、`README.en.md` 与 `docs/release-checklist.md` MUST 共同准确反映 AuraCursor 当前已实现的 Public Beta（`v0.1-b2`）能力（13 角色系统替换与实时重绑定、9 种输入格式导入与 `.cape` 导出、左手镜像、动画光标调速、CoreGraphics 非破坏性染色/柔光阴影、6 套离线视觉风格预设与整包/已应用角色原子批量调色及单步撤销、离线双主题入门包、按应用规则与已保存方案绑定及零权限本地应用搜索、浅深外观联动、零 TCC 自定义全局热键与方案级直达热键及双向冲突保护、菜单栏上一套方案速切），包含 QuickTime 等系统录屏/截图兼容性说明或核验项，以及完整的 CI（`.github/workflows/ci.yml`）、preflight 脚本（`scripts/preflight-release.sh`）与 Homebrew Cask（`packaging/homebrew/auracursor.rb`）入口；其中面向终端用户与开源开发者的双语首页 `README.md` 与 `README.en.md` MUST 在顶部徽章下方分别提供 `**简体中文** | [English](README.en.md)` 与 `[简体中文](README.md) | **English**` 双向语言切换入口，并完整覆盖 9 种输入格式细节（含 `.cur`/`.ani`/`Install.inf`/`.zip`/`.cape`/Xcursor/PNG/GIF/SVG 1x–3x 矢量渲染）、Live Cursor Playground 与像素级热点校准、动画 `0.5×–2.0×` 调速、`v0.1-b2` 下载与未公证包 `xattr -cr` 解隔离指引、安全底线、多帧动画光标（CoreGraphics 垂直 sprite strip）在截图/录屏与远程桌面下的已知限制及基于现有功能的规避建议、以及完整的本地构建与公证打包命令。
 
 #### Scenario: 审阅 README 与 release-checklist 均无过时表述且包含完整工程化入口
-- **WHEN** 检索或审阅 `README.md` 与 `docs/release-checklist.md`
-- **THEN** 两份文档均不再包含 `核心三角色` 或 `v1.1` 过时字样，且均包含 `scripts/preflight-release.sh`、`.github/workflows/ci.yml` 与 `packaging/homebrew/auracursor.rb` 的准确使用指引
+- **WHEN** 检索或审阅 `README.md`、`README.en.md` 与 `docs/release-checklist.md`
+- **THEN** 三份文档均不再包含 `核心三角色` 或 `v1.1` 过时字样，且均包含 `scripts/preflight-release.sh`、`.github/workflows/ci.yml` 与 `packaging/homebrew/auracursor.rb` 的准确使用指引
 
 #### Scenario: 审阅 post-v0.1-b1 高阶能力与录屏兼容性说明
-- **WHEN** 审阅 `README.md` 与 `docs/release-checklist.md` 的功能及安全/常见问题章节
-- **THEN** 两份文档均准确覆盖方案级直达热键（双向冲突保护）、6 套离线风格预设与原子批量调色/单步撤销、按应用规则绑定已保存方案与本地零权限应用搜索，以及 QuickTime 等录屏/截图下自定义 CGS 光标与多帧动画光标的表现说明及规避建议
+- **WHEN** 审阅 `README.md`、`README.en.md` 与 `docs/release-checklist.md` 的功能及安全/常见问题章节
+- **THEN** 文档均准确覆盖方案级直达热键（双向冲突保护）、6 套离线风格预设与原子批量调色/单步撤销、按应用规则绑定已保存方案与本地零权限应用搜索，以及 QuickTime 等录屏/截图下自定义 CGS 光标与多帧动画光标的表现说明及规避建议
+
+#### Scenario: 审阅英文首页与双向语言切换入口
+- **WHEN** 海外 macOS 用户或开源开发者打开 `README.md` 或 `README.en.md`
+- **THEN** 可在顶部徽章下方直接通过双向语言切换入口在中英文首页间一键跳转，且 `README.en.md` 完整覆盖全部 9 种输入格式、离线入门包、13 角色、热键/配色/按应用规则、`v0.1-b2` 下载与 `xattr -cr`、安全底线、录屏已知限制及本地构建与公证打包命令
 
 ### Requirement: 发版说明与端到端回归剧本同步
 仓库 MUST 维护面向用户的 `docs/release-notes-v0.1-b2.md` 与端到端自动化验收剧本 `docs/e2e-computer-use-playbook.md`：`docs/release-notes-v0.1-b2.md` MUST 完整汇总自 `v0.1-b1` 以来的新增能力、稳定性加固、已知录屏/截图限制、升级指引（含未公证包 `xattr -cr` 与 Homebrew Cask 指引）及清晰的 SHA-256 待回填位置提示；`docs/e2e-computer-use-playbook.md` MUST 包含方案级直达热键、离线风格预设与批量调色/撤销、按应用规则绑定方案与本地应用搜索的端到端回归用例与双重断言。
