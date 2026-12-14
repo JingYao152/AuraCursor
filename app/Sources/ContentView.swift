@@ -361,6 +361,10 @@ struct ContentView: View {
                 controller.openFirstLaunchDisclosure()
             }
 
+            Button(AuraL10n.shell("shell.menu.check_updates", controller.currentReleaseTag)) {
+                controller.openGitHubReleasesPage()
+            }
+
             Divider()
 
             Button(AuraL10n.shell("shell.menu.reset_and_remove"), role: .destructive) {

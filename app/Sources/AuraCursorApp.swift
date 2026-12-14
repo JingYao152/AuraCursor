@@ -15,6 +15,13 @@ struct AuraCursorApp: App {
         .windowStyle(.hiddenTitleBar)
         .windowToolbarStyle(.unified(showsTitle: true))
         .windowResizability(.contentMinSize)
+        .commands {
+            CommandGroup(after: .appInfo) {
+                Button(AuraL10n.shell("shell.menu.check_updates", controller.currentReleaseTag)) {
+                    controller.openGitHubReleasesPage()
+                }
+            }
+        }
 
         MenuBarExtra {
             MenuBarView()

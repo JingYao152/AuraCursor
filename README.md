@@ -46,7 +46,7 @@
   brew trust --tap JingYao152/tap
   brew install --cask JingYao152/tap/auracursor
   ```
-- **直接下载预编译包**：从 [GitHub Releases (`v0.2-b1`)](https://github.com/JingYao152/AuraCursor/releases/tag/v0.2-b1) 下载测试包（本版双语更新日志见 [`docs/release-notes-v0.2-b1.md`](docs/release-notes-v0.2-b1.md)，Cask 同步模板见 [`packaging/homebrew/auracursor.rb`](packaging/homebrew/auracursor.rb)），或者拉代码本地编译（见下方）。
+- **直接下载预编译包**：从 [GitHub Releases (`v0.2-b2`)](https://github.com/JingYao152/AuraCursor/releases/tag/v0.2-b2) 下载测试包（本版双语更新日志见 [`docs/release-notes-v0.2-b2.md`](docs/release-notes-v0.2-b2.md)，Cask 同步模板见 [`packaging/homebrew/auracursor.rb`](packaging/homebrew/auracursor.rb)），或者拉代码本地编译（见下方）。
 
 > **系统要求**：macOS 15.0 Sequoia 及以上（Apple Silicon 已实机验证；因使用私有 CoreGraphics 接口，不上架 Mac App Store）。当前未公证的 Beta 包如首次启动被 Gatekeeper 拦截，解压拖入 `/Applications`（或经 Homebrew 安装）后执行一次 `xattr -cr /Applications/AuraCursor.app` 即可。
 
@@ -56,7 +56,7 @@
 3. **应用到系统**：点“应用”即可全局生效！平时把主窗口关掉也没关系，菜单栏常驻着快捷入口，随时切方案、调缩放、开左手镜像或一键还原。
 
 ### 3. 放心折腾的底线（安全与兜底）
-- **完全本地离线**：零网络请求，你的素材和配置只待在本地 `~/Library/Application Support/AuraCursor`。
+- **完全本地离线**：应用本体零网络请求，你的素材和配置只待在本地 `~/Library/Application Support/AuraCursor`；如需查看新版本，仅在你手动点击菜单中的“检查更新（当前 v0.2-b2）…”时调用系统浏览器打开 GitHub Releases（或执行 `brew upgrade --cask JingYao152/tap/auracursor`）。
 - **零 TCC 隐私弹窗**：不需要“辅助功能”、不需要“输入监控”、不需要“完全磁盘访问”，也不要求关闭 SIP 或 `sudo`。
 - **怎么退出都不怕留烂摊子**：正常退出（`⌘Q`）自动还原系统默认光标；就算不小心崩溃或被 `kill -9`，下次启动也会第一时间帮你恢复默认，不会把屏幕卡在坏光标上；休眠唤醒和外接显示器拔插也有自动校验兜底。
 - 需要反馈 Bug 时，可以在工具栏或菜单栏导出**脱敏诊断包（JSON）**，已自动剥离用户名和本机绝对路径。
@@ -76,7 +76,7 @@
 需要 **Xcode 16+** 与 [XcodeGen](https://github.com/yonaskolb/XcodeGen)（`brew install xcodegen`）：
 
 ```bash
-# 1. 跑核心解析、双语国际化、安全与脱敏日志单元测试（129 项用例）
+# 1. 跑核心解析、双语国际化、安全与脱敏日志单元测试（130 项用例）
 cd spike
 swift test --disable-sandbox
 

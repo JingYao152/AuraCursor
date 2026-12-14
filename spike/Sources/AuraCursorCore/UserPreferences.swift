@@ -673,3 +673,95 @@ public final class SavedSchemeStore {
         try? FileManager.default.removeItem(at: fileURL)
     }
 }
+
+public struct AuraReleaseVersion: Comparable, Equatable, Sendable {
+    public let components: [Int]
+    /// `nil` 表示正式版（同主次版本号下排序高于任意 `-bN` 预发布构建）
+    public let betaNumber: Int?
+
+    public init(components: [Int], betaNumber: Int? = nil) {
+        var normalized = components
+        while normalized.count > 1, normalized.last == 0 {
+            normalized.removeLast()
+        }
+        self.components = normalized.isEmpty ? [0] : normalized
+        self.betaNumber = betaNumber
+    }
+
+    public static func < (lhs: AuraReleaseVersion, rhs: AuraReleaseVersion) -> Bool {
+        let maxCount = max(lhs.components.count, rhs.components.count)
+        for idx in 0..<maxCount {
+            let leftVal = idx < lhs.components.count ? lhs.components[idx] : 0
+            let rightVal = idx < rhs.components.count ? rhs.components[idx] : 0
+            if leftVal != rightVal {
+                return leftVal < rightVal
+            }
+        }
+        switch (lhs.betaNumber, rhs.betaNumber) {
+        case (nil, nil):
+            return false
+        case (.some, nil):
+            return true
+        case (nil, .some):
+            return false
+        case let (.some(lb), .some(rb)):
+            return lb < rb
+        }
+    }
+}
+
+/// 离线优先版本元数据与手动 GitHub Releases 检查辅助（零网络请求，仅格式化本地构建版本并提供静态官方发布页地址）。
+public enum AuraReleaseInfo {
+    public static let githubReleasesURLString = "https://github.com/JingYao152/AuraCursor/releases"
+    public static let githubReleasesURL = URL(string: githubReleasesURLString)!
+
+    public static func releaseTag(shortVersion: String?, buildNumber: String?) -> String {
+        let trimmedShort = (shortVersion ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let strippedShort: String
+        if trimmedShort.isEmpty {
+            strippedShort = "0.2"
+        } else if trimmedShort.hasPrefix("v") || trimmedShort.hasPrefix("V") {
+            let dropped = String(trimmedShort.dropFirst()).trimmingCharacters(in: .whitespacesAndNewlines)
+            strippedShort = dropped.isEmpty ? "0.2" : dropped
+        } else {
+            strippedShort = trimmedShort
+        }
+
+        if strippedShort.range(of: #"-b\d+$"#, options: [.regularExpression, .caseInsensitive]) != nil {
+            return "v\(strippedShort)"
+        }
+
+        let trimmedBuild = (buildNumber ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let resolvedBuild = Int(trimmedBuild).flatMap { $0 > 0 ? String($0) : nil } ?? "1"
+        return "v\(strippedShort)-b\(resolvedBuild)"
+    }
+
+    public static func parseTag(_ rawTag: String) -> AuraReleaseVersion? {
+        var text = rawTag.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return nil }
+        if text.hasPrefix("v") || text.hasPrefix("V") {
+            text.removeFirst()
+        }
+        var beta: Int? = nil
+        let parts = text.split(separator: "-", maxSplits: 1, omittingEmptySubsequences: false)
+        let versionPart = String(parts[0])
+        if parts.count == 2 {
+            let suffix = parts[1].lowercased()
+            guard suffix.hasPrefix("b"),
+                  let betaVal = Int(suffix.dropFirst()),
+                  betaVal > 0 else {
+                return nil
+            }
+            beta = betaVal
+        }
+        let rawNums = versionPart.split(separator: ".", omittingEmptySubsequences: false)
+        guard !rawNums.isEmpty else { return nil }
+        var nums: [Int] = []
+        nums.reserveCapacity(rawNums.count)
+        for token in rawNums {
+            guard !token.isEmpty, let val = Int(token), val >= 0 else { return nil }
+            nums.append(val)
+        }
+        return AuraReleaseVersion(components: nums, betaNumber: beta)
+    }
+}

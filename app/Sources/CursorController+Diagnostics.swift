@@ -17,6 +17,18 @@ extension CursorController {
         isShowingFirstLaunchDisclosure = true
     }
 
+    var currentReleaseTag: String {
+        let info = Bundle.main.infoDictionary
+        return AuraReleaseInfo.releaseTag(
+            shortVersion: info?["CFBundleShortVersionString"] as? String,
+            buildNumber: info?["CFBundleVersion"] as? String
+        )
+    }
+
+    func openGitHubReleasesPage() {
+        NSWorkspace.shared.open(AuraReleaseInfo.githubReleasesURL)
+    }
+
     func buildDiagnosticBundle() -> DiagnosticBundle {
         let info = Bundle.main.infoDictionary
         let appVersion = (info?["CFBundleShortVersionString"] as? String) ?? "0.2"

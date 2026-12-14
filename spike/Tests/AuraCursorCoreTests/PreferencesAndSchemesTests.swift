@@ -482,4 +482,36 @@ final class PreferencesAndSchemesTests: XCTestCase {
         XCTAssertTrue(mismatches.isEmpty, "并发局部语言隔离失败: \(mismatches.prefix(5))")
         XCTAssertEqual(AuraLocalizationContext.processLanguage, .zhHans)
     }
+
+    func testAuraReleaseInfoOfflineTagFormattingURLAndVersionComparison() throws {
+        XCTAssertEqual(AuraReleaseInfo.githubReleasesURL.scheme, "https")
+        XCTAssertEqual(AuraReleaseInfo.githubReleasesURL.host, "github.com")
+        XCTAssertEqual(AuraReleaseInfo.githubReleasesURL.path, "/JingYao152/AuraCursor/releases")
+
+        XCTAssertEqual(AuraReleaseInfo.releaseTag(shortVersion: "0.2", buildNumber: "2"), "v0.2-b2")
+        XCTAssertEqual(AuraReleaseInfo.releaseTag(shortVersion: "v0.2", buildNumber: "1"), "v0.2-b1")
+        XCTAssertEqual(AuraReleaseInfo.releaseTag(shortVersion: "0.2-b3", buildNumber: "9"), "v0.2-b3")
+        XCTAssertEqual(AuraReleaseInfo.releaseTag(shortVersion: nil, buildNumber: nil), "v0.2-b1")
+        XCTAssertEqual(AuraReleaseInfo.releaseTag(shortVersion: "  ", buildNumber: "0"), "v0.2-b1")
+
+        let v01b2 = try XCTUnwrap(AuraReleaseInfo.parseTag("v0.1-b2"))
+        let v02b1 = try XCTUnwrap(AuraReleaseInfo.parseTag("v0.2-b1"))
+        let v02b2 = try XCTUnwrap(AuraReleaseInfo.parseTag("0.2-b2"))
+        let v02Final = try XCTUnwrap(AuraReleaseInfo.parseTag("v0.2"))
+        let v020Final = try XCTUnwrap(AuraReleaseInfo.parseTag("v0.2.0"))
+        let v03b1 = try XCTUnwrap(AuraReleaseInfo.parseTag("v0.3-b1"))
+        let v10 = try XCTUnwrap(AuraReleaseInfo.parseTag("v1.0"))
+
+        XCTAssertEqual(v02Final, v020Final)
+        XCTAssertLessThan(v01b2, v02b1)
+        XCTAssertLessThan(v02b1, v02b2)
+        XCTAssertLessThan(v02b2, v02Final)
+        XCTAssertLessThan(v02Final, v03b1)
+        XCTAssertLessThan(v03b1, v10)
+
+        XCTAssertNil(AuraReleaseInfo.parseTag(""))
+        XCTAssertNil(AuraReleaseInfo.parseTag("v0.2-rc1"))
+        XCTAssertNil(AuraReleaseInfo.parseTag("v0.2-b0"))
+        XCTAssertNil(AuraReleaseInfo.parseTag("v0..2"))
+    }
 }

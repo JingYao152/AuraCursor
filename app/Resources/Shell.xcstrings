@@ -1819,6 +1819,24 @@
         }
       }
     },
+    "shell.menu.check_updates": {
+      "comment": "Manual offline-first menu button to open GitHub Releases page in default browser, displaying current release tag",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check for Updates (Current %@)…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查更新（当前 %@）…"
+          }
+        }
+      }
+    },
     "shell.menu.customize_hotkeys": {
       "comment": "Menu item to open global hotkey customization sheet",
       "extractionState": "manual",

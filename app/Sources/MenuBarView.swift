@@ -211,6 +211,10 @@ struct MenuBarView: View {
                 controller.presentDiagnosticExportPanel()
             }
 
+            Button(AuraL10n.shell("shell.menu.check_updates", controller.currentReleaseTag)) {
+                controller.openGitHubReleasesPage()
+            }
+
             Button(AuraL10n.shell("shell.menu.reset_and_remove")) {
                 openMainWindow()
                 controller.requestResetConfirmation()

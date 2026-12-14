@@ -47,7 +47,7 @@ AuraCursor is currently in **Public Beta**. Install via either option:
   brew trust --tap JingYao152/tap
   brew install --cask JingYao152/tap/auracursor
   ```
-- **Direct Download**: Grab the archive from [GitHub Releases (`v0.2-b1`)](https://github.com/JingYao152/AuraCursor/releases/tag/v0.2-b1) (full bilingual changelog in [`docs/release-notes-v0.2-b1.md`](docs/release-notes-v0.2-b1.md); Cask template at [`packaging/homebrew/auracursor.rb`](packaging/homebrew/auracursor.rb)), or build from source below.
+- **Direct Download**: Grab the archive from [GitHub Releases (`v0.2-b2`)](https://github.com/JingYao152/AuraCursor/releases/tag/v0.2-b2) (full bilingual changelog in [`docs/release-notes-v0.2-b2.md`](docs/release-notes-v0.2-b2.md); Cask template at [`packaging/homebrew/auracursor.rb`](packaging/homebrew/auracursor.rb)), or build from source below.
 
 > **System Requirements**: macOS 15.0 Sequoia or later (verified on Apple Silicon; not distributed on the Mac App Store because it uses private CoreGraphics cursor APIs). If macOS Gatekeeper blocks the currently unnotarized beta build on first launch, drag `AuraCursor.app` into `/Applications` (or install via Homebrew) and run once in Terminal:
 > ```bash
@@ -60,7 +60,7 @@ AuraCursor is currently in **Public Beta**. Install via either option:
 3. **Apply system-wide**: Click **Apply** and it takes effect across macOS immediately. Feel free to close the main window—the menu bar icon stays ready for quick scheme switching, cursor scaling, left-handed mirror mode, and one-click restore.
 
 ### 3. Safety Baseline & Fail-Safes
-- **100% local & offline**: Zero network requests. Your library and settings stay strictly inside `~/Library/Application Support/AuraCursor`.
+- **100% local & offline**: Zero network requests inside the app. Your library and settings stay strictly inside `~/Library/Application Support/AuraCursor`; checking for updates happens only when you explicitly click **Check for Updates (Current v0.2-b2)…** to open GitHub Releases in your default browser (or run `brew upgrade --cask JingYao152/tap/auracursor`).
 - **Zero TCC privacy prompts**: No Accessibility, no Input Monitoring, no Full Disk Access, no disabling SIP, and no `sudo`.
 - **Clean exit & crash recovery**: Quitting normally (`⌘Q`) automatically restores macOS default cursors. Even after an unexpected crash or `kill -9`, the very next launch immediately restores system defaults so you are never stuck with a broken pointer; sleep/wake cycles and external display changes are verified automatically as well.
 - **Privacy-safe diagnostics**: When reporting a bug, export a **redacted diagnostic bundle (JSON)** from the toolbar or menu bar—your username and local absolute paths are stripped automatically.
@@ -80,7 +80,7 @@ AuraCursor is currently in **Public Beta**. Install via either option:
 Requires **Xcode 16+** and [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`):
 
 ```bash
-# 1. Run core parser, bilingual i18n, security, and redacted-diagnostics unit tests (129 tests)
+# 1. Run core parser, bilingual i18n, security, and redacted-diagnostics unit tests (130 tests)
 cd spike
 swift test --disable-sandbox
 

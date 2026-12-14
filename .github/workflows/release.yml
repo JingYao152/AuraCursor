@@ -265,18 +265,29 @@ jobs:
           retention-days: 14
 
       - name: Publish or update GitHub Release
+        id: publish
         if: steps.gate.outputs.should_publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ steps.gate.outputs.release_tag }}
           BUILT_VERSION: ${{ steps.build.outputs.version }}
+          SIGNING_MODE: ${{ steps.build.outputs.signing_mode }}
+          ZIP_NAME: ${{ steps.build.outputs.zip_name }}
           ZIP_PATH: ${{ steps.build.outputs.zip_path }}
         run: |
           set -euo pipefail
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            EXISTING_ZIP="$(gh release view "$RELEASE_TAG" --json assets -q ".assets[].name | select(. == \"$ZIP_NAME\")" || true)"
+            if [[ "$SIGNING_MODE" == "unsigned" && -n "$EXISTING_ZIP" ]]; then
+              echo "skipped_existing_unsigned=true" >> "$GITHUB_OUTPUT"
+              echo "Unsigned mode: existing release asset '${ZIP_NAME}' on '${RELEASE_TAG}' preserved (skipping --clobber to protect maintainer-published checksum)."
+              exit 0
+            fi
+            echo "skipped_existing_unsigned=false" >> "$GITHUB_OUTPUT"
             echo "Updating existing GitHub Release '${RELEASE_TAG}'..."
             gh release upload "$RELEASE_TAG" "$ZIP_PATH" "${ZIP_PATH}.sha256" --clobber
           else
+            echo "skipped_existing_unsigned=false" >> "$GITHUB_OUTPUT"
             CREATE_ARGS=(
               release create "$RELEASE_TAG"
               "$ZIP_PATH" "${ZIP_PATH}.sha256"
@@ -292,7 +303,7 @@ jobs:
 
       - name: Dispatch update event to JingYao152/homebrew-tap
         id: tap
-        if: steps.gate.outputs.should_publish == 'true' && steps.gate.outputs.should_sync_tap == 'true'
+        if: steps.gate.outputs.should_publish == 'true' && steps.gate.outputs.should_sync_tap == 'true' && steps.publish.outputs.skipped_existing_unsigned != 'true'
         env:
           HOMEBREW_TAP_DISPATCH_TOKEN: ${{ secrets.HOMEBREW_TAP_DISPATCH_TOKEN }}
         run: |
