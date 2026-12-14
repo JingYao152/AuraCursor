@@ -36,8 +36,8 @@ cask "auracursor" do
   ]
 
   caveats <<~EOS
-    AuraCursor Public Beta is currently ad-hoc signed (not yet Apple notarized).
-    If macOS Gatekeeper blocks the first launch, run once in Terminal:
-      xattr -cr /Applications/AuraCursor.app
+    AuraCursor #{version.csv.first}-b#{version.csv.second} is currently distributed without Apple notarization.
+    If macOS Gatekeeper blocks first launch, clear the quarantine attribute once:
+      xattr -cr "#{appdir}/AuraCursor.app"
   EOS
 end
