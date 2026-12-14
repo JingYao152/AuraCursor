@@ -9,6 +9,7 @@ CI_FILE="$ROOT_DIR/.github/workflows/ci.yml"
 PROJECT_YML="$APP_DIR/project.yml"
 INFO_PLIST="$APP_DIR/Info.plist"
 README_FILE="$ROOT_DIR/README.md"
+README_EN_FILE="$ROOT_DIR/README.en.md"
 CHECKLIST_FILE="$ROOT_DIR/docs/release-checklist.md"
 
 QUICK=0
@@ -150,17 +151,25 @@ ruby -e '
 pass "Homebrew Cask & CI workflow syntax/metadata aligned (${PROJ_VERSION},${PROJ_BUILD})"
 
 # 5. Docs alignment check
-echo "--> Step 5: Checking README.md & docs/release-checklist.md alignment..."
-for doc in "$README_FILE" "$CHECKLIST_FILE"; do
-  if grep -En '核心三角色|v1\.1 支持|v1\.1' "$doc" >/dev/null 2>&1; then
-    grep -En '核心三角色|v1\.1 支持|v1\.1' "$doc" >&2
+echo "--> Step 5: Checking README.md, README.en.md & docs/release-checklist.md alignment..."
+STALE_DOC_PATTERN='核心三角色|[Cc]ore[[:space:]]+(three|3)[[:space:]]+roles|[Tt]hree[[:space:]]+core[[:space:]]+roles|(^|[^0-9A-Za-z])[vV]1\.1([^0-9.]|\.[^0-9]|\.$|$)'
+for doc in "$README_FILE" "$README_EN_FILE" "$CHECKLIST_FILE"; do
+  [[ -f "$doc" && -r "$doc" ]] || fail "Missing or unreadable documentation file: $doc"
+  if grep -En "$STALE_DOC_PATTERN" "$doc" >/dev/null 2>&1; then
+    grep -En "$STALE_DOC_PATTERN" "$doc" >&2
     fail "Stale documentation phrasing found in $doc"
   fi
   grep -Fq "scripts/preflight-release.sh" "$doc" || fail "$doc missing scripts/preflight-release.sh reference"
   grep -Fq ".github/workflows/ci.yml" "$doc" || fail "$doc missing .github/workflows/ci.yml reference"
   grep -Fq "packaging/homebrew/auracursor.rb" "$doc" || fail "$doc missing packaging/homebrew/auracursor.rb reference"
 done
-pass "README.md & docs/release-checklist.md aligned with Public Beta capabilities"
+README_HEAD="$(head -n 20 "$README_FILE")"
+README_EN_HEAD="$(head -n 20 "$README_EN_FILE")"
+grep -Fxq '**简体中文** | [English](README.en.md)' <<< "$README_HEAD" \
+  || fail "$README_FILE missing top language switcher (**简体中文** | [English](README.en.md))"
+grep -Fxq '[简体中文](README.md) | **English**' <<< "$README_EN_HEAD" \
+  || fail "$README_EN_FILE missing top language switcher ([简体中文](README.md) | **English**)"
+pass "README.md, README.en.md & docs/release-checklist.md aligned with Public Beta capabilities and bidirectional links"
 
 if [[ "$QUICK" -eq 1 ]]; then
   echo "=== Preflight (quick) PASSED ==="
