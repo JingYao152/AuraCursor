@@ -5,12 +5,16 @@ ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 APP_DIR="$ROOT_DIR/app"
 DIST_DIR="$ROOT_DIR/dist"
 CASK_FILE="$ROOT_DIR/packaging/homebrew/auracursor.rb"
-CI_FILE="$ROOT_DIR/.github/workflows/ci.yml"
+WORKFLOWS_DIR="$ROOT_DIR/.github/workflows"
+CI_FILE="$WORKFLOWS_DIR/ci.yml"
+RELEASE_WORKFLOW_FILE="$WORKFLOWS_DIR/release.yml"
 PROJECT_YML="$APP_DIR/project.yml"
 INFO_PLIST="$APP_DIR/Info.plist"
+ENTITLEMENTS_FILE="$APP_DIR/AuraCursor.entitlements"
 README_FILE="$ROOT_DIR/README.md"
 README_EN_FILE="$ROOT_DIR/README.en.md"
 CHECKLIST_FILE="$ROOT_DIR/docs/release-checklist.md"
+SIGNING_DOC_FILE="$ROOT_DIR/docs/signing-and-notarization.md"
 
 QUICK=0
 SKIP_TESTS=0
@@ -101,7 +105,28 @@ if grep -En "$NETWORK_PATTERN|$TCC_KEY_PATTERN" "$INFO_PLIST" "$PROJECT_YML" >/d
   grep -En "$NETWORK_PATTERN|$TCC_KEY_PATTERN" "$INFO_PLIST" "$PROJECT_YML" >&2
   fail "Static redline violated in Info.plist or project.yml"
 fi
-pass "Static redline scan (zero Network API, zero TCC API, zero TCC permission keys)"
+
+[[ -f "$ENTITLEMENTS_FILE" ]] || fail "Missing zero-privilege entitlements file: $ENTITLEMENTS_FILE"
+plutil -lint "$ENTITLEMENTS_FILE" >/dev/null || fail "plutil -lint failed for $ENTITLEMENTS_FILE"
+/usr/bin/python3 - "$ENTITLEMENTS_FILE" <<'PY' || fail "app/AuraCursor.entitlements must be a strictly empty <dict/> (zero-key whitelist)"
+import plistlib, sys
+with open(sys.argv[1], "rb") as fh:
+    data = plistlib.load(fh)
+if not isinstance(data, dict) or len(data) != 0:
+    sys.stderr.write(f"Unexpected entitlements keys: {list(data.keys()) if isinstance(data, dict) else type(data).__name__}\n")
+    sys.exit(1)
+PY
+ruby -ryaml -e '
+  y = YAML.load_file(ARGV[0])
+  ent = y.dig("targets", "AuraCursor", "settings", "base", "CODE_SIGN_ENTITLEMENTS")
+  abort("Missing targets.AuraCursor.settings.base.CODE_SIGN_ENTITLEMENTS=AuraCursor.entitlements") unless ent == "AuraCursor.entitlements"
+  if y.dig("targets", "AuraCursor", "entitlements")
+    abort("Forbidden XcodeGen top-level entitlements: block found in project.yml")
+  end
+  inject = y.dig("settings", "configs", "Release", "CODE_SIGN_INJECT_BASE_ENTITLEMENTS")
+  abort("Release CODE_SIGN_INJECT_BASE_ENTITLEMENTS must be NO/false") unless inject == false || inject.to_s == "NO"
+' "$PROJECT_YML" || fail "Entitlements build settings check failed in app/project.yml"
+pass "Static redline scan & zero-key entitlements whitelist passed"
 
 # 3. Stage-1 Version & Info.plist placeholder verification
 echo "--> Step 3: Checking app/Info.plist placeholders & app/project.yml version values..."
@@ -129,16 +154,25 @@ eval "$(ruby -ryaml -e '
 [[ -n "$PROJ_MIN_OS" ]] || fail "Unable to parse MACOSX_DEPLOYMENT_TARGET from app/project.yml"
 pass "Version metadata parsed from app/project.yml (v${PROJ_VERSION} b${PROJ_BUILD}, macOS ${PROJ_MIN_OS}+)"
 
-# 4. Homebrew Cask & CI file verification
-echo "--> Step 4: Checking Homebrew Cask template & CI workflow presence..."
+# 4. Homebrew Cask, Workflows & Release Script Config Self-Test
+echo "--> Step 4: Checking Homebrew Cask template, GitHub workflows & release.sh config self-test..."
 [[ -f "$CI_FILE" ]] || fail "Missing CI workflow: $CI_FILE"
+[[ -f "$RELEASE_WORKFLOW_FILE" ]] || fail "Missing Release workflow: $RELEASE_WORKFLOW_FILE"
 [[ -f "$CASK_FILE" ]] || fail "Missing Homebrew Cask template: $CASK_FILE"
 
-ruby -ryaml -e 'YAML.load_file(ARGV[0])' "$CI_FILE" || fail "YAML parse failed for $CI_FILE"
+WORKFLOW_COUNT=0
+for wf in "$WORKFLOWS_DIR"/*.yml; do
+  [[ -f "$wf" ]] || continue
+  WORKFLOW_COUNT=$((WORKFLOW_COUNT + 1))
+  ruby -ryaml -e 'YAML.load_file(ARGV[0])' "$wf" || fail "YAML parse failed for $wf"
+done
+(( WORKFLOW_COUNT >= 2 )) || fail "Expected at least 2 workflow YAML files under $WORKFLOWS_DIR"
+
 ruby -c "$CASK_FILE" >/dev/null || fail "Ruby syntax check failed for $CASK_FILE"
 
 grep -Fq "version \"${PROJ_VERSION},${PROJ_BUILD}\"" "$CASK_FILE" || fail "Cask version does not match app/project.yml (expected version \"${PROJ_VERSION},${PROJ_BUILD}\")"
-grep -Fq 'depends_on macos: ">= :sequoia"' "$CASK_FILE" || fail "Cask missing depends_on macos: \">= :sequoia\""
+grep -Fq 'depends_on macos: :sequoia' "$CASK_FILE" || fail "Cask missing depends_on macos: :sequoia"
+grep -Eq '^[[:space:]]*livecheck[[:space:]]+do$' "$CASK_FILE" || fail "Cask missing livecheck block"
 grep -Fq 'uninstall quit: "com.auracursor.app"' "$CASK_FILE" || fail "Cask missing uninstall quit: \"com.auracursor.app\""
 
 ruby -e '
@@ -148,11 +182,18 @@ ruby -e '
   len = m[1].length
   abort("Cask desc exceeds 80 chars (#{len}): #{m[1]}") if len > 80
 ' "$CASK_FILE" || fail "Homebrew Cask desc length check failed"
-pass "Homebrew Cask & CI workflow syntax/metadata aligned (${PROJ_VERSION},${PROJ_BUILD})"
+
+"$ROOT_DIR/scripts/release.sh" --check-config --self-test || fail "scripts/release.sh --check-config --self-test failed"
+pass "Homebrew Cask, ${WORKFLOW_COUNT} workflow YAMLs & release.sh self-test passed (${PROJ_VERSION},${PROJ_BUILD})"
 
 # 5. Docs alignment check
 echo "--> Step 5: Checking README.md, README.en.md & docs/release-checklist.md alignment..."
-STALE_DOC_PATTERN='核心三角色|[Cc]ore[[:space:]]+(three|3)[[:space:]]+roles|[Tt]hree[[:space:]]+core[[:space:]]+roles|(^|[^0-9A-Za-z])[vV]1\.1([^0-9.]|\.[^0-9]|\.$|$)'
+STALE_DOC_PATTERN='核心三角色|[Cc]ore[[:space:]]+(three|3)[[:space:]]+roles|[Tt]hree[[:space:]]+core[[:space:]]+roles|(^|[^0-9A-Za-z])[vV]1\.1([^0-9.]|\.[^0-9]|\.$|$)|--no-quarantine'
+[[ -f "$SIGNING_DOC_FILE" && -r "$SIGNING_DOC_FILE" ]] || fail "Missing or unreadable signing manual: $SIGNING_DOC_FILE"
+if grep -En "$STALE_DOC_PATTERN" "$SIGNING_DOC_FILE" >/dev/null 2>&1; then
+  grep -En "$STALE_DOC_PATTERN" "$SIGNING_DOC_FILE" >&2
+  fail "Stale documentation phrasing found in $SIGNING_DOC_FILE"
+fi
 for doc in "$README_FILE" "$README_EN_FILE" "$CHECKLIST_FILE"; do
   [[ -f "$doc" && -r "$doc" ]] || fail "Missing or unreadable documentation file: $doc"
   if grep -En "$STALE_DOC_PATTERN" "$doc" >/dev/null 2>&1; then
@@ -162,6 +203,7 @@ for doc in "$README_FILE" "$README_EN_FILE" "$CHECKLIST_FILE"; do
   grep -Fq "scripts/preflight-release.sh" "$doc" || fail "$doc missing scripts/preflight-release.sh reference"
   grep -Fq ".github/workflows/ci.yml" "$doc" || fail "$doc missing .github/workflows/ci.yml reference"
   grep -Fq "packaging/homebrew/auracursor.rb" "$doc" || fail "$doc missing packaging/homebrew/auracursor.rb reference"
+  grep -Fq "docs/signing-and-notarization.md" "$doc" || fail "$doc missing docs/signing-and-notarization.md reference"
 done
 README_HEAD="$(head -n 20 "$README_FILE")"
 README_EN_HEAD="$(head -n 20 "$README_EN_FILE")"
@@ -183,8 +225,9 @@ fi
 # 6. Full mode: XcodeGen + Debug build
 echo "--> Step 6: Generating Xcode project & building Debug..."
 command -v xcodegen >/dev/null 2>&1 || fail "xcodegen not found (install via 'brew install xcodegen')"
+DERIVED_DATA="${DERIVED_DATA_PATH:-$DIST_DIR/DerivedData}"
 (cd "$APP_DIR" && xcodegen generate)
-(cd "$APP_DIR" && xcodebuild -project AuraCursor.xcodeproj -scheme AuraCursor -configuration Debug build -quiet)
+(cd "$APP_DIR" && xcodebuild -project AuraCursor.xcodeproj -scheme AuraCursor -configuration Debug -derivedDataPath "$DERIVED_DATA" build -quiet)
 pass "Debug xcodebuild succeeded"
 
 # 7. Full mode: Unsigned Release archive + Hardened Runtime + Stage-2 Info.plist + SHA-256

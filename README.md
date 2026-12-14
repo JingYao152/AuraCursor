@@ -38,9 +38,17 @@
 ## 🚀 怎么上手使用
 
 ### 1. 获取应用
-目前处于 **Public Beta** 阶段，你可以直接从 [GitHub Releases (`v0.2-b1`)](https://github.com/JingYao152/AuraCursor/releases/tag/v0.2-b1) 下载无签名测试包（本版双语更新日志见 [`docs/release-notes-v0.2-b1.md`](docs/release-notes-v0.2-b1.md)），或者拉代码本地编译（见下方）；后续正式版还会接入公证与 **Homebrew Cask** 分发（模板已准备好：[`packaging/homebrew/auracursor.rb`](packaging/homebrew/auracursor.rb)）。
+目前处于 **Public Beta** 阶段，你可以通过以下任一方式安装：
 
-> **系统要求**：macOS 15.0 Sequoia 及以上（Apple Silicon 已实机验证；因使用私有 CoreGraphics 接口，不上架 Mac App Store）。如直接运行未公证的 Beta 包被 Gatekeeper 拦截，解压拖入 `/Applications` 后执行一次 `xattr -cr /Applications/AuraCursor.app` 即可。
+- **Homebrew Tap（推荐）**：
+  ```bash
+  brew tap JingYao152/tap
+  brew trust --tap JingYao152/tap
+  brew install --cask JingYao152/tap/auracursor
+  ```
+- **直接下载预编译包**：从 [GitHub Releases (`v0.2-b1`)](https://github.com/JingYao152/AuraCursor/releases/tag/v0.2-b1) 下载测试包（本版双语更新日志见 [`docs/release-notes-v0.2-b1.md`](docs/release-notes-v0.2-b1.md)，Cask 同步模板见 [`packaging/homebrew/auracursor.rb`](packaging/homebrew/auracursor.rb)），或者拉代码本地编译（见下方）。
+
+> **系统要求**：macOS 15.0 Sequoia 及以上（Apple Silicon 已实机验证；因使用私有 CoreGraphics 接口，不上架 Mac App Store）。当前未公证的 Beta 包如首次启动被 Gatekeeper 拦截，解压拖入 `/Applications`（或经 Homebrew 安装）后执行一次 `xattr -cr /Applications/AuraCursor.app` 即可。
 
 ### 2. 三步换上新光标
 1. **导入素材**：打开 AuraCursor，把下载好的 `.zip` / 文件夹 / `.cur` / `.ani` / `.cape` / Xcursor / PNG / GIF / SVG 直接拖进窗口；或者直接点一键导入内置的浅/深色入门包。
@@ -96,14 +104,17 @@ xcodebuild -project AuraCursor.xcodeproj -scheme AuraCursor -configuration Debug
 # 本地验证 Release 归档（无需 Developer ID 证书）
 ./scripts/release.sh --unsigned
 
-# 使用 Developer ID 签名并提交 Apple 公证
+# 只读检查本机 Developer ID 证书与公证 Profile 指引
+./scripts/setup-notary-profile.sh --check --profile auracursor-notary
+
+# 使用 Developer ID 签名并提交 Apple 公证（支持 API Key / 钥匙串 Profile / CI 兜底三路路由）
 DEVELOPER_ID_APP="Developer ID Application: Your Name (TEAMID)" \
 APPLE_TEAM_ID="TEAMID" \
 NOTARY_PROFILE="auracursor-notary" \
-./scripts/release.sh
+./scripts/release.sh --require-notarization
 ```
 
-脚本会在 `dist/` 下产出 `AuraCursor-<VERSION>-b<BUILD>-macos.zip` 与 `.sha256`，并顺便打印好可直接粘贴进 [`packaging/homebrew/auracursor.rb`](packaging/homebrew/auracursor.rb) 的 `version` / `sha256` 片段。完整的人工实机验收步骤见 [`docs/release-checklist.md`](docs/release-checklist.md)。
+脚本会在 `dist/` 下产出 `AuraCursor-<VERSION>-b<BUILD>-macos.zip`、`.sha256` 与 `release-metadata.json`，并打印可直接粘贴进 [`packaging/homebrew/auracursor.rb`](packaging/homebrew/auracursor.rb) 的 `version` / `sha256` 片段。完整的 Developer ID 证书导出、App Store Connect API Key、GitHub Actions Secrets（[`.github/workflows/release.yml`](.github/workflows/release.yml)）与 Homebrew Tap 跨仓联动配置指南见 [`docs/signing-and-notarization.md`](docs/signing-and-notarization.md)；完整的人工实机验收步骤见 [`docs/release-checklist.md`](docs/release-checklist.md)。
 
 ---
 

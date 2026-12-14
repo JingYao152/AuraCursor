@@ -39,9 +39,17 @@ The web is full of gorgeous Windows animated cursor packs (`.cur` / `.ani`), mac
 ## 🚀 Getting Started
 
 ### 1. Download & Install
-AuraCursor is currently in **Public Beta**. Download the unsigned test build from [GitHub Releases (`v0.2-b1`)](https://github.com/JingYao152/AuraCursor/releases/tag/v0.2-b1) (see full bilingual changelog in [`docs/release-notes-v0.2-b1.md`](docs/release-notes-v0.2-b1.md)), or build it locally from source below. Future stable releases will add Apple notarization and **Homebrew Cask** distribution (template ready at [`packaging/homebrew/auracursor.rb`](packaging/homebrew/auracursor.rb)).
+AuraCursor is currently in **Public Beta**. Install via either option:
 
-> **System Requirements**: macOS 15.0 Sequoia or later (verified on Apple Silicon; not distributed on the Mac App Store because it uses private CoreGraphics cursor APIs). If macOS Gatekeeper blocks the unnotarized beta build on first launch, unzip and drag `AuraCursor.app` into `/Applications`, then run once in Terminal:
+- **Homebrew Tap (Recommended)**:
+  ```bash
+  brew tap JingYao152/tap
+  brew trust --tap JingYao152/tap
+  brew install --cask JingYao152/tap/auracursor
+  ```
+- **Direct Download**: Grab the archive from [GitHub Releases (`v0.2-b1`)](https://github.com/JingYao152/AuraCursor/releases/tag/v0.2-b1) (full bilingual changelog in [`docs/release-notes-v0.2-b1.md`](docs/release-notes-v0.2-b1.md); Cask template at [`packaging/homebrew/auracursor.rb`](packaging/homebrew/auracursor.rb)), or build from source below.
+
+> **System Requirements**: macOS 15.0 Sequoia or later (verified on Apple Silicon; not distributed on the Mac App Store because it uses private CoreGraphics cursor APIs). If macOS Gatekeeper blocks the currently unnotarized beta build on first launch, drag `AuraCursor.app` into `/Applications` (or install via Homebrew) and run once in Terminal:
 > ```bash
 > xattr -cr /Applications/AuraCursor.app
 > ```
@@ -100,14 +108,17 @@ Every push and pull request targeting `main` runs the same verification gate aut
 # Verify a local Release archive without a Developer ID certificate
 ./scripts/release.sh --unsigned
 
-# Sign with Developer ID and submit for Apple notarization
+# Read-only check of local Developer ID identities & notarytool profile guidance
+./scripts/setup-notary-profile.sh --check --profile auracursor-notary
+
+# Sign with Developer ID and submit for Apple notarization (API Key / Keychain Profile / CI fallback)
 DEVELOPER_ID_APP="Developer ID Application: Your Name (TEAMID)" \
 APPLE_TEAM_ID="TEAMID" \
 NOTARY_PROFILE="auracursor-notary" \
-./scripts/release.sh
+./scripts/release.sh --require-notarization
 ```
 
-The script outputs `AuraCursor-<VERSION>-b<BUILD>-macos.zip` and `.sha256` under `dist/`, and prints a copy-ready `version` / `sha256` snippet for [`packaging/homebrew/auracursor.rb`](packaging/homebrew/auracursor.rb). See [`docs/release-checklist.md`](docs/release-checklist.md) for the complete manual device-testing checklist.
+The script outputs `AuraCursor-<VERSION>-b<BUILD>-macos.zip`, `.sha256`, and `release-metadata.json` under `dist/`, and prints a copy-ready `version` / `sha256` snippet for [`packaging/homebrew/auracursor.rb`](packaging/homebrew/auracursor.rb). See [`docs/signing-and-notarization.md`](docs/signing-and-notarization.md) for Developer ID `.p12` export, App Store Connect API Key, GitHub Actions Secrets ([`.github/workflows/release.yml`](.github/workflows/release.yml)), and `JingYao152/homebrew-tap` dispatch setup, and [`docs/release-checklist.md`](docs/release-checklist.md) for the complete manual device-testing checklist.
 
 ---
 

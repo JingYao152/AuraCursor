@@ -3,7 +3,7 @@
 对照 `docs/PRD.md` 第 6.3 节质量门槛与附录 C 验收清单，每次对外发布预编译包前逐项核对：
 
 ## 1. 自动化测试、Preflight 与 CI 门槛
-- [ ] 本地离线执行 `./scripts/preflight-release.sh` 全部 `[PASS]`（覆盖 `cd spike && swift test --disable-sandbox`、零网络/零 TCC 静态红线扫描、两段式 `Info.plist` 版本展开校验、`packaging/homebrew/auracursor.rb` 语法与版本一致性校验、Debug 构建、`--unsigned` Release 打包与 `.zip.sha256` 核验）。
+- [ ] 本地离线执行 `./scripts/preflight-release.sh` 全部 `[PASS]`（覆盖 `cd spike && swift test --disable-sandbox`、零网络/零 TCC 静态红线扫描、`app/AuraCursor.entitlements` 零键白名单、两段式 `Info.plist` 版本展开校验、`packaging/homebrew/auracursor.rb` 语法与版本一致性校验、全部 `.github/workflows/*.yml` YAML 校验、`./scripts/release.sh --check-config --self-test`、Debug 构建、`--unsigned` Release 打包与 `.zip.sha256` 核验）。
 - [ ] GitHub Actions 工作流 [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) 在 `macos-15` 上全绿通过。
 - [ ] Release 构建已启用 `ENABLE_HARDENED_RUNTIME = YES`，`codesign --verify --deep --strict` 通过，且 `codesign -dvv` 的 `CodeDirectory` 包含 `runtime` 标志。
 
@@ -27,6 +27,7 @@
 
 ## 4. 真实指针包、公证分发与 Homebrew Cask
 - [ ] 使用至少 5 个真实社区下载的指针包（覆盖 `.cur` / `.ani` / 文件夹+`Install.inf` / `.zip` / `.cape` / Xcursor / PNG / GIF / SVG）手测导入、预览与整包应用，确认源文件哈希未变化。
-- [ ] 若提供预编译包：通过 `./scripts/release.sh` 完成 Developer ID 签名、Apple 公证（`notarytool`）与 `stapler staple`，并在一台无开发环境的干净 Mac 上双击打开通过 Gatekeeper 检查（无需右键绕过）。
+- [ ] 若提供正式公证预编译包：按 [`docs/signing-and-notarization.md`](signing-and-notarization.md) 配置 Developer ID 证书与 App Store Connect API Key / 钥匙串 Profile（本地可通过 `./scripts/setup-notary-profile.sh --check` 检查），通过 `./scripts/release.sh --require-notarization` 或 [`.github/workflows/release.yml`](../.github/workflows/release.yml) 完成签名、Apple 公证（`notarytool`）、`stapler staple` + `validate` 与 `spctl` 校验，并在干净 Mac 上双击打开通过 Gatekeeper 检查（无需 `xattr -cr`）。
+- [ ] **首次启用正式公证发版前**：同步从 [`packaging/homebrew/auracursor.rb`](../packaging/homebrew/auracursor.rb) 与 `JingYao152/homebrew-tap` 的 `Casks/auracursor.rb` 中移除未公证 Beta 的 `caveats`（`xattr -cr` 提示）。
 - [ ] 随 GitHub Release（Tag 约定 `v<VERSION>-b<BUILD>`）附带 `AuraCursor-<VERSION>-b<BUILD>-macos.zip`、`.sha256` 校验文件及已测试 macOS 版本声明。
-- [ ] 同步更新 [`packaging/homebrew/auracursor.rb`](../packaging/homebrew/auracursor.rb) 中的 `version`（逗号格式，如 `"0.2,1"`）与 `sha256`（替换为 `./scripts/release.sh` 输出值；若发布至自有 fork Tap 请同步替换仓库所有者 `JingYao152`），并通过 `ruby -c packaging/homebrew/auracursor.rb` 与 `brew audit --cask` 校验。
+- [ ] 同步更新 [`packaging/homebrew/auracursor.rb`](../packaging/homebrew/auracursor.rb) 中的 `version`（逗号格式，如 `"0.2,1"`）与 `sha256`（或通过 `.github/workflows/release.yml` 自动派发 `auracursor-release` 事件同步至 `JingYao152/homebrew-tap`），并通过 `ruby -c packaging/homebrew/auracursor.rb` 与 `brew tap JingYao152/tap` / `brew trust --tap JingYao152/tap` / `brew install --cask JingYao152/tap/auracursor` 验收。
