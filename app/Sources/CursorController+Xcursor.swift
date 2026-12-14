@@ -2,7 +2,7 @@ import Foundation
 
 extension CursorController {
     func importXcursorThemeFolderIntoBatch(_ folderURL: URL) {
-        activeBatchSourceBadge = "来自 Xcursor"
+        recordActiveBatchSource(.xcursor)
         do {
             let outcome = try XcursorThemeImporter.importTheme(from: folderURL)
             activeBatchTitle = outcome.themeName
@@ -26,13 +26,15 @@ extension CursorController {
                 if let imported = try? makeImportedCursor(entry: entry) {
                     cacheSummary(for: entry, asset: imported.asset, needsCalibration: imported.needsCalibration)
                 }
-                let roleText = entry.role?.displayName ?? "未关联角色"
+                let roleText = entry.role?.displayName ?? AuraL10n.controller("controller.import.fallback_role.unassigned")
                 let applyNote = entry.role.map {
-                    $0.isSystemApplicable ? "可\($0.applyActionTitle)" : "已保存（macOS 无对应系统光标）"
-                } ?? "默认可应用到系统箭头"
+                    $0.isSystemApplicable
+                        ? AuraL10n.controller("controller.import.note.can_apply", $0.applyActionTitle)
+                        : AuraL10n.controller("controller.import.note.saved_unsupported_short")
+                } ?? AuraL10n.controller("controller.import.note.default_arrow")
                 activeBatchItems.append(ImportReportItem(
                     kind: .imported,
-                    displayTarget: "\(roleText)（\(entry.fileName)）",
+                    displayTarget: AuraL10n.controller("controller.format.role_file", roleText, entry.fileName),
                     message: applyNote
                 ))
                 activeBatchSuccessCount += 1
@@ -41,11 +43,13 @@ extension CursorController {
             }
 
             for kept in summary.keptEntries {
-                let target = kept.role.map { "\($0.displayName)（\(kept.entry.fileName)）" } ?? kept.entry.fileName
+                let target = kept.role.map {
+                    AuraL10n.controller("controller.format.role_file", $0.displayName, kept.entry.fileName)
+                } ?? kept.entry.fileName
                 activeBatchItems.append(ImportReportItem(
                     kind: .keptExisting,
                     displayTarget: target,
-                    message: "已保留现有条目与校准"
+                    message: AuraL10n.controller("controller.import.kept_existing")
                 ))
                 activeBatchKeptCount += 1
                 updatePreferredSelection(with: kept.entry)
@@ -92,7 +96,7 @@ extension CursorController {
             let role = XcursorRoleMapper.role(forXcursorName: name)
             let converted = try XcursorParser.parseAndConvert(data, sourceName: name, role: role)
             let virtualURL = sourceURL.deletingLastPathComponent().appendingPathComponent(converted.fileName)
-            return (converted.data, virtualURL, "已从 Xcursor 转换")
+            return (converted.data, virtualURL, AuraL10n.controller("controller.xcursor.converted_note"))
         }
         if MediaCursorConverter.isSupportedExtension(sourceURL.pathExtension) {
             let baseName = sourceURL.deletingPathExtension().lastPathComponent

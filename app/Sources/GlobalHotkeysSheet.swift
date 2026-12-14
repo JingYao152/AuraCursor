@@ -6,13 +6,62 @@ private enum RecorderTarget: Equatable {
     case scheme(UUID)
 }
 
+private enum HotkeyRecorderFeedback: Equatable {
+    case updatedGlobal(action: GlobalHotkeyAction, shortcutDisplay: String)
+    case updatedScheme(schemeName: String?, shortcutDisplay: String)
+    case clearedScheme(schemeName: String)
+    case clearedAllSchemes
+    case resetDefaultSingle(action: GlobalHotkeyAction)
+    case resetDefaultAll(controllerNotice: String?)
+    case controllerError(String)
+
+    var isError: Bool {
+        if case .controllerError = self {
+            return true
+        }
+        return false
+    }
+
+    @MainActor
+    func localizedMessage() -> String {
+        switch self {
+        case .updatedGlobal(let action, let shortcutDisplay):
+            return AuraL10n.sheets(
+                "sheets.hotkeys.feedback.updated_global",
+                action.displayName,
+                shortcutDisplay
+            )
+        case .updatedScheme(let schemeName, let shortcutDisplay):
+            let resolvedName = schemeName ?? AuraL10n.sheets("sheets.hotkeys.selected_scheme_fallback")
+            return AuraL10n.sheets(
+                "sheets.hotkeys.feedback.updated_scheme",
+                resolvedName,
+                shortcutDisplay
+            )
+        case .clearedScheme(let schemeName):
+            return AuraL10n.sheets("sheets.hotkeys.feedback.cleared_scheme", schemeName)
+        case .clearedAllSchemes:
+            return AuraL10n.sheets("sheets.hotkeys.feedback.cleared_all_schemes")
+        case .resetDefaultSingle(let action):
+            return AuraL10n.sheets(
+                "sheets.hotkeys.feedback.reset_default_single",
+                action.displayName,
+                action.defaultShortcut.displayString
+            )
+        case .resetDefaultAll(let controllerNotice):
+            return controllerNotice ?? AuraL10n.sheets("sheets.hotkeys.feedback.reset_default_all")
+        case .controllerError(let message):
+            return message
+        }
+    }
+}
+
 /// 管理快捷键录制态的局部事件监听器，确保 `deinit` 与显式退出双保险清理 monitor 并恢复全局热键。
 @MainActor
 private final class HotkeyRecorderSession: ObservableObject {
     @Published private(set) var recordingTarget: RecorderTarget?
     @Published private(set) var liveModifierPreview: String = ""
-    @Published var feedbackMessage: String?
-    @Published var isFeedbackError: Bool = false
+    @Published var feedback: HotkeyRecorderFeedback?
 
     weak var hostWindow: NSWindow?
     private nonisolated(unsafe) var keyDownMonitor: Any?
@@ -45,8 +94,7 @@ private final class HotkeyRecorderSession: ObservableObject {
         liveModifierPreview = GlobalHotkeyShortcut.modifierSymbols(
             for: Self.carbonModifiers(from: NSEvent.modifierFlags)
         )
-        feedbackMessage = nil
-        isFeedbackError = false
+        feedback = nil
 
         if !isSuspendedBySession {
             isSuspendedBySession = true
@@ -77,20 +125,16 @@ private final class HotkeyRecorderSession: ObservableObject {
             switch target {
             case .global(let action):
                 if let error = controller.updateGlobalHotkey(candidate, for: action) {
-                    self.feedbackMessage = error
-                    self.isFeedbackError = true
+                    self.feedback = .controllerError(error)
                 } else {
-                    self.feedbackMessage = "已更新「\(action.displayName)」为 \(candidate.displayString)。"
-                    self.isFeedbackError = false
+                    self.feedback = .updatedGlobal(action: action, shortcutDisplay: candidate.displayString)
                 }
             case .scheme(let schemeID):
-                let schemeName = controller.savedSchemes.first(where: { $0.id == schemeID })?.name ?? "所选方案"
+                let schemeName = controller.savedSchemes.first(where: { $0.id == schemeID })?.name
                 if let error = controller.updateSchemeHotkey(candidate, for: schemeID) {
-                    self.feedbackMessage = error
-                    self.isFeedbackError = true
+                    self.feedback = .controllerError(error)
                 } else {
-                    self.feedbackMessage = "已将方案「\(schemeName)」直达快捷键设为 \(candidate.displayString)。"
-                    self.isFeedbackError = false
+                    self.feedback = .updatedScheme(schemeName: schemeName, shortcutDisplay: candidate.displayString)
                 }
             }
             return nil
@@ -153,6 +197,7 @@ struct GlobalHotkeysSheet: View {
     @ObservedObject private var controller = CursorController.shared
     @StateObject private var recorder = HotkeyRecorderSession()
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.locale) private var locale
 
     private var hasCustomSystemBindings: Bool {
         controller.preferences.emergencyRestoreHotkey != .defaultEmergencyRestore
@@ -164,20 +209,21 @@ struct GlobalHotkeysSheet: View {
     }
 
     var body: some View {
+        let _ = locale
         VStack(alignment: .leading, spacing: AuraSpacing.md) {
             AuraSheetHeader(
-                title: "自定义全局快捷键",
-                subtitle: "基于原生 Carbon 全局热键与窗口内局部按键捕获，无需额外系统权限。",
+                title: AuraL10n.sheets("sheets.hotkeys.title"),
+                subtitle: AuraL10n.sheets("sheets.hotkeys.subtitle"),
                 icon: "command.square",
                 iconTint: AuraPalette.primaryAccent,
                 trailing: {
-                    Toggle("启用全局热键", isOn: Binding(
+                    Toggle(AuraL10n.sheets("sheets.hotkeys.toggle_enable"), isOn: Binding(
                         get: { controller.preferences.globalHotkeysEnabled },
                         set: { enabled in
                             recorder.stop(controller: controller, resumeHotkeys: false)
                             recorder.markUnsuspendedByExternalApply()
                             controller.setGlobalHotkeysEnabled(enabled)
-                            recorder.feedbackMessage = nil
+                            recorder.feedback = nil
                         }
                     ))
                     .toggleStyle(.switch)
@@ -185,19 +231,19 @@ struct GlobalHotkeysSheet: View {
                 }
             )
 
-            if let feedbackMessage = recorder.feedbackMessage {
+            if let feedback = recorder.feedback {
                 AuraBannerCard(
-                    icon: recorder.isFeedbackError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill",
-                    tint: recorder.isFeedbackError ? AuraPalette.warning : AuraPalette.success,
-                    text: feedbackMessage,
-                    style: .tinted(recorder.isFeedbackError ? AuraPalette.warning : AuraPalette.success)
+                    icon: feedback.isError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill",
+                    tint: feedback.isError ? AuraPalette.warning : AuraPalette.success,
+                    text: feedback.localizedMessage(),
+                    style: .tinted(feedback.isError ? AuraPalette.warning : AuraPalette.success)
                 )
             }
 
             ScrollView {
                 VStack(alignment: .leading, spacing: AuraSpacing.md) {
                     VStack(alignment: .leading, spacing: AuraSpacing.sm) {
-                        Text("系统级动作")
+                        Text(AuraL10n.sheets("sheets.hotkeys.section_system"))
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(.secondary)
                         ForEach(GlobalHotkeyAction.allCases) { action in
@@ -207,16 +253,15 @@ struct GlobalHotkeysSheet: View {
 
                     VStack(alignment: .leading, spacing: AuraSpacing.sm) {
                         HStack {
-                            Text("已保存方案直达快捷键")
+                            Text(AuraL10n.sheets("sheets.hotkeys.section_schemes"))
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(.secondary)
                             Spacer()
                             if hasAnySchemeHotkeys {
-                                Button("清除全部方案快捷键") {
+                                Button(AuraL10n.sheets("sheets.hotkeys.clear_all_schemes")) {
                                     recorder.stop(controller: controller, resumeHotkeys: true)
                                     controller.clearAllSchemeHotkeys()
-                                    recorder.feedbackMessage = "已清除全部方案直达快捷键。"
-                                    recorder.isFeedbackError = false
+                                    recorder.feedback = .clearedAllSchemes
                                 }
                                 .font(.caption)
                                 .buttonStyle(.borderless)
@@ -227,7 +272,7 @@ struct GlobalHotkeysSheet: View {
                             HStack(spacing: AuraSpacing.sm) {
                                 Image(systemName: "square.stack.3d.up")
                                     .foregroundStyle(.secondary)
-                                Text("暂无已保存方案。可在主界面“方案”菜单保存当前配置后，在此为其绑定直达快捷键。")
+                                Text(AuraL10n.sheets("sheets.hotkeys.empty_schemes"))
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                                     .fixedSize(horizontal: false, vertical: true)
@@ -245,21 +290,19 @@ struct GlobalHotkeysSheet: View {
                 .padding(.vertical, 2)
             }
 
-            Text("提示：点击快捷键胶囊后直接按下新组合键；非功能键需至少包含 ⌘、⌥ 或 ⌃ 之一，按 Esc 取消录制。")
+            Text(AuraL10n.sheets("sheets.hotkeys.hint"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
             HStack {
-                Button("恢复默认系统热键") {
+                Button(AuraL10n.sheets("sheets.hotkeys.reset_all_button")) {
                     recorder.stop(controller: controller, resumeHotkeys: false)
                     recorder.markUnsuspendedByExternalApply()
                     if let error = controller.resetAllGlobalHotkeys() {
-                        recorder.feedbackMessage = error
-                        recorder.isFeedbackError = true
+                        recorder.feedback = .controllerError(error)
                     } else {
-                        recorder.feedbackMessage = controller.lifecycleNotice ?? "已恢复默认系统全局快捷键。"
-                        recorder.isFeedbackError = false
+                        recorder.feedback = .resetDefaultAll(controllerNotice: controller.lifecycleNotice)
                     }
                 }
                 .auraGlassButtonStyle(prominent: false)
@@ -268,14 +311,14 @@ struct GlobalHotkeysSheet: View {
                 Spacer()
 
                 if recorder.recordingTarget == nil {
-                    Button("完成") {
+                    Button(AuraL10n.sheets("sheets.common.done")) {
                         recorder.stop(controller: controller, resumeHotkeys: true)
                         dismiss()
                     }
                     .auraGlassButtonStyle(prominent: true)
                     .keyboardShortcut(.defaultAction)
                 } else {
-                    Button("完成") {
+                    Button(AuraL10n.sheets("sheets.common.done")) {
                         recorder.stop(controller: controller, resumeHotkeys: true)
                         dismiss()
                     }
@@ -295,6 +338,16 @@ struct GlobalHotkeysSheet: View {
             if case .scheme(let targetID) = recorder.recordingTarget,
                !newSchemes.contains(where: { $0.id == targetID }) {
                 recorder.stop(controller: controller, resumeHotkeys: true)
+            }
+        }
+        .onChange(of: controller.resolvedLanguage) { _, _ in
+            switch recorder.feedback {
+            case .controllerError:
+                recorder.feedback = nil
+            case .resetDefaultAll:
+                recorder.feedback = .resetDefaultAll(controllerNotice: nil)
+            default:
+                break
             }
         }
         .onDisappear {
@@ -351,23 +404,25 @@ struct GlobalHotkeysSheet: View {
                 cornerRadius: AuraRadius.sm,
                 style: isRecording ? .tinted(AuraPalette.primaryAccent) : .subtle
             )
-            .accessibilityLabel(isRecording ? "正在录制\(action.displayName)快捷键，按 Esc 取消" : "\(action.displayName)当前快捷键 \(shortcut.displayString)，点击修改")
+            .accessibilityLabel(
+                isRecording
+                    ? AuraL10n.sheets("sheets.hotkeys.a11y.recording", action.displayName)
+                    : AuraL10n.sheets("sheets.hotkeys.a11y.current", action.displayName, shortcut.displayString)
+            )
 
             Button {
                 recorder.stop(controller: controller, resumeHotkeys: true)
                 if let error = controller.resetGlobalHotkey(for: action) {
-                    recorder.feedbackMessage = error
-                    recorder.isFeedbackError = true
+                    recorder.feedback = .controllerError(error)
                 } else {
-                    recorder.feedbackMessage = "已恢复「\(action.displayName)」为默认 \(action.defaultShortcut.displayString)。"
-                    recorder.isFeedbackError = false
+                    recorder.feedback = .resetDefaultSingle(action: action)
                 }
             } label: {
                 Image(systemName: "arrow.counterclockwise")
                     .font(.caption)
             }
             .buttonStyle(.borderless)
-            .help("恢复默认（\(action.defaultShortcut.displayString)）")
+            .help(AuraL10n.sheets("sheets.hotkeys.help.reset_default", action.defaultShortcut.displayString))
             .disabled(isDefault && (!controller.preferences.globalHotkeysEnabled || isRegistered))
             .opacity((isDefault && (!controller.preferences.globalHotkeysEnabled || isRegistered)) ? 0.35 : 1.0)
         }
@@ -392,7 +447,10 @@ struct GlobalHotkeysSheet: View {
                         isRegistered: isRegistered
                     )
                 }
-                Text("包含 \(scheme.roleCount) 个已配置角色")
+                let roleKey = scheme.roleCount == 1
+                    ? "sheets.hotkeys.scheme_roles.one"
+                    : "sheets.hotkeys.scheme_roles.other"
+                Text(AuraL10n.sheets(roleKey, scheme.roleCount))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -418,22 +476,21 @@ struct GlobalHotkeysSheet: View {
                 cornerRadius: AuraRadius.sm,
                 style: isRecording ? .tinted(AuraPalette.primaryAccent) : .subtle
             )
+            .accessibilityLabel(schemeRecorderAccessibilityLabel(scheme: scheme, isRecording: isRecording))
 
             Button {
                 recorder.stop(controller: controller, resumeHotkeys: true)
                 if let error = controller.updateSchemeHotkey(nil, for: scheme.id) {
-                    recorder.feedbackMessage = error
-                    recorder.isFeedbackError = true
+                    recorder.feedback = .controllerError(error)
                 } else {
-                    recorder.feedbackMessage = "已清除方案「\(scheme.name)」的直达快捷键。"
-                    recorder.isFeedbackError = false
+                    recorder.feedback = .clearedScheme(schemeName: scheme.name)
                 }
             } label: {
                 Image(systemName: "xmark.circle")
                     .font(.caption)
             }
             .buttonStyle(.borderless)
-            .help("清除此方案快捷键")
+            .help(AuraL10n.sheets("sheets.hotkeys.help.clear_scheme"))
             .disabled(scheme.hotkey == nil)
             .opacity(scheme.hotkey == nil ? 0.35 : 1.0)
         }
@@ -441,27 +498,37 @@ struct GlobalHotkeysSheet: View {
         .auraGlassCard(cornerRadius: AuraRadius.sm, style: .subtle)
     }
 
+    private func schemeRecorderAccessibilityLabel(scheme: SavedCursorScheme, isRecording: Bool) -> String {
+        if isRecording {
+            return AuraL10n.sheets("sheets.hotkeys.a11y.scheme_recording", scheme.name)
+        }
+        if let hotkey = scheme.hotkey {
+            return AuraL10n.sheets("sheets.hotkeys.a11y.scheme_current", scheme.name, hotkey.displayString)
+        }
+        return AuraL10n.sheets("sheets.hotkeys.a11y.scheme_unbound", scheme.name)
+    }
+
     @ViewBuilder
     private func statusBadge(enabled: Bool, isRegistered: Bool) -> some View {
         if !enabled {
-            badgePill("已暂停", color: .secondary, bgOpacity: 0.12)
+            badgePill(AuraL10n.sheets("sheets.hotkeys.badge.paused"), color: .secondary, bgOpacity: 0.12)
         } else if isRegistered {
-            badgePill("已生效", color: AuraPalette.success, bgOpacity: 0.14)
+            badgePill(AuraL10n.sheets("sheets.hotkeys.badge.active"), color: AuraPalette.success, bgOpacity: 0.14)
         } else {
-            badgePill("被占用", color: AuraPalette.warning, bgOpacity: 0.16)
+            badgePill(AuraL10n.sheets("sheets.hotkeys.badge.occupied"), color: AuraPalette.warning, bgOpacity: 0.16)
         }
     }
 
     @ViewBuilder
     private func schemeStatusBadge(enabled: Bool, hasShortcut: Bool, isRegistered: Bool) -> some View {
         if !hasShortcut {
-            badgePill("未绑定", color: .secondary, bgOpacity: 0.10)
+            badgePill(AuraL10n.sheets("sheets.hotkeys.badge.unbound"), color: .secondary, bgOpacity: 0.10)
         } else if !enabled {
-            badgePill("已暂停", color: .secondary, bgOpacity: 0.12)
+            badgePill(AuraL10n.sheets("sheets.hotkeys.badge.paused"), color: .secondary, bgOpacity: 0.12)
         } else if isRegistered {
-            badgePill("已生效", color: AuraPalette.success, bgOpacity: 0.14)
+            badgePill(AuraL10n.sheets("sheets.hotkeys.badge.active"), color: AuraPalette.success, bgOpacity: 0.14)
         } else {
-            badgePill("被占用", color: AuraPalette.warning, bgOpacity: 0.16)
+            badgePill(AuraL10n.sheets("sheets.hotkeys.badge.occupied"), color: AuraPalette.warning, bgOpacity: 0.16)
         }
     }
 
@@ -476,8 +543,10 @@ struct GlobalHotkeysSheet: View {
 
     private func recorderLabel(isRecording: Bool, shortcut: GlobalHotkeyShortcut?) -> String {
         if isRecording {
-            return recorder.liveModifierPreview.isEmpty ? "请按键…" : "\(recorder.liveModifierPreview)…"
+            return recorder.liveModifierPreview.isEmpty
+                ? AuraL10n.sheets("sheets.hotkeys.recorder.press_keys")
+                : "\(recorder.liveModifierPreview)…"
         }
-        return shortcut?.displayString ?? "未绑定"
+        return shortcut?.displayString ?? AuraL10n.sheets("sheets.hotkeys.badge.unbound")
     }
 }

@@ -14,7 +14,8 @@ extension CursorController {
             let packApplicable = library.entries.contains { $0.packID == packID && ($0.role?.isSystemApplicable ?? true) }
             guard packApplicable else { continue }
             seen.insert(packID)
-            let name = entry.schemeName.map { "\(entry.packName ?? "指针包") · \($0)" } ?? (entry.packName ?? "指针包")
+            let fallbackPackName = AuraL10n.controller("controller.app_rules.fallback_pack_name")
+            let name = entry.schemeName.map { "\(entry.packName ?? fallbackPackName) · \($0)" } ?? (entry.packName ?? fallbackPackName)
             result.append((id: packID, name: name))
         }
         return result

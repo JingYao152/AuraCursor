@@ -13,6 +13,7 @@ struct AppRulesSheet: View {
     @ObservedObject private var controller = CursorController.shared
     @ObservedObject private var library = CursorController.shared.library
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.locale) private var locale
 
     @State private var runningApps: [(bundleID: String, name: String)] = []
     @State private var installedApps: [InstalledAppCandidate] = []
@@ -69,14 +70,15 @@ struct AppRulesSheet: View {
     }
 
     var body: some View {
+        let _ = locale
         VStack(alignment: .leading, spacing: AuraSpacing.md) {
             AuraSheetHeader(
-                title: "按前台应用自动规则",
-                subtitle: "无需额外系统权限：切入指定应用时自动回退系统默认、切换光标或整套方案，离开后自动恢复。",
+                title: AuraL10n.sheets("sheets.app_rules.title"),
+                subtitle: AuraL10n.sheets("sheets.app_rules.subtitle"),
                 icon: "app.badge.checkmark",
                 iconTint: AuraPalette.primaryAccent,
                 trailing: {
-                    Toggle("启用规则", isOn: Binding(
+                    Toggle(AuraL10n.sheets("sheets.app_rules.toggle_enable"), isOn: Binding(
                         get: { controller.appRuleConfig.isEnabled },
                         set: { controller.setAppRulesGlobalEnabled($0) }
                     ))
@@ -89,7 +91,7 @@ struct AppRulesSheet: View {
                 AuraBannerCard(
                     icon: "bolt.circle.fill",
                     tint: AuraPalette.warning,
-                    text: "当前生效：\(active.appName)（\(active.actionSummary)）",
+                    text: AuraL10n.sheets("sheets.app_rules.active_banner", active.appName, active.actionSummary),
                     style: .tinted(AuraPalette.warning)
                 )
             }
@@ -98,7 +100,7 @@ struct AppRulesSheet: View {
                 Image(systemName: "magnifyingglass")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                TextField("搜索应用名称、Bundle ID、方案或预设…", text: $searchQuery)
+                TextField(AuraL10n.sheets("sheets.app_rules.search_placeholder"), text: $searchQuery)
                     .textFieldStyle(.plain)
                     .font(.callout)
                 if !searchQuery.isEmpty {
@@ -110,7 +112,7 @@ struct AppRulesSheet: View {
                             .foregroundStyle(.secondary)
                     }
                     .buttonStyle(.plain)
-                    .help("清空搜索")
+                    .help(AuraL10n.sheets("sheets.app_rules.clear_search"))
                 }
             }
             .padding(.horizontal, AuraSpacing.sm + 2)
@@ -128,11 +130,11 @@ struct AppRulesSheet: View {
             }
 
             HStack {
-                Text("规则与本地应用列表仅在设备端处理，零网络请求、无需额外系统权限。")
+                Text(AuraL10n.sheets("sheets.app_rules.footer_privacy"))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                 Spacer()
-                Button("完成") {
+                Button(AuraL10n.sheets("sheets.common.done")) {
                     dismiss()
                 }
                 .auraGlassButtonStyle(prominent: true)
@@ -153,26 +155,29 @@ struct AppRulesSheet: View {
     }
 
     private var configuredRulesSection: some View {
-        VStack(alignment: .leading, spacing: AuraSpacing.sm) {
-            AuraSectionHeader("已配置规则（\(filteredRules.count)\(trimmedQuery.isEmpty ? "" : "/\(controller.appRuleConfig.rules.count)")）") {
+        let headerTitle = trimmedQuery.isEmpty
+            ? AuraL10n.sheets("sheets.app_rules.configured_header", filteredRules.count)
+            : AuraL10n.sheets("sheets.app_rules.configured_header_filtered", filteredRules.count, controller.appRuleConfig.rules.count)
+        return VStack(alignment: .leading, spacing: AuraSpacing.sm) {
+            AuraSectionHeader(headerTitle) {
                 Button {
                     chooseApplicationFile()
                 } label: {
-                    Label("从 .app 添加…", systemImage: "plus")
+                    Label(AuraL10n.sheets("sheets.app_rules.add_from_app"), systemImage: "plus")
                         .font(.caption)
                 }
                 .auraGlassButtonStyle(prominent: false)
             }
 
             if controller.appRuleConfig.rules.isEmpty {
-                Text("尚未添加任何规则。可从下方“运行中的应用”、“本地已安装应用”或“推荐预设”一键添加。")
+                Text(AuraL10n.sheets("sheets.app_rules.empty_rules"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .padding(AuraSpacing.md)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .auraGlassCard(cornerRadius: AuraRadius.sm, style: .subtle)
             } else if filteredRules.isEmpty {
-                Text("没有匹配“\(trimmedQuery)”的已配置规则。")
+                Text(AuraL10n.sheets("sheets.app_rules.empty_rules_filtered", trimmedQuery))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .padding(AuraSpacing.md)
@@ -209,7 +214,7 @@ struct AppRulesSheet: View {
 
                 Spacer()
 
-                Picker("动作", selection: Binding(
+                Picker(AuraL10n.sheets("sheets.app_rules.action_picker"), selection: Binding(
                     get: { rule.mode },
                     set: { newMode in
                         var updated = rule
@@ -255,7 +260,7 @@ struct AppRulesSheet: View {
                     }
                 }
                 .labelsHidden()
-                .frame(width: 165)
+                .frame(width: 215)
 
                 Button(role: .destructive) {
                     controller.removeAppRule(id: rule.id)
@@ -265,7 +270,7 @@ struct AppRulesSheet: View {
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.secondary)
-                .help("删除规则")
+                .help(AuraL10n.sheets("sheets.app_rules.delete_rule"))
             }
 
             if rule.mode == .applyEntry {
@@ -276,27 +281,29 @@ struct AppRulesSheet: View {
                     availablePackIDs: []
                 )
                 if applicable.isEmpty {
-                    Text("光标库中暂无可应用的光标条目，请先导入光标。")
+                    Text(AuraL10n.sheets("sheets.app_rules.no_applicable_entries"))
                         .font(.caption2)
                         .foregroundStyle(.orange)
                 } else {
                     if missing {
                         HStack(spacing: 6) {
-                            Label("原目标光标已从库中移除", systemImage: "exclamationmark.triangle.fill")
+                            Label(AuraL10n.sheets("sheets.app_rules.missing_entry"), systemImage: "exclamationmark.triangle.fill")
                                 .font(.caption2)
                                 .foregroundStyle(.orange)
                             Spacer()
-                            Button("绑定为 \(applicable[0].fileName)") {
+                            Button(AuraL10n.sheets("sheets.app_rules.bind_to", applicable[0].fileName)) {
                                 var updated = rule
                                 updated.targetEntryID = applicable[0].id
                                 updated.targetLabel = applicable[0].fileName
                                 controller.upsertAppRule(updated)
                             }
+                            .lineLimit(1)
+                            .truncationMode(.middle)
                             .font(.caption2)
                             .auraGlassButtonStyle(prominent: false)
                         }
                     }
-                    Picker("目标光标", selection: Binding(
+                    Picker(AuraL10n.sheets("sheets.app_rules.target_cursor_picker"), selection: Binding(
                         get: {
                             if let id = rule.targetEntryID, applicable.contains(where: { $0.id == id }) {
                                 return id
@@ -311,7 +318,7 @@ struct AppRulesSheet: View {
                         }
                     )) {
                         ForEach(applicable) { entry in
-                            Text(entry.role.map { "\(entry.fileName)（\($0.shortBadgeName)）" } ?? entry.fileName)
+                            Text(entry.role.map { AuraL10n.sheets("sheets.app_rules.entry_with_role", entry.fileName, $0.shortBadgeName) } ?? entry.fileName)
                                 .tag(entry.id)
                         }
                     }
@@ -325,27 +332,29 @@ struct AppRulesSheet: View {
                     availablePackIDs: Set(packs.map(\.id))
                 )
                 if packs.isEmpty {
-                    Text("光标库中暂无指针包，请先导入含 Install.inf 的文件夹或 .zip 包。")
+                    Text(AuraL10n.sheets("sheets.app_rules.no_packs"))
                         .font(.caption2)
                         .foregroundStyle(.orange)
                 } else {
                     if missing {
                         HStack(spacing: 6) {
-                            Label("原目标指针包已从库中移除", systemImage: "exclamationmark.triangle.fill")
+                            Label(AuraL10n.sheets("sheets.app_rules.missing_pack"), systemImage: "exclamationmark.triangle.fill")
                                 .font(.caption2)
                                 .foregroundStyle(.orange)
                             Spacer()
-                            Button("绑定为 \(packs[0].name)") {
+                            Button(AuraL10n.sheets("sheets.app_rules.bind_to", packs[0].name)) {
                                 var updated = rule
                                 updated.targetPackID = packs[0].id
                                 updated.targetLabel = packs[0].name
                                 controller.upsertAppRule(updated)
                             }
+                            .lineLimit(1)
+                            .truncationMode(.middle)
                             .font(.caption2)
                             .auraGlassButtonStyle(prominent: false)
                         }
                     }
-                    Picker("目标指针包", selection: Binding(
+                    Picker(AuraL10n.sheets("sheets.app_rules.target_pack_picker"), selection: Binding(
                         get: {
                             if let id = rule.targetPackID, packs.contains(where: { $0.id == id }) {
                                 return id
@@ -374,27 +383,29 @@ struct AppRulesSheet: View {
                     availableSchemeIDs: Set(schemes.map(\.id))
                 )
                 if schemes.isEmpty {
-                    Text("暂无已保存方案，请先在主界面“方案”菜单保存当前光标配置。")
+                    Text(AuraL10n.sheets("sheets.app_rules.no_schemes"))
                         .font(.caption2)
                         .foregroundStyle(.orange)
                 } else {
                     if missing {
                         HStack(spacing: 6) {
-                            Label("原目标方案已从列表中移除", systemImage: "exclamationmark.triangle.fill")
+                            Label(AuraL10n.sheets("sheets.app_rules.missing_scheme"), systemImage: "exclamationmark.triangle.fill")
                                 .font(.caption2)
                                 .foregroundStyle(.orange)
                             Spacer()
-                            Button("绑定为 \(schemes[0].name)") {
+                            Button(AuraL10n.sheets("sheets.app_rules.bind_to", schemes[0].name)) {
                                 var updated = rule
                                 updated.targetSchemeID = schemes[0].id
                                 updated.targetLabel = schemes[0].name
                                 controller.upsertAppRule(updated)
                             }
+                            .lineLimit(1)
+                            .truncationMode(.middle)
                             .font(.caption2)
                             .auraGlassButtonStyle(prominent: false)
                         }
                     }
-                    Picker("目标方案", selection: Binding(
+                    Picker(AuraL10n.sheets("sheets.app_rules.target_scheme_picker"), selection: Binding(
                         get: {
                             if let id = rule.targetSchemeID, schemes.contains(where: { $0.id == id }) {
                                 return id
@@ -409,7 +420,10 @@ struct AppRulesSheet: View {
                         }
                     )) {
                         ForEach(schemes) { scheme in
-                            Text("\(scheme.name)（\(scheme.roleCount) 角色）")
+                            let key = scheme.roleCount == 1
+                                ? "sheets.app_rules.scheme_option.one"
+                                : "sheets.app_rules.scheme_option.other"
+                            Text(AuraL10n.sheets(key, scheme.name, scheme.roleCount))
                                 .tag(scheme.id)
                         }
                     }
@@ -423,8 +437,8 @@ struct AppRulesSheet: View {
 
     private var quickAddSection: some View {
         VStack(alignment: .leading, spacing: AuraSpacing.xs + 2) {
-            AuraSectionHeader("从当前运行中的应用添加") {
-                Button("刷新列表") {
+            AuraSectionHeader(AuraL10n.sheets("sheets.app_rules.running_header")) {
+                Button(AuraL10n.sheets("sheets.app_rules.refresh_list")) {
                     refreshRunningApps()
                 }
                 .font(.caption)
@@ -433,7 +447,7 @@ struct AppRulesSheet: View {
             }
 
             if filteredRunningApps.isEmpty {
-                Text(trimmedQuery.isEmpty ? "未检测到其他常规运行中的应用。" : "没有匹配“\(trimmedQuery)”的运行中应用。")
+                Text(trimmedQuery.isEmpty ? AuraL10n.sheets("sheets.app_rules.no_running_apps") : AuraL10n.sheets("sheets.app_rules.no_running_apps_filtered", trimmedQuery))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             } else {
@@ -464,14 +478,14 @@ struct AppRulesSheet: View {
     private var installedAppsSection: some View {
         let shouldShowBody = !trimmedQuery.isEmpty || showInstalledAppsSection
         VStack(alignment: .leading, spacing: AuraSpacing.xs + 2) {
-            AuraSectionHeader("本地已安装应用（\(filteredInstalledApps.count)）") {
+            AuraSectionHeader(AuraL10n.sheets("sheets.app_rules.installed_header", filteredInstalledApps.count)) {
                 HStack(spacing: AuraSpacing.sm) {
                     if isScanningInstalledApps {
                         ProgressView()
                             .controlSize(.mini)
                     }
                     if trimmedQuery.isEmpty {
-                        Button(showInstalledAppsSection ? "收起" : "展开") {
+                        Button(showInstalledAppsSection ? AuraL10n.sheets("sheets.common.collapse") : AuraL10n.sheets("sheets.common.expand")) {
                             showInstalledAppsSection.toggle()
                         }
                         .font(.caption)
@@ -483,7 +497,11 @@ struct AppRulesSheet: View {
 
             if shouldShowBody {
                 if filteredInstalledApps.isEmpty {
-                    Text(isScanningInstalledApps ? "正在扫描本地应用目录…" : (trimmedQuery.isEmpty ? "暂无可补充的已安装应用。" : "没有匹配“\(trimmedQuery)”的本地已安装应用。"))
+                    Text(isScanningInstalledApps
+                         ? AuraL10n.sheets("sheets.app_rules.scanning_installed")
+                         : (trimmedQuery.isEmpty
+                            ? AuraL10n.sheets("sheets.app_rules.no_installed_apps")
+                            : AuraL10n.sheets("sheets.app_rules.no_installed_apps_filtered", trimmedQuery)))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 } else {
@@ -500,7 +518,7 @@ struct AppRulesSheet: View {
                                         .lineLimit(1)
                                 }
                                 Spacer()
-                                Button("添加") {
+                                Button(AuraL10n.sheets("sheets.common.add")) {
                                     controller.upsertAppRule(AppCursorRule(
                                         bundleIdentifier: app.bundleID,
                                         appName: app.name,
@@ -521,10 +539,10 @@ struct AppRulesSheet: View {
 
     private var recommendedPresetsSection: some View {
         VStack(alignment: .leading, spacing: AuraSpacing.xs + 2) {
-            AuraSectionHeader("推荐预设（远程桌面 / 虚拟机 / 设计软件）")
+            AuraSectionHeader(AuraL10n.sheets("sheets.app_rules.presets_header"))
 
             if filteredPresets.isEmpty {
-                Text("没有匹配“\(trimmedQuery)”的推荐预设。")
+                Text(AuraL10n.sheets("sheets.app_rules.no_presets_filtered", trimmedQuery))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             } else {
@@ -541,7 +559,7 @@ struct AppRulesSheet: View {
                                     .foregroundStyle(.secondary)
                             }
                             Spacer()
-                            Button(exists ? "已添加" : "添加") {
+                            Button(exists ? AuraL10n.sheets("sheets.common.added") : AuraL10n.sheets("sheets.common.add")) {
                                 controller.addRecommendedPreset(preset)
                             }
                             .font(.caption)
@@ -677,7 +695,7 @@ struct AppRulesSheet: View {
 
     private func chooseApplicationFile() {
         let panel = NSOpenPanel()
-        panel.title = "选择要配置光标规则的应用"
+        panel.title = AuraL10n.sheets("sheets.app_rules.open_panel_title")
         panel.allowedContentTypes = [.applicationBundle]
         panel.allowsMultipleSelection = false
         panel.directoryURL = URL(fileURLWithPath: "/Applications")

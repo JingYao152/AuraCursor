@@ -1,6 +1,744 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "sheets.app_rules.action_picker" : {
+      "comment" : "Picker label for per-app rule action mode in AppRulesSheet",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Action"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "动作"
+          }
+        }
+      }
+    },
+    "sheets.app_rules.active_banner" : {
+      "comment" : "Banner text showing the currently active per-app rule (app name, action summary)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Active now: %1$@ (%2$@)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前生效：%1$@（%2$@）"
+          }
+        }
+      }
+    },
+    "sheets.app_rules.add_from_app" : {
+      "comment" : "Button to pick an application bundle from Finder in AppRulesSheet",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add from .app…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从 .app 添加…"
+          }
+        }
+      }
+    },
+    "sheets.app_rules.bind_to" : {
+      "comment" : "Quick rebind button label when a rule target was removed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bind to %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "绑定为 %@"
+          }
+        }
+      }
+    },
+    "sheets.app_rules.clear_search" : {
+      "comment" : "Tooltip for clearing the search query in AppRulesSheet",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear search"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清空搜索"
+          }
+        }
+      }
+    },
+    "sheets.app_rules.configured_header" : {
+      "comment" : "Section header for configured per-app rules with total count",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configured Rules (%lld)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已配置规则（%lld）"
+          }
+        }
+      }
+    },
+    "sheets.app_rules.configured_header_filtered" : {
+      "comment" : "Section header for configured per-app rules with filtered and total counts",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configured Rules (%1$lld/%2$lld)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已配置规则（%1$lld/%2$lld）"
+          }
+        }
+      }
+    },
+    "sheets.app_rules.delete_rule" : {
+      "comment" : "Tooltip for deleting a per-app rule",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete rule"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除规则"
+          }
+        }
+      }
+    },
+    "sheets.app_rules.empty_rules" : {
+      "comment" : "Empty state when no per-app rules have been added",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No rules added yet. Use Running Apps, Local Installed Apps, or Recommended Presets below to add one with a click."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未添加任何规则。可从下方“运行中的应用”、“本地已安装应用”或“推荐预设”一键添加。"
+          }
+        }
+      }
+    },
+    "sheets.app_rules.empty_rules_filtered" : {
+      "comment" : "Empty state when search matches no configured rules",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No configured rules match \"%@\"."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有匹配“%@”的已配置规则。"
+          }
+        }
+      }
+    },
+    "sheets.app_rules.entry_with_role" : {
+      "comment" : "Picker option formatting a cursor entry file name with its short role badge",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (%2$@)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@（%2$@）"
+          }
+        }
+      }
+    },
+    "sheets.app_rules.footer_privacy" : {
+      "comment" : "Footer privacy note in AppRulesSheet",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rules and local app lists are processed entirely on-device, with zero network requests and no extra system permissions."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "规则与本地应用列表仅在设备端处理，零网络请求、无需额外系统权限。"
+          }
+        }
+      }
+    },
+    "sheets.app_rules.installed_header" : {
+      "comment" : "Section header for local installed apps with count",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Local Installed Apps (%lld)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本地已安装应用（%lld）"
+          }
+        }
+      }
+    },
+    "sheets.app_rules.missing_entry" : {
+      "comment" : "Warning label when a rule's target cursor entry was removed from library",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Original target cursor was removed from the library"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原目标光标已从库中移除"
+          }
+        }
+      }
+    },
+    "sheets.app_rules.missing_pack" : {
+      "comment" : "Warning label when a rule's target cursor pack was removed from library",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Original target cursor pack was removed from the library"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原目标指针包已从库中移除"
+          }
+        }
+      }
+    },
+    "sheets.app_rules.missing_scheme" : {
+      "comment" : "Warning label when a rule's target saved scheme was removed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Original target scheme was removed from the list"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原目标方案已从列表中移除"
+          }
+        }
+      }
+    },
+    "sheets.app_rules.no_applicable_entries" : {
+      "comment" : "Empty state in rule target picker when library has no applicable cursors",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No applicable cursors in the library yet. Please import a cursor first."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "光标库中暂无可应用的光标条目，请先导入光标。"
+          }
+        }
+      }
+    },
+    "sheets.app_rules.no_installed_apps" : {
+      "comment" : "Empty state when no additional installed apps are available to add",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No additional installed apps available."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂无可补充的已安装应用。"
+          }
+        }
+      }
+    },
+    "sheets.app_rules.no_installed_apps_filtered" : {
+      "comment" : "Empty state when search matches no local installed apps",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No local installed apps match \"%@\"."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有匹配“%@”的本地已安装应用。"
+          }
+        }
+      }
+    },
+    "sheets.app_rules.no_packs" : {
+      "comment" : "Empty state in rule target picker when library has no cursor packs",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No cursor packs in the library yet. Import a folder with Install.inf or a .zip pack first."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "光标库中暂无指针包，请先导入含 Install.inf 的文件夹或 .zip 包。"
+          }
+        }
+      }
+    },
+    "sheets.app_rules.no_presets_filtered" : {
+      "comment" : "Empty state when search matches no recommended presets",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No recommended presets match \"%@\"."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有匹配“%@”的推荐预设。"
+          }
+        }
+      }
+    },
+    "sheets.app_rules.no_running_apps" : {
+      "comment" : "Empty state when no other regular running apps are detected",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No other regular running apps detected."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未检测到其他常规运行中的应用。"
+          }
+        }
+      }
+    },
+    "sheets.app_rules.no_running_apps_filtered" : {
+      "comment" : "Empty state when search matches no running apps",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No running apps match \"%@\"."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有匹配“%@”的运行中应用。"
+          }
+        }
+      }
+    },
+    "sheets.app_rules.no_schemes" : {
+      "comment" : "Empty state in rule target picker when no saved schemes exist",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No saved schemes yet. Save your current cursor setup from the Schemes menu in the main window first."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂无已保存方案，请先在主界面“方案”菜单保存当前光标配置。"
+          }
+        }
+      }
+    },
+    "sheets.app_rules.open_panel_title" : {
+      "comment" : "NSOpenPanel title for choosing an application bundle for per-app rules",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose an App for Cursor Rules"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择要配置光标规则的应用"
+          }
+        }
+      }
+    },
+    "sheets.app_rules.presets_header" : {
+      "comment" : "Section header for recommended app rule presets",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recommended Presets (Remote Desktop / VMs / Design)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "推荐预设（远程桌面 / 虚拟机 / 设计软件）"
+          }
+        }
+      }
+    },
+    "sheets.app_rules.refresh_list" : {
+      "comment" : "Button to refresh the list of currently running apps",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refresh List"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刷新列表"
+          }
+        }
+      }
+    },
+    "sheets.app_rules.running_header" : {
+      "comment" : "Section header for adding rules from currently running apps",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add from Running Apps"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从当前运行中的应用添加"
+          }
+        }
+      }
+    },
+    "sheets.app_rules.scanning_installed" : {
+      "comment" : "Status text while scanning local application folders",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scanning local application folders…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在扫描本地应用目录…"
+          }
+        }
+      }
+    },
+    "sheets.app_rules.scheme_option.one" : {
+      "comment" : "Picker option for a saved scheme with 1 role",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (%2$lld role)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@（%2$lld 角色）"
+          }
+        }
+      }
+    },
+    "sheets.app_rules.scheme_option.other" : {
+      "comment" : "Picker option for a saved scheme with multiple roles",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (%2$lld roles)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@（%2$lld 角色）"
+          }
+        }
+      }
+    },
+    "sheets.app_rules.search_placeholder" : {
+      "comment" : "Search field placeholder in AppRulesSheet",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search app name, Bundle ID, scheme, or preset…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索应用名称、Bundle ID、方案或预设…"
+          }
+        }
+      }
+    },
+    "sheets.app_rules.subtitle" : {
+      "comment" : "Header subtitle in AppRulesSheet",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No extra system permissions needed: automatically fall back to system default, switch cursors, or apply a scheme when switching into an app, and restore when you leave."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无需额外系统权限：切入指定应用时自动回退系统默认、切换光标或整套方案，离开后自动恢复。"
+          }
+        }
+      }
+    },
+    "sheets.app_rules.target_cursor_picker" : {
+      "comment" : "Picker label for target cursor entry in AppRulesSheet",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Target Cursor"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目标光标"
+          }
+        }
+      }
+    },
+    "sheets.app_rules.target_pack_picker" : {
+      "comment" : "Picker label for target cursor pack in AppRulesSheet",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Target Pack"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目标指针包"
+          }
+        }
+      }
+    },
+    "sheets.app_rules.target_scheme_picker" : {
+      "comment" : "Picker label for target saved scheme in AppRulesSheet",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Target Scheme"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目标方案"
+          }
+        }
+      }
+    },
+    "sheets.app_rules.title" : {
+      "comment" : "Header title in AppRulesSheet",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per-App Automatic Rules"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按前台应用自动规则"
+          }
+        }
+      }
+    },
+    "sheets.app_rules.toggle_enable" : {
+      "comment" : "Global enable toggle label in AppRulesSheet",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enable Rules"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启用规则"
+          }
+        }
+      }
+    },
+    "sheets.common.add" : {
+      "comment" : "Generic add button label shared across AuraCursor sheets",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加"
+          }
+        }
+      }
+    },
+    "sheets.common.added" : {
+      "comment" : "Generic already-added button label shared across AuraCursor sheets",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已添加"
+          }
+        }
+      }
+    },
+    "sheets.common.cancel" : {
+      "comment" : "Generic cancel button label shared across AuraCursor sheets",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消"
+          }
+        }
+      }
+    },
     "sheets.common.close" : {
       "comment" : "Generic close button label shared across AuraCursor sheets",
       "extractionState" : "manual",
@@ -15,6 +753,1482 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "关闭"
+          }
+        }
+      }
+    },
+    "sheets.common.collapse" : {
+      "comment" : "Generic collapse toggle label shared across AuraCursor sheets",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collapse"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收起"
+          }
+        }
+      }
+    },
+    "sheets.common.done" : {
+      "comment" : "Generic done button label shared across AuraCursor sheets",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成"
+          }
+        }
+      }
+    },
+    "sheets.common.expand" : {
+      "comment" : "Generic expand toggle label shared across AuraCursor sheets",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expand"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "展开"
+          }
+        }
+      }
+    },
+    "sheets.disclosure.acknowledge_first_launch" : {
+      "comment" : "Primary confirm button on first launch in FirstLaunchDisclosureView",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Got It, Get Started"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我已了解，开始使用"
+          }
+        }
+      }
+    },
+    "sheets.disclosure.footer_note" : {
+      "comment" : "Footer note explaining where to reopen disclosure or export diagnostics",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can reopen this notice or export a redacted diagnostic bundle anytime from the Lifecycle & Safety toolbar menu."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可随时在工具栏“生命周期与安全”菜单中重新查看本说明或导出脱敏诊断包。"
+          }
+        }
+      }
+    },
+    "sheets.disclosure.row_fallback.body" : {
+      "comment" : "Safe fallback disclosure paragraph",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "System cursor replacement relies on private macOS CoreGraphics interfaces, whose behavior can vary across OS releases. If probing is restricted or any step fails, AuraCursor keeps or reverts to system default cursors and never leaves an invisible cursor."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系统光标替换依赖 macOS 私有 CoreGraphics 接口，不同系统版本可能存在行为差异。若探测受限或任一步骤失败，应用将保持或回退为系统默认光标，不会留下空白光标。"
+          }
+        }
+      }
+    },
+    "sheets.disclosure.row_fallback.title" : {
+      "comment" : "Safe fallback disclosure heading",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Safe Fallback on Failure"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "失败时的安全行为"
+          }
+        }
+      }
+    },
+    "sheets.disclosure.row_privacy.body" : {
+      "comment" : "Offline privacy and zero permissions disclosure paragraph",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Makes zero network requests, never uploads or modifies your original cursor files, and requires no SIP changes, no root access, and no Accessibility or Input Monitoring permissions."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认不发起任何网络请求，不上传光标文件，不修改你的原始指针文件；不要求关闭 SIP、无需 root，也无需辅助功能或输入监控权限。"
+          }
+        }
+      }
+    },
+    "sheets.disclosure.row_privacy.title" : {
+      "comment" : "Offline privacy and zero permissions disclosure heading",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fully Offline & Zero Sensitive Permissions"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完全本地离线与零敏感权限"
+          }
+        }
+      }
+    },
+    "sheets.disclosure.row_recording.body" : {
+      "comment" : "Screen recording and multi-display behavior disclosure paragraph",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "System capture tools like QuickTime may composite animated cursors as a static multi-frame strip or fall back to the default pointer; across external displays with different DPIs, macOS resamples cursor sizes on the fly. Before recording, presenting, or projecting, restore system defaults via the menu bar or global hotkey, then switch back to your saved scheme afterward."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QuickTime 等系统截图与录屏工具合成动态光标时，可能显示为多帧拼接静图或回退为系统默认指针；跨不同 DPI 外接显示器时，指针尺寸由系统实时重采样。录屏、演示或外接投影前，建议先通过菜单栏或全局热键一键恢复系统默认光标，结束后再一键切回已保存方案。"
+          }
+        }
+      }
+    },
+    "sheets.disclosure.row_recording.title" : {
+      "comment" : "Screen recording and multi-display disclosure heading",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Recording & Multi-Display Notes"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "录屏与多屏表现说明"
+          }
+        }
+      }
+    },
+    "sheets.disclosure.row_recovery.body" : {
+      "comment" : "Recovery and crash safety disclosure paragraph",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A \"Restore System Cursors\" action stays in the menu bar even when the main window is closed, normal quit restores defaults automatically, and \"Restore & Remove\" is always available. After a crash or force quit, system defaults return on next login at the latest, and the next launch restores automatically without silently re-applying."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主窗口关闭后菜单栏常驻“恢复系统光标”入口；正常退出应用会自动还原系统默认光标；也可随时执行“恢复并移除”。若发生进程崩溃或强退，最迟下次重新登录会恢复系统默认，再次启动时也会自动还原且不静默重应用。"
+          }
+        }
+      }
+    },
+    "sheets.disclosure.row_recovery.title" : {
+      "comment" : "Recovery and crash safety disclosure heading",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instant Recovery & Worst-Case Safety"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "随时可恢复与异常最坏情况"
+          }
+        }
+      }
+    },
+    "sheets.disclosure.row_scope.body" : {
+      "comment" : "System-wide modification scope disclosure paragraph",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supports replacing 13 native macOS cursor roles, including Arrow, I-Beam, Pointing Hand, Wait, and Resize cursors. Dropping packs, testing in the playground, and calibrating hotspots never modify system cursors until you explicitly click Apply."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "支持替换系统箭头、文本（I 型）、手型、等待、调整等 13 个原生 macOS 光标角色。拖入指针包、试玩与校准热点均不会自动修改系统光标，仅在你显式点击“应用”后生效。"
+          }
+        }
+      }
+    },
+    "sheets.disclosure.row_scope.title" : {
+      "comment" : "System-wide modification scope disclosure heading",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "System-Wide Scope"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系统级修改范围"
+          }
+        }
+      }
+    },
+    "sheets.disclosure.subtitle" : {
+      "comment" : "Header subtitle in FirstLaunchDisclosureView",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Before you begin, review how system-wide cursor replacement works and how to restore defaults"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在开始前，请了解系统级光标替换的作用范围与恢复方式"
+          }
+        }
+      }
+    },
+    "sheets.disclosure.title" : {
+      "comment" : "Header title in FirstLaunchDisclosureView",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Welcome to AuraCursor"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "欢迎使用 AuraCursor"
+          }
+        }
+      }
+    },
+    "sheets.hotkeys.a11y.current" : {
+      "comment" : "Accessibility label for a global hotkey recorder button when idle",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ current shortcut %2$@, click to change"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@当前快捷键 %2$@，点击修改"
+          }
+        }
+      }
+    },
+    "sheets.hotkeys.a11y.recording" : {
+      "comment" : "Accessibility label for a global hotkey recorder button while recording",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recording shortcut for %@, press Esc to cancel"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在录制%@快捷键，按 Esc 取消"
+          }
+        }
+      }
+    },
+    "sheets.hotkeys.a11y.scheme_current" : {
+      "comment" : "Accessibility label for a scheme hotkey recorder button when bound",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scheme %1$@ current shortcut %2$@, click to change"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "方案%1$@当前快捷键 %2$@，点击修改"
+          }
+        }
+      }
+    },
+    "sheets.hotkeys.a11y.scheme_recording" : {
+      "comment" : "Accessibility label for a scheme hotkey recorder button while recording",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recording direct shortcut for scheme %@, press Esc to cancel"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在录制方案%@直达快捷键，按 Esc 取消"
+          }
+        }
+      }
+    },
+    "sheets.hotkeys.a11y.scheme_unbound" : {
+      "comment" : "Accessibility label for a scheme hotkey recorder button when unbound",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scheme %@ has no shortcut bound, click to set"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "方案%@未绑定快捷键，点击设置"
+          }
+        }
+      }
+    },
+    "sheets.hotkeys.badge.active" : {
+      "comment" : "Status pill when a hotkey is actively registered",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Active"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已生效"
+          }
+        }
+      }
+    },
+    "sheets.hotkeys.badge.occupied" : {
+      "comment" : "Status pill when a hotkey conflicts with another app or macOS",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Use"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "被占用"
+          }
+        }
+      }
+    },
+    "sheets.hotkeys.badge.paused" : {
+      "comment" : "Status pill when global hotkeys are turned off",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paused"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已暂停"
+          }
+        }
+      }
+    },
+    "sheets.hotkeys.badge.unbound" : {
+      "comment" : "Status pill and placeholder when a scheme has no shortcut assigned",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unbound"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未绑定"
+          }
+        }
+      }
+    },
+    "sheets.hotkeys.clear_all_schemes" : {
+      "comment" : "Button to clear all direct scheme shortcuts",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear All Scheme Shortcuts"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除全部方案快捷键"
+          }
+        }
+      }
+    },
+    "sheets.hotkeys.empty_schemes" : {
+      "comment" : "Empty state when no saved schemes exist in GlobalHotkeysSheet",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No saved schemes yet. Save your current setup in the Schemes menu of the main window to bind a direct shortcut here."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂无已保存方案。可在主界面“方案”菜单保存当前配置后，在此为其绑定直达快捷键。"
+          }
+        }
+      }
+    },
+    "sheets.hotkeys.feedback.cleared_all_schemes" : {
+      "comment" : "Feedback banner after clearing all scheme direct shortcuts",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cleared all direct scheme shortcuts."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已清除全部方案直达快捷键。"
+          }
+        }
+      }
+    },
+    "sheets.hotkeys.feedback.cleared_scheme" : {
+      "comment" : "Feedback banner after clearing a single scheme direct shortcut",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cleared direct shortcut for scheme \"%@\"."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已清除方案「%@」的直达快捷键。"
+          }
+        }
+      }
+    },
+    "sheets.hotkeys.feedback.reset_default_all" : {
+      "comment" : "Fallback feedback banner after resetting all default system global hotkeys",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restored default system global hotkeys."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已恢复默认系统全局快捷键。"
+          }
+        }
+      }
+    },
+    "sheets.hotkeys.feedback.reset_default_single" : {
+      "comment" : "Feedback banner after resetting a single global action hotkey to default",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restored \"%1$@\" to default %2$@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已恢复「%1$@」为默认 %2$@。"
+          }
+        }
+      }
+    },
+    "sheets.hotkeys.feedback.updated_global" : {
+      "comment" : "Feedback banner after recording a new global action hotkey",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updated \"%1$@\" to %2$@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已更新「%1$@」为 %2$@。"
+          }
+        }
+      }
+    },
+    "sheets.hotkeys.feedback.updated_scheme" : {
+      "comment" : "Feedback banner after recording a new scheme direct hotkey",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set direct shortcut for scheme \"%1$@\" to %2$@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已将方案「%1$@」直达快捷键设为 %2$@。"
+          }
+        }
+      }
+    },
+    "sheets.hotkeys.help.clear_scheme" : {
+      "comment" : "Tooltip for clearing a scheme's direct shortcut",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear this scheme's shortcut"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除此方案快捷键"
+          }
+        }
+      }
+    },
+    "sheets.hotkeys.help.reset_default" : {
+      "comment" : "Tooltip for resetting a global action shortcut to its default binding",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset to default (%@)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复默认（%@）"
+          }
+        }
+      }
+    },
+    "sheets.hotkeys.hint" : {
+      "comment" : "Usage hint below hotkey lists in GlobalHotkeysSheet",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tip: Click a shortcut pill and press a new key combination. Non-function keys require at least one of ⌘, ⌥, or ⌃. Press Esc to cancel."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提示：点击快捷键胶囊后直接按下新组合键；非功能键需至少包含 ⌘、⌥ 或 ⌃ 之一，按 Esc 取消录制。"
+          }
+        }
+      }
+    },
+    "sheets.hotkeys.recorder.press_keys" : {
+      "comment" : "Placeholder inside shortcut pill while awaiting keypress",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Press keys…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请按键…"
+          }
+        }
+      }
+    },
+    "sheets.hotkeys.reset_all_button" : {
+      "comment" : "Footer button to reset default system hotkeys",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset Default System Hotkeys"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复默认系统热键"
+          }
+        }
+      }
+    },
+    "sheets.hotkeys.scheme_roles.one" : {
+      "comment" : "Subtitle on scheme hotkey row when scheme has 1 configured role",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Includes %lld configured role"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "包含 %lld 个已配置角色"
+          }
+        }
+      }
+    },
+    "sheets.hotkeys.scheme_roles.other" : {
+      "comment" : "Subtitle on scheme hotkey row when scheme has multiple configured roles",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Includes %lld configured roles"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "包含 %lld 个已配置角色"
+          }
+        }
+      }
+    },
+    "sheets.hotkeys.section_schemes" : {
+      "comment" : "Section title for saved scheme direct shortcuts",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Direct Scheme Shortcuts"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已保存方案直达快捷键"
+          }
+        }
+      }
+    },
+    "sheets.hotkeys.section_system" : {
+      "comment" : "Section title for system-level hotkey actions",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "System Actions"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系统级动作"
+          }
+        }
+      }
+    },
+    "sheets.hotkeys.selected_scheme_fallback" : {
+      "comment" : "Fallback scheme name if scheme lookup fails during shortcut recording",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selected Scheme"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所选方案"
+          }
+        }
+      }
+    },
+    "sheets.hotkeys.subtitle" : {
+      "comment" : "Header subtitle in GlobalHotkeysSheet",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Powered by native Carbon global hotkeys and local window key capture—no extra system permissions required."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "基于原生 Carbon 全局热键与窗口内局部按键捕获，无需额外系统权限。"
+          }
+        }
+      }
+    },
+    "sheets.hotkeys.title" : {
+      "comment" : "Header title in GlobalHotkeysSheet",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Custom Global Hotkeys"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定义全局快捷键"
+          }
+        }
+      }
+    },
+    "sheets.hotkeys.toggle_enable" : {
+      "comment" : "Global enable toggle label in GlobalHotkeysSheet",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enable Global Hotkeys"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启用全局热键"
+          }
+        }
+      }
+    },
+    "sheets.hotspot.bullseye_title" : {
+      "comment" : "Title for live bullseye click verification panel in HotspotCalibrationView",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live Bullseye Click Test"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "即时靶心试点击"
+          }
+        }
+      }
+    },
+    "sheets.hotspot.canvas_size" : {
+      "comment" : "Canvas pixel dimensions label in HotspotCalibrationView (formatted as strings without thousands separators)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canvas size %1$@ × %2$@ px"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画布尺寸 %1$@ × %2$@ px"
+          }
+        }
+      }
+    },
+    "sheets.hotspot.current_coords" : {
+      "comment" : "Label for current hotspot coordinates readout",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Current Coordinates"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前坐标"
+          }
+        }
+      }
+    },
+    "sheets.hotspot.left_handed_hint" : {
+      "comment" : "Hint shown in HotspotCalibrationView when left-handed mirror mode is enabled",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calibration uses the original image coordinate space; left-handed horizontal mirroring and hotspot recalculation happen automatically on apply."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "校准基于原始图像坐标系，应用到系统光标时将自动水平镜像并重算热点。"
+          }
+        }
+      }
+    },
+    "sheets.hotspot.pixel_grid" : {
+      "comment" : "Toggle button label for pixel grid overlay in HotspotCalibrationView",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pixel Grid"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "像素网格"
+          }
+        }
+      }
+    },
+    "sheets.hotspot.reset_clamped" : {
+      "comment" : "Notice when file default hotspot was out of bounds and centered (coordinates as strings)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File's original hotspot was out of bounds; centered at (%1$@, %2$@)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件原始热点越界，已重置为图像中心 (%1$@, %2$@)"
+          }
+        }
+      }
+    },
+    "sheets.hotspot.reset_default_button" : {
+      "comment" : "Button to reset hotspot back to the file's embedded default",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset to File Default"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复文件默认"
+          }
+        }
+      }
+    },
+    "sheets.hotspot.reset_restored" : {
+      "comment" : "Notice after restoring the file's default hotspot (coordinates as strings)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restored file default hotspot (%1$@, %2$@)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已恢复文件默认热点 (%1$@, %2$@)"
+          }
+        }
+      }
+    },
+    "sheets.hotspot.save_button" : {
+      "comment" : "Primary confirm button to save calibrated hotspot",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save Hotspot"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存热点"
+          }
+        }
+      }
+    },
+    "sheets.hotspot.subtitle" : {
+      "comment" : "Header subtitle in HotspotCalibrationView",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Click or drag on the canvas to position the hotspot, or nudge with Arrow keys (1px) / Shift+Arrow keys (10px)."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点击或拖拽画布定位热点，也可用方向键 1px / Shift+方向键 10px 微调。"
+          }
+        }
+      }
+    },
+    "sheets.hotspot.title" : {
+      "comment" : "Header title in HotspotCalibrationView",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hotspot Calibration Workbench"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "热点校准工作台"
+          }
+        }
+      }
+    },
+    "sheets.import_report.a11y.dismiss" : {
+      "comment" : "Accessibility label for dismissing the import report card",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dismiss import report"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭导入结果汇总"
+          }
+        }
+      }
+    },
+    "sheets.import_report.a11y.header" : {
+      "comment" : "Accessibility summary for import report header without source badge",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@, %3$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@，%2$@，%3$@"
+          }
+        }
+      }
+    },
+    "sheets.import_report.a11y.header_with_source" : {
+      "comment" : "Accessibility summary for import report header with source badge",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@, %3$@, %4$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@，%2$@，%3$@，%4$@"
+          }
+        }
+      }
+    },
+    "sheets.import_report.a11y.item" : {
+      "comment" : "Accessibility label for an individual import report row",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@, %3$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@，%2$@，%3$@"
+          }
+        }
+      }
+    },
+    "sheets.import_report.a11y.warning" : {
+      "comment" : "Accessibility label for an import warning line",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warning: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "警告：%@"
+          }
+        }
+      }
+    },
+    "sheets.import_report.collapse_details" : {
+      "comment" : "Button to collapse import report detail items",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide Details"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收起明细"
+          }
+        }
+      }
+    },
+    "sheets.import_report.expand_details" : {
+      "comment" : "Button to expand import report detail items",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Details"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "展开明细"
+          }
+        }
+      }
+    },
+    "sheets.import_report.import_duplicate_copy" : {
+      "comment" : "Button to force importing duplicate pack copies",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import Copy"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入副本"
+          }
+        }
+      }
+    },
+    "sheets.import_report.item_line" : {
+      "comment" : "Display line combining import target name and outcome message",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@：%2$@"
+          }
+        }
+      }
+    },
+    "sheets.import_report.status.failed" : {
+      "comment" : "Status badge when import failed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import Failed"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入失败"
+          }
+        }
+      }
+    },
+    "sheets.import_report.status.partial" : {
+      "comment" : "Status badge when import partially succeeded",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Partially Imported"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分成功"
+          }
+        }
+      }
+    },
+    "sheets.import_report.status.success" : {
+      "comment" : "Status badge when import succeeded",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import Succeeded"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入成功"
+          }
+        }
+      }
+    },
+    "sheets.import_report.suggestion" : {
+      "comment" : "Next-step suggestion label in ImportReportView",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suggestion: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "建议：%@"
+          }
+        }
+      }
+    },
+    "sheets.scheme_picker.a11y.row.one" : {
+      "comment" : "Accessibility label for a scheme picker row with 1 role",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scheme %1$@, %2$lld role"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "方案 %1$@，包含 %2$lld 个角色"
+          }
+        }
+      }
+    },
+    "sheets.scheme_picker.a11y.row.other" : {
+      "comment" : "Accessibility label for a scheme picker row with multiple roles",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scheme %1$@, %2$lld roles"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "方案 %1$@，包含 %2$lld 个角色"
+          }
+        }
+      }
+    },
+    "sheets.scheme_picker.confirm_button" : {
+      "comment" : "Primary confirm button in SchemePickerSheet",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import Selected Scheme"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入所选方案"
+          }
+        }
+      }
+    },
+    "sheets.scheme_picker.subtitle.one" : {
+      "comment" : "Subtitle in SchemePickerSheet when 1 scheme is found",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@ in \"%1$@\" contains %3$lld scheme. Choose one to import (schemes are never merged)."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” 中的 %2$@ 包含 %3$lld 个方案，请选择一个导入（不会合并多个方案）。"
+          }
+        }
+      }
+    },
+    "sheets.scheme_picker.subtitle.other" : {
+      "comment" : "Subtitle in SchemePickerSheet when multiple schemes are found",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@ in \"%1$@\" contains %3$lld schemes. Choose one to import (schemes are never merged)."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” 中的 %2$@ 包含 %3$lld 个方案，请选择一个导入（不会合并多个方案）。"
+          }
+        }
+      }
+    },
+    "sheets.scheme_picker.summary_no_core.one" : {
+      "comment" : "Scheme row summary with 1 role reference and no core applicable roles",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detected %lld role reference (no core applicable roles)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "识别到 %lld 个角色引用（不含核心可应用角色）"
+          }
+        }
+      }
+    },
+    "sheets.scheme_picker.summary_no_core.other" : {
+      "comment" : "Scheme row summary with multiple role references and no core applicable roles",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detected %lld role references (no core applicable roles)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "识别到 %lld 个角色引用（不含核心可应用角色）"
+          }
+        }
+      }
+    },
+    "sheets.scheme_picker.summary_with_core.one" : {
+      "comment" : "Scheme row summary with 1 role reference including core applicable roles",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detected %1$lld role reference (includes %2$@)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "识别到 %1$lld 个角色引用（含%2$@）"
+          }
+        }
+      }
+    },
+    "sheets.scheme_picker.summary_with_core.other" : {
+      "comment" : "Scheme row summary with multiple role references including core applicable roles",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detected %1$lld role references (includes %2$@)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "识别到 %1$lld 个角色引用（含%2$@）"
+          }
+        }
+      }
+    },
+    "sheets.scheme_picker.title" : {
+      "comment" : "Header title in SchemePickerSheet",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a Cursor Scheme to Import"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择要导入的指针方案"
+          }
+        }
+      }
+    },
+    "sheets.separator.list" : {
+      "comment" : "Localized list separator for joining role names in sheets",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ", "
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "、"
           }
         }
       }

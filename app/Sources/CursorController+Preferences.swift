@@ -62,7 +62,7 @@ extension CursorController {
                 bindings: currentHotkeyBindings,
                 clearSuspension: true
             ) ?? .inactive
-            lifecycleNotice = "已关闭全局热键。"
+            lifecycleNotice = AuraL10n.controller("controller.hotkeys.disabled")
             return
         }
 
@@ -75,17 +75,19 @@ extension CursorController {
         if result.allRegistered {
             preferences.globalHotkeysEnabled = true
             preferencesStore.save(preferences)
-            lifecycleNotice = "已启用全局热键：\(restoreLabel) 紧急恢复，\(cycleLabel) 循环切换方案（零 TCC 权限）。"
+            lifecycleNotice = AuraL10n.controller("controller.hotkeys.enabled_all", restoreLabel, cycleLabel)
         } else if result.anyRegistered {
             preferences.globalHotkeysEnabled = true
             preferencesStore.save(preferences)
-            let activeLabel = result.restoreRegistered ? "\(restoreLabel) 紧急恢复" : "\(cycleLabel) 循环切换方案"
+            let activeLabel = result.restoreRegistered
+                ? AuraL10n.controller("controller.hotkeys.action_restore_pair", restoreLabel)
+                : AuraL10n.controller("controller.hotkeys.action_cycle_pair", cycleLabel)
             let conflictLabel = result.restoreRegistered ? cycleLabel : restoreLabel
-            lifecycleNotice = "已部分启用全局热键（\(activeLabel) 可用，\(conflictLabel) 与系统或其他应用冲突）。"
+            lifecycleNotice = AuraL10n.controller("controller.hotkeys.enabled_partial", activeLabel, conflictLabel)
         } else {
             preferences.globalHotkeysEnabled = false
             preferencesStore.save(preferences)
-            errorMessage = "未能启用全局热键：\(restoreLabel) 与 \(cycleLabel) 均被系统或其他应用占用。"
+            errorMessage = AuraL10n.controller("controller.hotkeys.enable_failed_all", restoreLabel, cycleLabel)
         }
     }
 
@@ -94,7 +96,7 @@ extension CursorController {
         let otherAction: GlobalHotkeyAction = (action == .emergencyRestore) ? .cycleScheme : .emergencyRestore
         let otherShortcut = hotkeyShortcut(for: otherAction)
         if let conflictingScheme = savedSchemes.first(where: { $0.hotkey == newShortcut }) {
-            return "该快捷键已被方案「\(conflictingScheme.name)」占用，请选择其他组合。"
+            return AuraL10n.controller("controller.hotkeys.conflict_with_scheme", conflictingScheme.name)
         }
         if case .failure(let validationError) = newShortcut.validate(against: otherShortcut) {
             return validationError.localizedDescription
@@ -109,12 +111,16 @@ extension CursorController {
             setStoredHotkey(newShortcut, for: action)
             preferencesStore.save(preferences)
             _ = hotkeyManager?.apply(enabled: false, bindings: currentHotkeyBindings)
-            lifecycleNotice = "已保存「\(action.displayName)」快捷键为 \(newShortcut.displayString)（开启全局热键后生效）。"
+            lifecycleNotice = AuraL10n.controller(
+                "controller.hotkeys.saved_pending_enable",
+                action.displayName,
+                newShortcut.displayString
+            )
             return nil
         }
 
         guard let manager = hotkeyManager else {
-            return "全局热键管理器尚未就绪。"
+            return AuraL10n.controller("controller.hotkeys.manager_not_ready")
         }
 
         let outcome = manager.updateBinding(newShortcut, for: action)
@@ -124,14 +130,26 @@ extension CursorController {
         case .updated:
             setStoredHotkey(newShortcut, for: action)
             preferencesStore.save(preferences)
-            lifecycleNotice = "已将「\(action.displayName)」快捷键更新为 \(newShortcut.displayString)。"
+            lifecycleNotice = AuraL10n.controller(
+                "controller.hotkeys.updated",
+                action.displayName,
+                newShortcut.displayString
+            )
             return nil
         case .rolledBack:
-            let message = "快捷键 \(newShortcut.displayString) 已被系统或其他应用占用，已自动保持原快捷键 \(oldShortcut.displayString)。"
+            let message = AuraL10n.controller(
+                "controller.hotkeys.rolled_back",
+                newShortcut.displayString,
+                oldShortcut.displayString
+            )
             errorMessage = message
             return message
         case .rollbackFailed:
-            let message = "快捷键 \(newShortcut.displayString) 已被占用，且原快捷键 \(oldShortcut.displayString) 回滚注册失败，请重新选择其他组合。"
+            let message = AuraL10n.controller(
+                "controller.hotkeys.rollback_failed",
+                newShortcut.displayString,
+                oldShortcut.displayString
+            )
             errorMessage = message
             return message
         }
@@ -140,7 +158,7 @@ extension CursorController {
     @discardableResult
     func updateSchemeHotkey(_ newShortcut: GlobalHotkeyShortcut?, for schemeID: UUID) -> String? {
         guard let index = savedSchemes.firstIndex(where: { $0.id == schemeID }) else {
-            return "未找到对应的已保存方案。"
+            return AuraL10n.controller("controller.hotkeys.scheme_not_found")
         }
         let schemeName = savedSchemes[index].name
         let oldShortcut = savedSchemes[index].hotkey
@@ -150,7 +168,7 @@ extension CursorController {
                 return GlobalHotkeyValidationError.duplicateBinding.localizedDescription
             }
             if let conflictingScheme = savedSchemes.first(where: { $0.id != schemeID && $0.hotkey == newShortcut }) {
-                return "该快捷键已被方案「\(conflictingScheme.name)」占用，请选择其他组合。"
+                return AuraL10n.controller("controller.hotkeys.conflict_with_scheme", conflictingScheme.name)
             }
             let conflicts = [preferences.emergencyRestoreHotkey, preferences.cycleSchemeHotkey]
                 + savedSchemes.filter { $0.id != schemeID }.compactMap(\.hotkey)
@@ -169,15 +187,19 @@ extension CursorController {
             savedSchemeStore.save(savedSchemes)
             _ = hotkeyManager?.apply(enabled: false, bindings: currentHotkeyBindings)
             if let newShortcut {
-                lifecycleNotice = "已保存方案「\(schemeName)」快捷键为 \(newShortcut.displayString)（开启全局热键后生效）。"
+                lifecycleNotice = AuraL10n.controller(
+                    "controller.hotkeys.scheme_saved_pending_enable",
+                    schemeName,
+                    newShortcut.displayString
+                )
             } else {
-                lifecycleNotice = "已清除方案「\(schemeName)」的直达快捷键。"
+                lifecycleNotice = AuraL10n.controller("controller.hotkeys.scheme_cleared", schemeName)
             }
             return nil
         }
 
         guard let manager = hotkeyManager else {
-            return "全局热键管理器尚未就绪。"
+            return AuraL10n.controller("controller.hotkeys.manager_not_ready")
         }
 
         let outcome = manager.updateSchemeBinding(newShortcut, for: schemeID)
@@ -189,21 +211,38 @@ extension CursorController {
             savedSchemes[index].updatedAt = Date()
             savedSchemeStore.save(savedSchemes)
             if let newShortcut {
-                lifecycleNotice = "已将方案「\(schemeName)」快捷键更新为 \(newShortcut.displayString)。"
+                lifecycleNotice = AuraL10n.controller(
+                    "controller.hotkeys.scheme_updated",
+                    schemeName,
+                    newShortcut.displayString
+                )
             } else {
-                lifecycleNotice = "已清除方案「\(schemeName)」的直达快捷键。"
+                lifecycleNotice = AuraL10n.controller("controller.hotkeys.scheme_cleared", schemeName)
             }
             return nil
         case .rolledBack:
             let newLabel = newShortcut?.displayString ?? ""
-            let fallbackText = oldShortcut.map { "已自动保持原快捷键 \($0.displayString)" } ?? "已保持未绑定"
-            let message = "快捷键 \(newLabel) 已被系统或其他应用占用，\(fallbackText)。"
+            let message: String
+            if let oldShortcut {
+                message = AuraL10n.controller(
+                    "controller.hotkeys.scheme_rolled_back_prev",
+                    newLabel,
+                    oldShortcut.displayString
+                )
+            } else {
+                message = AuraL10n.controller("controller.hotkeys.scheme_rolled_back_unbound", newLabel)
+            }
             errorMessage = message
             return message
         case .rollbackFailed:
             let newLabel = newShortcut?.displayString ?? ""
-            let oldLabel = oldShortcut?.displayString ?? "原绑定"
-            let message = "快捷键 \(newLabel) 已被占用，且 \(oldLabel) 回滚注册失败，请重新选择其他组合。"
+            let oldLabel = oldShortcut?.displayString
+                ?? AuraL10n.controller("controller.hotkeys.previous_binding_fallback")
+            let message = AuraL10n.controller(
+                "controller.hotkeys.scheme_rollback_failed",
+                newLabel,
+                oldLabel
+            )
             errorMessage = message
             return message
         }
@@ -223,7 +262,7 @@ extension CursorController {
             bindings: currentHotkeyBindings,
             clearSuspension: true
         ) ?? .inactive
-        lifecycleNotice = "已清除全部已保存方案的直达快捷键。"
+        lifecycleNotice = AuraL10n.controller("controller.hotkeys.cleared_all_schemes")
     }
 
     @discardableResult
@@ -267,7 +306,10 @@ extension CursorController {
 
         let clearedSuffix = clearedSchemeNames.isEmpty
             ? ""
-            : "（已自动清除与默认热键冲突的方案绑定：\(clearedSchemeNames.joined(separator: "、"))）"
+            : AuraL10n.controller(
+                "controller.hotkeys.reset_cleared_suffix",
+                clearedSchemeNames.joined(separator: AuraL10n.controller("controller.separator.list"))
+            )
 
         if !preferences.globalHotkeysEnabled {
             preferences.emergencyRestoreHotkey = defaultRestore
@@ -278,7 +320,12 @@ extension CursorController {
                 bindings: targetBindings,
                 clearSuspension: true
             ) ?? .inactive
-            lifecycleNotice = "已将系统全局热键恢复默认（\(defaultRestore.displayString) / \(defaultCycle.displayString)）\(clearedSuffix)。"
+            lifecycleNotice = AuraL10n.controller(
+                "controller.hotkeys.reset_all_done",
+                defaultRestore.displayString,
+                defaultCycle.displayString,
+                clearedSuffix
+            )
             return nil
         }
 
@@ -293,17 +340,27 @@ extension CursorController {
         preferencesStore.save(preferences)
 
         if result.allRegistered {
-            lifecycleNotice = "已将系统全局热键恢复默认（\(defaultRestore.displayString) / \(defaultCycle.displayString)）\(clearedSuffix)。"
+            lifecycleNotice = AuraL10n.controller(
+                "controller.hotkeys.reset_all_done",
+                defaultRestore.displayString,
+                defaultCycle.displayString,
+                clearedSuffix
+            )
             return nil
         } else if result.anyRegistered {
             let conflictLabel = result.restoreRegistered
                 ? defaultCycle.displayString
                 : defaultRestore.displayString
-            let msg = "已恢复默认配置，但 \(conflictLabel) 当前被系统或其他应用占用\(clearedSuffix)。"
+            let msg = AuraL10n.controller("controller.hotkeys.reset_all_partial", conflictLabel, clearedSuffix)
             lifecycleNotice = msg
             return msg
         } else {
-            let msg = "已恢复默认配置，但 \(defaultRestore.displayString) 与 \(defaultCycle.displayString) 当前均被占用\(clearedSuffix)。"
+            let msg = AuraL10n.controller(
+                "controller.hotkeys.reset_all_conflict_both",
+                defaultRestore.displayString,
+                defaultCycle.displayString,
+                clearedSuffix
+            )
             errorMessage = msg
             return msg
         }
@@ -349,7 +406,7 @@ extension CursorController {
 
     func cycleToNextSavedScheme() {
         guard !savedSchemes.isEmpty else {
-            lifecycleNotice = "暂无已保存方案可切换（可先应用光标并在“方案”菜单中保存）。"
+            lifecycleNotice = AuraL10n.controller("controller.scheme.none_to_cycle")
             return
         }
         let currentID = activeSavedScheme?.id
@@ -395,15 +452,15 @@ extension CursorController {
                 }
             }
 
-            let roleLabel = newRole?.displayName ?? "未指定（默认箭头）"
+            let roleLabel = newRole?.displayName ?? AuraL10n.controller("controller.role.unassigned_default")
             if restoredOldNames.isEmpty {
-                lifecycleNotice = "已将“\(updated.fileName)”的角色指定为「\(roleLabel)」。"
+                lifecycleNotice = AuraL10n.controller("controller.role.rebound", updated.fileName, roleLabel)
             } else {
-                let joined = restoredOldNames.joined(separator: "、")
-                lifecycleNotice = "已将“\(updated.fileName)”的角色指定为「\(roleLabel)」（原「\(joined)」已恢复默认，可重新点击应用）。"
+                let joined = restoredOldNames.joined(separator: AuraL10n.controller("controller.separator.list"))
+                lifecycleNotice = AuraL10n.controller("controller.role.rebound_restored_old", updated.fileName, roleLabel, joined)
             }
         } catch {
-            errorMessage = "修改光标角色失败：\(error.localizedDescription)"
+            errorMessage = AuraL10n.controller("controller.role.rebind_failed", error.localizedDescription)
         }
     }
 
@@ -432,11 +489,11 @@ extension CursorController {
                     )
                     appliedExpectationsByRole[reloaded.targetRole] = result.expectation
                 } catch {
-                    errorMessage = "动画倍速已保存，但实时刷新系统光标失败：\(error.localizedDescription)"
+                    errorMessage = AuraL10n.controller("controller.animation_speed.refresh_failed", error.localizedDescription)
                 }
             }
         } catch {
-            errorMessage = "调整动画倍速失败：\(error.localizedDescription)"
+            errorMessage = AuraL10n.controller("controller.animation_speed.update_failed", error.localizedDescription)
         }
     }
 
@@ -464,11 +521,11 @@ extension CursorController {
                     )
                     appliedExpectationsByRole[reloaded.targetRole] = result.expectation
                 } catch {
-                    errorMessage = "外观着色已保存，但实时刷新系统光标失败：\(error.localizedDescription)"
+                    errorMessage = AuraL10n.controller("controller.visual_effect.refresh_failed", error.localizedDescription)
                 }
             }
         } catch {
-            errorMessage = "调整外观着色失败：\(error.localizedDescription)"
+            errorMessage = AuraL10n.controller("controller.visual_effect.update_failed", error.localizedDescription)
         }
     }
 
@@ -494,17 +551,27 @@ extension CursorController {
         }
         let ids = scopedEntries.map(\.id)
         guard !ids.isEmpty else { return }
-        applyVisualEffectBatch(effect, toEntryIDs: ids, scopeLabel: "整套指针包", recordUndo: true)
+        applyVisualEffectBatch(
+            effect,
+            toEntryIDs: ids,
+            scopeLabel: AuraL10n.controller("controller.visual_effect.scope.pack"),
+            recordUndo: true
+        )
     }
 
     func applyVisualEffectToAllAppliedRoles(_ effect: CursorVisualEffect) {
         let baselineSource = hasActiveAppRuleOverride ? baselineEntriesByRole : appliedEntryIDsByRole
         let ids = Array(Set(baselineSource.values))
         guard !ids.isEmpty else {
-            errorMessage = "当前没有已应用的系统光标角色。"
+            errorMessage = AuraL10n.controller("controller.visual_effect.no_applied_roles")
             return
         }
-        applyVisualEffectBatch(effect, toEntryIDs: ids, scopeLabel: "全部已应用角色", recordUndo: true)
+        applyVisualEffectBatch(
+            effect,
+            toEntryIDs: ids,
+            scopeLabel: AuraL10n.controller("controller.visual_effect.scope.applied"),
+            recordUndo: true
+        )
     }
 
     func undoLastBatchVisualEffect() {
@@ -513,16 +580,20 @@ extension CursorController {
         do {
             changedEntries = try library.updateVisualEffects(snapshot)
         } catch {
-            errorMessage = "撤销批量视觉效果失败：\(error.localizedDescription)"
+            errorMessage = AuraL10n.controller("controller.visual_effect.undo_failed", error.localizedDescription)
             return
         }
 
         lastBatchVisualEffectUndoSnapshot = nil
         guard !changedEntries.isEmpty else {
-            lifecycleNotice = "所选条目已恢复原视觉效果。"
+            lifecycleNotice = AuraL10n.controller("controller.visual_effect.undo_already_restored")
             return
         }
-        syncVisualEffectUpdates(changedEntries: changedEntries, affectedScopeLabel: "撤销上次批量调色", restoredCountOverride: changedEntries.count)
+        syncVisualEffectUpdates(
+            changedEntries: changedEntries,
+            affectedScopeLabel: AuraL10n.controller("controller.visual_effect.scope.undo"),
+            restoredCountOverride: changedEntries.count
+        )
     }
 
     private func applyVisualEffectBatch(
@@ -558,7 +629,11 @@ extension CursorController {
                 do {
                     _ = try makeImportedCursor(entry: previewEntry)
                 } catch {
-                    errorMessage = "预检「\(previewEntry.fileName)」失败，未执行批量修改：\(error.localizedDescription)"
+                    errorMessage = AuraL10n.controller(
+                        "controller.visual_effect.preflight_failed",
+                        previewEntry.fileName,
+                        error.localizedDescription
+                    )
                     return
                 }
             }
@@ -576,7 +651,7 @@ extension CursorController {
         do {
             let changedEntries = try library.updateVisualEffect(forIDs: uniqueIDs, effect: effect)
             guard !changedEntries.isEmpty else {
-                lifecycleNotice = "\(scopeLabel)已处于目标视觉效果，无需重复更新。"
+                lifecycleNotice = AuraL10n.controller("controller.visual_effect.already_at_target", scopeLabel)
                 return
             }
             if let snapshot {
@@ -584,7 +659,7 @@ extension CursorController {
             }
             syncVisualEffectUpdates(changedEntries: changedEntries, affectedScopeLabel: scopeLabel)
         } catch {
-            errorMessage = "批量调整视觉效果失败：\(error.localizedDescription)"
+            errorMessage = AuraL10n.controller("controller.visual_effect.batch_failed", error.localizedDescription)
         }
     }
 
@@ -650,11 +725,29 @@ extension CursorController {
 
         let count = restoredCountOverride ?? changedEntries.count
         if !failedRoles.isEmpty {
-            errorMessage = "\(affectedScopeLabel)已保存 \(count) 项，但以下系统角色刷新失败：\(failedRoles.joined(separator: "、"))。"
+            let key = count == 1
+                ? "controller.visual_effect.sync_partial_failed.one"
+                : "controller.visual_effect.sync_partial_failed.other"
+            let joined = failedRoles.joined(separator: AuraL10n.controller("controller.separator.list"))
+            errorMessage = AuraL10n.controller(key, affectedScopeLabel, count, joined)
         } else if succeededCount > 0 {
-            lifecycleNotice = "\(affectedScopeLabel)已更新 \(count) 项视觉效果，并同步刷新 \(succeededCount) 个已应用系统角色。"
+            let key: String
+            switch (count == 1, succeededCount == 1) {
+            case (true, true):
+                key = "controller.visual_effect.sync_updated_and_refreshed.one_one"
+            case (true, false):
+                key = "controller.visual_effect.sync_updated_and_refreshed.one_other"
+            case (false, true):
+                key = "controller.visual_effect.sync_updated_and_refreshed.other_one"
+            case (false, false):
+                key = "controller.visual_effect.sync_updated_and_refreshed.other_other"
+            }
+            lifecycleNotice = AuraL10n.controller(key, affectedScopeLabel, count, succeededCount)
         } else {
-            lifecycleNotice = "\(affectedScopeLabel)已更新 \(count) 项视觉效果。"
+            let key = count == 1
+                ? "controller.visual_effect.sync_updated_only.one"
+                : "controller.visual_effect.sync_updated_only.other"
+            lifecycleNotice = AuraL10n.controller(key, affectedScopeLabel, count)
         }
     }
 
@@ -687,7 +780,9 @@ extension CursorController {
         }
         if refreshedAny {
             engine.refreshCursor()
-            lifecycleNotice = enabled ? "已开启左撇子镜像模式并刷新方向性光标。" : "已关闭左撇子镜像模式并还原原始朝向。"
+            lifecycleNotice = enabled
+                ? AuraL10n.controller("controller.left_handed.enabled")
+                : AuraL10n.controller("controller.left_handed.disabled")
         }
     }
 
@@ -697,7 +792,7 @@ extension CursorController {
             ? baselineEntriesByRole
             : (!appliedEntryIDsByRole.isEmpty ? appliedEntryIDsByRole : baselineEntriesByRole)
         guard !sourceMap.isEmpty else {
-            errorMessage = "当前没有已应用的系统光标，无法保存为方案。"
+            errorMessage = AuraL10n.controller("controller.scheme.save_no_applied")
             return
         }
         var encoded: [String: UUID] = [:]
@@ -710,7 +805,10 @@ extension CursorController {
         if !hasActiveAppRuleOverride {
             activeSavedSchemeID = scheme.id
         }
-        lifecycleNotice = "已保存方案“\(scheme.name)”（共 \(scheme.roleCount) 个角色）。"
+        let savedKey = scheme.roleCount == 1
+            ? "controller.scheme.saved.one"
+            : "controller.scheme.saved.other"
+        lifecycleNotice = AuraL10n.controller(savedKey, scheme.name, scheme.roleCount)
     }
 
     func deleteSavedScheme(id: UUID) {
@@ -751,13 +849,13 @@ extension CursorController {
 
     func setCursorScale(_ newScale: Float) {
         guard healthState.canApply else {
-            errorMessage = healthState.noticeText ?? "当前系统不支持调整 CGS 光标缩放。"
+            errorMessage = healthState.noticeText ?? AuraL10n.controller("controller.scale.unsupported")
             return
         }
         let clamped = CursorScaleBounds.clamp(newScale)
         let previousScale = engine.currentCursorScale()
         guard engine.setCursorScale(clamped) else {
-            errorMessage = "调整系统光标缩放倍率失败。"
+            errorMessage = AuraL10n.controller("controller.scale.set_failed")
             return
         }
         currentCursorScale = clamped
@@ -771,7 +869,7 @@ extension CursorController {
     func restoreOriginalCursorScaleIfNeeded(saveSession: Bool = true) {
         guard let original = sessionState.originalSystemCursorScale else { return }
         guard engine.setCursorScale(original) else {
-            errorMessage = "还原初始系统光标缩放失败，已保留原始倍率记录以便重试。"
+            errorMessage = AuraL10n.controller("controller.scale.restore_failed")
             return
         }
         currentCursorScale = CursorScaleBounds.clamp(engine.currentCursorScale())
@@ -786,7 +884,7 @@ extension CursorController {
         preferencesStore.save(preferences)
         if enabled {
             if preferences.lightSchemeID == nil && preferences.darkSchemeID == nil {
-                lifecycleNotice = "已开启浅/深色自动切换，请先在方案菜单中绑定浅色或深色方案。"
+                lifecycleNotice = AuraL10n.controller("controller.appearance.bind_reminder")
             } else if let app = NSApp {
                 let isDark = SystemLifecycleObserver.isDarkAppearance(app.effectiveAppearance)
                 handleSystemAppearanceChanged(isDark: isDark)
@@ -848,13 +946,13 @@ extension CursorController {
 
     func applySavedScheme(_ scheme: SavedCursorScheme) {
         guard healthState.canApply else {
-            errorMessage = healthState.noticeText ?? "当前系统不支持 CGS 光标替换。"
+            errorMessage = healthState.noticeText ?? AuraL10n.controller("controller.scheme.apply_cgs_unavailable")
             return
         }
 
         let targetMap = scheme.resolvedMap()
         guard !targetMap.isEmpty else {
-            errorMessage = "方案“\(scheme.name)”中没有可应用的角色。"
+            errorMessage = AuraL10n.controller("controller.scheme.apply_empty", scheme.name)
             return
         }
 
@@ -974,24 +1072,44 @@ extension CursorController {
         if appliedCount == 0 {
             var reasons: [String] = []
             if skippedUncalibrated > 0 {
-                reasons.append("\(skippedUncalibrated) 个未校准")
+                let key = skippedUncalibrated == 1
+                    ? "controller.scheme.reason_uncalibrated.one"
+                    : "controller.scheme.reason_uncalibrated.other"
+                reasons.append(AuraL10n.controller(key, skippedUncalibrated))
             }
             if skippedMissing > 0 {
-                reasons.append("\(skippedMissing) 个条目已不存在")
+                let key = skippedMissing == 1
+                    ? "controller.scheme.reason_missing.one"
+                    : "controller.scheme.reason_missing.other"
+                reasons.append(AuraL10n.controller(key, skippedMissing))
             }
-            let detail = reasons.isEmpty ? "目标角色均注册失败" : reasons.joined(separator: "，")
-            errorMessage = "未能切换方案“\(scheme.name)”（\(detail)）。"
+            let detail = reasons.isEmpty
+                ? AuraL10n.controller("controller.scheme.reason_all_failed")
+                : reasons.joined(separator: AuraL10n.controller("controller.separator.comma"))
+            errorMessage = AuraL10n.controller("controller.scheme.apply_failed", scheme.name, detail)
             return
         }
 
-        var parts = ["已切换方案“\(scheme.name)”（应用 \(appliedCount) 个角色）"]
+        let switchedKey = appliedCount == 1
+            ? "controller.scheme.switched.one"
+            : "controller.scheme.switched.other"
+        var parts = [AuraL10n.controller(switchedKey, scheme.name, appliedCount)]
         if skippedUncalibrated > 0 {
-            parts.append("跳过 \(skippedUncalibrated) 个未校准项")
+            let key = skippedUncalibrated == 1
+                ? "controller.scheme.skipped_uncalibrated.one"
+                : "controller.scheme.skipped_uncalibrated.other"
+            parts.append(AuraL10n.controller(key, skippedUncalibrated))
         }
         if skippedMissing > 0 {
-            parts.append("\(skippedMissing) 个条目已不存在")
+            let key = skippedMissing == 1
+                ? "controller.scheme.reason_missing.one"
+                : "controller.scheme.reason_missing.other"
+            parts.append(AuraL10n.controller(key, skippedMissing))
         }
-        lifecycleNotice = parts.joined(separator: "，") + "。"
+        lifecycleNotice = AuraL10n.controller(
+            "controller.format.sentence",
+            parts.joined(separator: AuraL10n.controller("controller.separator.comma"))
+        )
     }
 
     func applyPackEntriesDirectly(packID: UUID) {
@@ -1026,12 +1144,15 @@ extension CursorController {
                 selectEntry(preferred)
             }
             if summary.addedEntries.isEmpty {
-                lifecycleNotice = "内置套装“\(pack.name)”已在光标库中，已为你定位到该套装。"
+                lifecycleNotice = AuraL10n.controller("controller.starter_pack.already_in_library", pack.name)
             } else {
-                lifecycleNotice = "已载入内置矢量套装“\(pack.name)”（新增 \(summary.addedEntries.count) 个角色），可在舞台试玩后点击应用。"
+                let key = summary.addedEntries.count == 1
+                    ? "controller.starter_pack.loaded.one"
+                    : "controller.starter_pack.loaded.other"
+                lifecycleNotice = AuraL10n.controller(key, pack.name, summary.addedEntries.count)
             }
         } catch {
-            errorMessage = "载入内置套装失败：\(error.localizedDescription)"
+            errorMessage = AuraL10n.controller("controller.starter_pack.load_failed", error.localizedDescription)
         }
     }
 
@@ -1068,12 +1189,15 @@ extension CursorController {
                 selectEntry(firstArrow)
             }
             if addedTotal == 0 {
-                lifecycleNotice = "全部内置浅/深色矢量套装已在光标库中。"
+                lifecycleNotice = AuraL10n.controller("controller.starter_pack.all_already_in_library")
             } else {
-                lifecycleNotice = "已载入内置浅/深色矢量套装（共新增 \(addedTotal) 个高清矢量光标），点击舞台即可安全试玩。"
+                let key = addedTotal == 1
+                    ? "controller.starter_pack.all_loaded.one"
+                    : "controller.starter_pack.all_loaded.other"
+                lifecycleNotice = AuraL10n.controller(key, addedTotal)
             }
         } catch {
-            errorMessage = "载入内置套装失败：\(error.localizedDescription)"
+            errorMessage = AuraL10n.controller("controller.starter_pack.load_failed", error.localizedDescription)
         }
     }
 
@@ -1125,14 +1249,18 @@ extension CursorController {
         }
 
         if !appliedRoles.isEmpty || !skippedCalibration.isEmpty {
+            let listSep = AuraL10n.controller("controller.separator.list")
             var notes: [String] = []
             if !appliedRoles.isEmpty {
-                notes.append("已按“拖入后自动应用”启用 \(appliedRoles.joined(separator: "、"))")
+                notes.append(AuraL10n.controller("controller.auto_apply.part_applied", appliedRoles.joined(separator: listSep)))
             }
             if !skippedCalibration.isEmpty {
-                notes.append("已跳过热点越界未校准项（\(skippedCalibration.joined(separator: "、"))）")
+                notes.append(AuraL10n.controller("controller.auto_apply.part_skipped_uncalibrated", skippedCalibration.joined(separator: listSep)))
             }
-            lifecycleNotice = notes.joined(separator: "；") + "。"
+            lifecycleNotice = AuraL10n.controller(
+                "controller.format.sentence",
+                notes.joined(separator: AuraL10n.controller("controller.separator.sentence_join"))
+            )
         }
     }
 }
