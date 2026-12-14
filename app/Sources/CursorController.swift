@@ -480,6 +480,7 @@ final class CursorController: ObservableObject {
         sessionState = sessionStore.load()
         appRuleConfig = appRuleStore.load()
         preferences = preferencesStore.load()
+        syncLocalizationContext()
         let loadedSchemes = savedSchemeStore.load()
         let sanitizedSchemes = SavedSchemeStore.sanitizeHotkeys(
             in: loadedSchemes,

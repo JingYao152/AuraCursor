@@ -1,0 +1,42 @@
+{
+  "sourceLanguage" : "zh-Hans",
+  "strings" : {
+    "shell.banner.dismiss" : {
+      "comment" : "Dismiss tooltip for banner cards in AuraDesignTokens.swift",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dismiss"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭提示"
+          }
+        }
+      }
+    },
+    "shell.menubar.accessibility_label" : {
+      "comment" : "MenuBarExtra status item accessibility label in AuraCursorApp.swift",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AuraCursor System Cursor"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AuraCursor 系统光标"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

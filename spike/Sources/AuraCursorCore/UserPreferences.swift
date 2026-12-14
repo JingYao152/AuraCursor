@@ -1,13 +1,166 @@
 import Foundation
 
+/// 解析后的最终应用语言（对应打包后的 `.lproj` 目录名与 `Locale` 标识）。
+public enum ResolvedAuraLanguage: String, Codable, Equatable, Hashable, Sendable, CaseIterable {
+    case zhHans = "zh-Hans"
+    case en = "en"
+
+    public var lprojName: String { rawValue }
+
+    public var localeIdentifier: String { rawValue }
+
+    public var locale: Locale {
+        Locale(identifier: localeIdentifier)
+    }
+
+    public func localized(zhHans: String, en: String) -> String {
+        switch self {
+        case .zhHans:
+            return zhHans
+        case .en:
+            return en
+        }
+    }
+}
+
+/// 用户可选应用语言偏好。
+public enum AuraLanguage: String, Codable, Equatable, Hashable, Sendable, CaseIterable, Identifiable {
+    case system
+    case zhHans = "zh-Hans"
+    case en = "en"
+
+    public var id: String { rawValue }
+
+    /// 自明菜单标签：任意当前语言下均可无歧义识别，避免误切语言后无法切回。
+    public var menuDisplayName: String {
+        switch self {
+        case .system:
+            return "跟随系统 (System)"
+        case .zhHans:
+            return "简体中文"
+        case .en:
+            return "English"
+        }
+    }
+
+    /// 兼容 `displayName` 读取入口，与 `menuDisplayName` 保持一致。
+    public var displayName: String {
+        menuDisplayName
+    }
+
+    /// 纯函数：将用户语言偏好解析为最终生效语言。
+    /// 当为 `.system` 时按序匹配 `preferredLanguages` 首个受支持主语言子标签：
+    /// `zh*` → `.zhHans`，`en*` → `.en`，其余未命中或空列表回退 `.en`；
+    /// 绝不依据地区子标签（如 `en-CN` 中的 `-CN`）误判语言。
+    public func resolved(preferredLanguages: [String] = Locale.preferredLanguages) -> ResolvedAuraLanguage {
+        switch self {
+        case .zhHans:
+            return .zhHans
+        case .en:
+            return .en
+        case .system:
+            for rawTag in preferredLanguages {
+                let primary = Self.primaryLanguageSubtag(from: rawTag)
+                if primary == "zh" {
+                    return .zhHans
+                }
+                if primary == "en" {
+                    return .en
+                }
+            }
+            return .en
+        }
+    }
+
+    private static func primaryLanguageSubtag(from tag: String) -> String {
+        let trimmed = tag.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !trimmed.isEmpty else { return "" }
+        // 关闭 omittingEmptySubsequences，确保前导分隔符畸形串（如 "-zh"、"_en"）返回空子标签而非误判为有效语言。
+        return trimmed
+            .split(maxSplits: 1, omittingEmptySubsequences: false, whereSeparator: { $0 == "-" || $0 == "_" || $0 == "@" || $0 == "." })
+            .first
+            .map(String.init) ?? ""
+    }
+}
+
+/// 核心层双层线程安全本地化上下文：
+/// 1. 优先读取 `Thread.current.threadDictionary` 线程局部覆盖（供测试或隔离任务使用）；
+/// 2. 否则读取由 `NSLock` 保护的进程级 `_processLanguage`（默认 `.zhHans`）。
+public enum AuraLocalizationContext {
+    private final class ProcessLanguageBox: @unchecked Sendable {
+        private let lock = NSLock()
+        private var _processLanguage: ResolvedAuraLanguage = .zhHans
+
+        var value: ResolvedAuraLanguage {
+            lock.lock()
+            defer { lock.unlock() }
+            return _processLanguage
+        }
+
+        func set(_ language: ResolvedAuraLanguage) {
+            lock.lock()
+            _processLanguage = language
+            lock.unlock()
+        }
+    }
+
+    private static let processState = ProcessLanguageBox()
+    private static let threadOverrideKey = "com.auracursor.localization.threadLanguageOverride"
+
+    /// 当前进程级语言（不包含线程局部覆盖）。
+    public static var processLanguage: ResolvedAuraLanguage {
+        processState.value
+    }
+
+    /// 当前线程生效语言（线程局部覆盖优先于进程级语言）。
+    public static var currentLanguage: ResolvedAuraLanguage {
+        if let raw = Thread.current.threadDictionary[threadOverrideKey] as? String,
+           let overrideLanguage = ResolvedAuraLanguage(rawValue: raw) {
+            return overrideLanguage
+        }
+        return processLanguage
+    }
+
+    /// 更新进程级默认语言（仅持锁执行单次枚举赋值）。
+    public static func setProcessLanguage(_ language: ResolvedAuraLanguage) {
+        processState.set(language)
+    }
+
+    /// 在当前线程作用域内临时覆盖语言，退出作用域或抛出异常后通过 `defer` 精确还原。
+    /// 全程仅操作当前线程字典，严禁持锁执行外部闭包。
+    public static func withLanguage<T>(
+        _ language: ResolvedAuraLanguage,
+        operation: () throws -> T
+    ) rethrows -> T {
+        let dictionary = Thread.current.threadDictionary
+        let previous = dictionary[threadOverrideKey]
+        dictionary[threadOverrideKey] = language.rawValue
+        defer {
+            if let previous {
+                dictionary[threadOverrideKey] = previous
+            } else {
+                dictionary.removeObject(forKey: threadOverrideKey)
+            }
+        }
+        return try operation()
+    }
+
+    /// 按当前生效语言返回对应中/英文案。
+    public static func localized(zhHans: String, en: String) -> String {
+        currentLanguage.localized(zhHans: zhHans, en: en)
+    }
+}
+
 public enum LibraryViewMode: String, Codable, Equatable, Sendable, CaseIterable {
     case flat
     case groupedByPack
 
     public var displayName: String {
         switch self {
-        case .flat: return "全部列表"
-        case .groupedByPack: return "按包分组"
+        case .flat:
+            return AuraLocalizationContext.localized(zhHans: "全部列表", en: "Flat List")
+        case .groupedByPack:
+            return AuraLocalizationContext.localized(zhHans: "按包分组", en: "Grouped by Pack")
         }
     }
 }
@@ -19,9 +172,12 @@ public enum LibraryFilterMode: String, Codable, Equatable, Sendable, CaseIterabl
 
     public var displayName: String {
         switch self {
-        case .all: return "全部"
-        case .applicable: return "可应用"
-        case .needsCalibration: return "需校准"
+        case .all:
+            return AuraLocalizationContext.localized(zhHans: "全部", en: "All")
+        case .applicable:
+            return AuraLocalizationContext.localized(zhHans: "可应用", en: "Applicable")
+        case .needsCalibration:
+            return AuraLocalizationContext.localized(zhHans: "需校准", en: "Needs Calibration")
         }
     }
 }
@@ -46,18 +202,30 @@ public enum GlobalHotkeyAction: String, Codable, Equatable, Sendable, CaseIterab
     public var displayName: String {
         switch self {
         case .emergencyRestore:
-            return "紧急恢复系统默认光标"
+            return AuraLocalizationContext.localized(
+                zhHans: "紧急恢复系统默认光标",
+                en: "Emergency Restore System Cursors"
+            )
         case .cycleScheme:
-            return "循环切换已保存方案"
+            return AuraLocalizationContext.localized(
+                zhHans: "循环切换已保存方案",
+                en: "Cycle Saved Schemes"
+            )
         }
     }
 
     public var subtitle: String {
         switch self {
         case .emergencyRestore:
-            return "任意前台应用下立即还原全部系统默认光标"
+            return AuraLocalizationContext.localized(
+                zhHans: "任意前台应用下立即还原全部系统默认光标",
+                en: "Immediately restore all default macOS cursors from any app"
+            )
         case .cycleScheme:
-            return "按顺序切换下一套已保存的光标方案"
+            return AuraLocalizationContext.localized(
+                zhHans: "按顺序切换下一套已保存的光标方案",
+                en: "Switch to the next saved cursor scheme in order"
+            )
         }
     }
 
@@ -82,17 +250,35 @@ public enum GlobalHotkeyValidationError: Error, Equatable, Sendable, LocalizedEr
     public var errorDescription: String? {
         switch self {
         case .modifierOnlyKey:
-            return "不能仅使用修饰键，请再按一个主键。"
+            return AuraLocalizationContext.localized(
+                zhHans: "不能仅使用修饰键，请再按一个主键。",
+                en: "Modifier keys alone cannot be used. Press a primary key as well."
+            )
         case .reservedEscapeKey:
-            return "Esc 保留用于取消录制，请选择其他按键。"
+            return AuraLocalizationContext.localized(
+                zhHans: "Esc 保留用于取消录制，请选择其他按键。",
+                en: "Esc is reserved to cancel recording. Choose another key."
+            )
         case .unsupportedKey:
-            return "暂不支持该按键，请改用字母、数字、方向键、常用符号或 F1–F19。"
+            return AuraLocalizationContext.localized(
+                zhHans: "暂不支持该按键，请改用字母、数字、方向键、常用符号或 F1–F19。",
+                en: "This key is not supported. Use a letter, number, arrow key, common symbol, or F1–F19."
+            )
         case .missingRequiredModifier:
-            return "非功能键请至少搭配 ⌘、⌥ 或 ⌃ 之一，以免干扰正常输入。"
+            return AuraLocalizationContext.localized(
+                zhHans: "非功能键请至少搭配 ⌘、⌥ 或 ⌃ 之一，以免干扰正常输入。",
+                en: "Non-function keys require at least one of ⌘, ⌥, or ⌃ to avoid interfering with normal typing."
+            )
         case .reservedSystemShortcut(let label):
-            return "快捷键 \(label) 为系统高频保留组合，请改用其他组合。"
+            return AuraLocalizationContext.localized(
+                zhHans: "快捷键 \(label) 为系统高频保留组合，请改用其他组合。",
+                en: "Shortcut \(label) is reserved by macOS for common system actions. Choose another combination."
+            )
         case .duplicateBinding:
-            return "该快捷键已被另一条全局动作占用，请选择不同组合。"
+            return AuraLocalizationContext.localized(
+                zhHans: "该快捷键已被另一条全局动作占用，请选择不同组合。",
+                en: "This shortcut is already assigned to another global action. Choose a different combination."
+            )
         }
     }
 }
@@ -245,6 +431,7 @@ public struct AuraPreferences: Codable, Equatable, Sendable {
     public var globalHotkeysEnabled: Bool
     public var emergencyRestoreHotkey: GlobalHotkeyShortcut
     public var cycleSchemeHotkey: GlobalHotkeyShortcut
+    public var appLanguage: AuraLanguage
 
     public init(
         autoApplyOnDrop: Bool = false,
@@ -256,7 +443,8 @@ public struct AuraPreferences: Codable, Equatable, Sendable {
         darkSchemeID: UUID? = nil,
         globalHotkeysEnabled: Bool = true,
         emergencyRestoreHotkey: GlobalHotkeyShortcut = .defaultEmergencyRestore,
-        cycleSchemeHotkey: GlobalHotkeyShortcut = .defaultCycleScheme
+        cycleSchemeHotkey: GlobalHotkeyShortcut = .defaultCycleScheme,
+        appLanguage: AuraLanguage = .system
     ) {
         self.autoApplyOnDrop = autoApplyOnDrop
         self.libraryViewMode = libraryViewMode
@@ -268,6 +456,7 @@ public struct AuraPreferences: Codable, Equatable, Sendable {
         self.globalHotkeysEnabled = globalHotkeysEnabled
         self.emergencyRestoreHotkey = emergencyRestoreHotkey
         self.cycleSchemeHotkey = cycleSchemeHotkey
+        self.appLanguage = appLanguage
     }
 
     public init(from decoder: Decoder) throws {
@@ -280,6 +469,7 @@ public struct AuraPreferences: Codable, Equatable, Sendable {
         self.lightSchemeID = try container.decodeIfPresent(UUID.self, forKey: .lightSchemeID)
         self.darkSchemeID = try container.decodeIfPresent(UUID.self, forKey: .darkSchemeID)
         self.globalHotkeysEnabled = try container.decodeIfPresent(Bool.self, forKey: .globalHotkeysEnabled) ?? true
+        self.appLanguage = (try? container.decodeIfPresent(AuraLanguage.self, forKey: .appLanguage)) ?? .system
 
         // 两阶段安全清洗：先逐条校验非法值回退默认，再检查交叉重复并双条回退
         let decodedRestore = (try? container.decodeIfPresent(GlobalHotkeyShortcut.self, forKey: .emergencyRestoreHotkey))
@@ -352,6 +542,10 @@ public struct SavedCursorScheme: Codable, Identifiable, Equatable, Sendable {
         case updatedAt
     }
 
+    private static var untitledSchemeName: String {
+        AuraLocalizationContext.localized(zhHans: "未命名方案", en: "Untitled Scheme")
+    }
+
     public init(
         id: UUID = UUID(),
         name: String,
@@ -362,7 +556,7 @@ public struct SavedCursorScheme: Codable, Identifiable, Equatable, Sendable {
     ) {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         self.id = id
-        self.name = trimmed.isEmpty ? "未命名方案" : trimmed
+        self.name = trimmed.isEmpty ? Self.untitledSchemeName : trimmed
         self.roleEntries = roleEntries
         if let hotkey, (try? hotkey.validate().get()) != nil {
             self.hotkey = hotkey
@@ -378,7 +572,7 @@ public struct SavedCursorScheme: Codable, Identifiable, Equatable, Sendable {
         self.id = try container.decode(UUID.self, forKey: .id)
         let rawName = try container.decode(String.self, forKey: .name)
         let trimmed = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
-        self.name = trimmed.isEmpty ? "未命名方案" : trimmed
+        self.name = trimmed.isEmpty ? Self.untitledSchemeName : trimmed
         self.roleEntries = try container.decode([String: UUID].self, forKey: .roleEntries)
         if let decodedHotkey = try container.decodeIfPresent(GlobalHotkeyShortcut.self, forKey: .hotkey),
            (try? decodedHotkey.validate().get()) != nil {
