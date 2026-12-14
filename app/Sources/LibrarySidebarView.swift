@@ -3,6 +3,7 @@ import SwiftUI
 struct LibrarySidebarView: View {
     @ObservedObject var controller: CursorController
     @ObservedObject var library: CursorLibrary
+    @Environment(\.locale) private var locale
     @Binding var searchText: String
     let onChooseFile: () -> Void
 
@@ -48,7 +49,7 @@ struct LibrarySidebarView: View {
                 if let packName = entry.packName {
                     title = entry.schemeName.map { "\(packName) · \($0)" } ?? packName
                 } else {
-                    title = "独立光标"
+                    title = AuraL10n.shell("shell.sidebar.standalone_group")
                 }
                 buckets[key] = (entry.packID, title, [])
             }
@@ -61,6 +62,7 @@ struct LibrarySidebarView: View {
     }
 
     var body: some View {
+        let _ = locale
         VStack(spacing: 0) {
             searchBar
             if !library.entries.isEmpty {
@@ -87,7 +89,7 @@ struct LibrarySidebarView: View {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(.secondary)
                 .font(.callout)
-            TextField("搜索名称、包名或角色…", text: $searchText)
+            TextField(AuraL10n.shell("shell.sidebar.search_placeholder"), text: $searchText)
                 .textFieldStyle(.plain)
                 .font(.callout)
             if !searchText.isEmpty {
@@ -98,6 +100,8 @@ struct LibrarySidebarView: View {
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(AuraL10n.shell("shell.sidebar.clear_search"))
+                .help(AuraL10n.shell("shell.sidebar.clear_search"))
             }
         }
         .padding(.horizontal, AuraSpacing.sm + 2)
@@ -110,17 +114,18 @@ struct LibrarySidebarView: View {
 
     private var filterBar: some View {
         HStack(spacing: AuraSpacing.xs + 2) {
-            Picker("筛选", selection: Binding(
+            Picker(AuraL10n.shell("shell.sidebar.filter_label"), selection: Binding(
                 get: { controller.preferences.libraryFilter },
                 set: { controller.setLibraryFilter($0) }
             )) {
                 ForEach(LibraryFilterMode.allCases, id: \.self) { mode in
-                    Text(mode.displayName).tag(mode)
+                    Text(filterSegmentTitle(for: mode)).tag(mode)
                 }
             }
             .pickerStyle(.segmented)
             .labelsHidden()
             .controlSize(.small)
+            .help(AuraL10n.shell("shell.sidebar.filter.help"))
 
             Button {
                 let next: LibraryViewMode = controller.preferences.libraryViewMode == .groupedByPack ? .flat : .groupedByPack
@@ -131,10 +136,26 @@ struct LibrarySidebarView: View {
             }
             .buttonStyle(.plain)
             .foregroundStyle(AuraPalette.primaryAccent)
-            .help(controller.preferences.libraryViewMode == .groupedByPack ? "当前：按指针包分组（点击切为平铺）" : "当前：全部列表（点击切为按包分组）")
+            .accessibilityLabel(AuraL10n.shell("shell.sidebar.view_mode.a11y"))
+            .help(
+                controller.preferences.libraryViewMode == .groupedByPack
+                    ? AuraL10n.shell("shell.sidebar.view_mode.grouped_help")
+                    : AuraL10n.shell("shell.sidebar.view_mode.flat_help")
+            )
         }
         .padding(.horizontal, AuraSpacing.md)
         .padding(.bottom, AuraSpacing.xs + 2)
+    }
+
+    private func filterSegmentTitle(for mode: LibraryFilterMode) -> String {
+        switch mode {
+        case .all:
+            return AuraL10n.shell("shell.sidebar.filter.all")
+        case .applicable:
+            return AuraL10n.shell("shell.sidebar.filter.applicable")
+        case .needsCalibration:
+            return AuraL10n.shell("shell.sidebar.filter.needs_calibration")
+        }
     }
 
     private var entriesList: some View {
@@ -187,8 +208,12 @@ struct LibrarySidebarView: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(!controller.healthState.canApply || !packApplicable)
-                .accessibilityLabel("应用「\(group.title)」全部可应用角色")
-                .help(controller.healthState.canApply ? "应用本包全部可应用角色" : (controller.healthState.noticeText ?? "当前引擎不可用"))
+                .accessibilityLabel(AuraL10n.shell("shell.sidebar.group.apply_pack.a11y", group.title))
+                .help(
+                    controller.healthState.canApply
+                        ? AuraL10n.shell("shell.sidebar.group.apply_pack.help")
+                        : (controller.healthState.noticeText ?? AuraL10n.shell("shell.status.engine_unavailable_short"))
+                )
 
                 Button {
                     controller.presentExportCapePanelForPack(packID: packID, packName: group.title)
@@ -200,8 +225,8 @@ struct LibrarySidebarView: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(!packApplicable)
-                .accessibilityLabel("导出「\(group.title)」为 .cape")
-                .help("导出本包为 .cape")
+                .accessibilityLabel(AuraL10n.shell("shell.sidebar.group.export_cape.a11y", group.title))
+                .help(AuraL10n.shell("shell.sidebar.group.export_cape.help"))
             }
         }
     }
@@ -211,7 +236,7 @@ struct LibrarySidebarView: View {
         sidebarRow(entry)
             .tag(entry.id)
             .contextMenu {
-                Button("预览试玩") {
+                Button(AuraL10n.shell("shell.sidebar.context.preview")) {
                     controller.selectEntry(entry)
                 }
                 Button((entry.role ?? .arrow).applyActionTitle) {
@@ -224,16 +249,16 @@ struct LibrarySidebarView: View {
                         controller.restore(role: appliedRole)
                     }
                 }
-                Button("校准热点…") {
+                Button(AuraL10n.shell("shell.menu.calibrate_hotspot")) {
                     controller.selectEntry(entry)
                     controller.isCalibrating = true
                 }
-                Menu("指定系统角色") {
-                    Picker("指定系统角色", selection: Binding<CursorRole?>(
+                Menu(AuraL10n.shell("shell.role.assign_title")) {
+                    Picker(AuraL10n.shell("shell.role.assign_title"), selection: Binding<CursorRole?>(
                         get: { entry.role },
                         set: { controller.rebindEntryRole(entryID: entry.id, to: $0) }
                     )) {
-                        Text("未指定（默认箭头）").tag(Optional<CursorRole>.none)
+                        Text(AuraL10n.shell("shell.role.unassigned_default_arrow")).tag(Optional<CursorRole>.none)
                         Divider()
                         ForEach(CursorRole.systemApplicableRoles, id: \.self) { role in
                             Text(role.displayName).tag(Optional(role))
@@ -243,7 +268,7 @@ struct LibrarySidebarView: View {
                     .labelsHidden()
                 }
                 Divider()
-                Button("从库中移除", role: .destructive) {
+                Button(AuraL10n.shell("shell.sidebar.context.remove"), role: .destructive) {
                     controller.removeEntry(entry)
                 }
             }
@@ -280,7 +305,8 @@ struct LibrarySidebarView: View {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .font(.caption2)
                             .foregroundStyle(AuraPalette.warning)
-                            .help("原始热点越界，建议校准")
+                            .accessibilityLabel(AuraL10n.shell("shell.sidebar.row.needs_calibration.help"))
+                            .help(AuraL10n.shell("shell.sidebar.row.needs_calibration.help"))
                     }
                 }
 
@@ -293,15 +319,24 @@ struct LibrarySidebarView: View {
                         )
                     }
                     if let summary {
-                        Text("\(summary.width)×\(summary.height)")
-                        Text("·")
-                        Text(summary.isVector ? "矢量" : (summary.isAnimated ? "动画 \(summary.frameCount)帧" : "静态"))
+                        Text(AuraL10n.shell("shell.common.dimensions", String(summary.width), String(summary.height)))
+                        Text("·").accessibilityHidden(true)
+                        Text(
+                            summary.isVector
+                                ? AuraL10n.shell("shell.sidebar.row.type_vector")
+                                : (
+                                    summary.isAnimated
+                                        ? AuraL10n.shell("shell.sidebar.row.type_animated", summary.frameCount)
+                                        : AuraL10n.shell("shell.sidebar.row.type_static")
+                                )
+                        )
                     } else {
                         Text(ByteCountFormatter.string(fromByteCount: Int64(entry.byteCount), countStyle: .file))
                     }
                 }
                 .font(.caption2.monospacedDigit())
                 .foregroundStyle(.secondary)
+                .lineLimit(1)
 
                 if let packName = entry.packName, controller.preferences.libraryViewMode == .flat {
                     Text(entry.schemeName.map { "\(packName) · \($0)" } ?? packName)
@@ -315,7 +350,12 @@ struct LibrarySidebarView: View {
             Spacer(minLength: AuraSpacing.xs)
 
             if isApplied {
-                AuraBadge(text: "已应用", tint: AuraPalette.success, capsule: true, fontWeight: .semibold)
+                AuraBadge(
+                    text: AuraL10n.shell("shell.sidebar.row.applied_badge"),
+                    tint: AuraPalette.success,
+                    capsule: true,
+                    fontWeight: .semibold
+                )
             }
         }
         .padding(.vertical, 3)
@@ -327,9 +367,9 @@ struct LibrarySidebarView: View {
             Image(systemName: "cursorarrow.rays")
                 .font(.system(size: 28))
                 .foregroundStyle(.secondary)
-            Text("光标库为空")
+            Text(AuraL10n.shell("shell.sidebar.empty_library.title"))
                 .font(.headline)
-            Text("拖入 .cur / .ani / .svg / .cape / .png / .gif、指针包文件夹或 .zip 即可开始")
+            Text(AuraL10n.shell("shell.sidebar.empty_library.subtitle"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -344,9 +384,14 @@ struct LibrarySidebarView: View {
             Image(systemName: "magnifyingglass")
                 .font(.title2)
                 .foregroundStyle(.secondary)
-            Text(searchText.isEmpty ? "当前筛选条件下暂无光标" : "没有匹配“\(searchText)”的光标")
-                .font(.callout)
-                .foregroundStyle(.secondary)
+            Text(
+                searchText.isEmpty
+                    ? AuraL10n.shell("shell.sidebar.empty_filter")
+                    : AuraL10n.shell("shell.sidebar.empty_search", searchText)
+            )
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
             Spacer()
         }
         .padding(20)
@@ -354,12 +399,16 @@ struct LibrarySidebarView: View {
 
     private var footerBar: some View {
         HStack {
-            Text("共 \(library.entries.count) 个光标")
-                .font(.caption.monospacedDigit())
-                .foregroundStyle(.secondary)
+            Text(
+                library.entries.count == 1
+                    ? AuraL10n.shell("shell.sidebar.footer.count.one", library.entries.count)
+                    : AuraL10n.shell("shell.sidebar.footer.count.other", library.entries.count)
+            )
+            .font(.caption.monospacedDigit())
+            .foregroundStyle(.secondary)
             Spacer()
             Button(action: onChooseFile) {
-                Label("导入…", systemImage: "plus.circle")
+                Label(AuraL10n.shell("shell.sidebar.footer.import"), systemImage: "plus.circle")
                     .font(.caption)
             }
             .buttonStyle(.plain)

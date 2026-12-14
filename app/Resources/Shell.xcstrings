@@ -1,42 +1,4074 @@
 {
-  "sourceLanguage" : "zh-Hans",
-  "strings" : {
-    "shell.banner.dismiss" : {
-      "comment" : "Dismiss tooltip for banner cards in AuraDesignTokens.swift",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dismiss"
+  "sourceLanguage": "zh-Hans",
+  "strings": {
+    "shell.action.calibrate_hotspot": {
+      "comment": "Calibrate hotspot button label in CursorInspectorBar",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calibrate…"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "关闭提示"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "校准热点…"
           }
         }
       }
     },
-    "shell.menubar.accessibility_label" : {
-      "comment" : "MenuBarExtra status item accessibility label in AuraCursorApp.swift",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AuraCursor System Cursor"
+    "shell.action.restore_all_cursors": {
+      "comment": "Restore all applied system cursors button label in toolbar and inspector",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore All"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AuraCursor 系统光标"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复全部光标"
+          }
+        }
+      }
+    },
+    "shell.action.restore_system_cursor": {
+      "comment": "Restore single applied system cursor button label in toolbar and inspector",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore Cursor"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复系统光标"
+          }
+        }
+      }
+    },
+    "shell.alert.reset.confirm": {
+      "comment": "Destructive confirm button for reset and remove alert",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore & Remove"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复并移除"
+          }
+        }
+      }
+    },
+    "shell.alert.reset.message": {
+      "comment": "Body message for reset and remove confirmation alert",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This will immediately restore all default macOS cursors, unregister the login item, and clear local session state. Custom cursors will no longer auto-apply after restart. Your library entries and original cursor files will not be deleted."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将立即恢复全部系统默认光标、注销登录自启项并清除本地应用会话状态。重启后不再自动应用自定义光标，你的光标库条目与原始指针文件不会被删除。"
+          }
+        }
+      }
+    },
+    "shell.alert.reset.title": {
+      "comment": "Title for reset and remove confirmation alert",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore & Remove All?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "确认恢复并移除？"
+          }
+        }
+      }
+    },
+    "shell.alert.save_scheme.message": {
+      "comment": "Body message for save cursor scheme alert",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save the currently applied system cursor roles as a named scheme for one-click switching."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将当前已应用的系统光标角色组合保存为可一键切换的命名方案。"
+          }
+        }
+      }
+    },
+    "shell.alert.save_scheme.placeholder": {
+      "comment": "Text field placeholder for scheme name",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scheme Name"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "方案名称"
+          }
+        }
+      }
+    },
+    "shell.alert.save_scheme.title": {
+      "comment": "Title for save cursor scheme alert",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save Current Cursor Scheme"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存当前光标方案"
+          }
+        }
+      }
+    },
+    "shell.banner.dismiss": {
+      "comment": "Dismiss tooltip for banner cards in AuraDesignTokens.swift and FeedbackBannersStack.swift",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dismiss"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭提示"
+          }
+        }
+      }
+    },
+    "shell.banner.duplicate.import_copy": {
+      "comment": "Button to import a duplicate cursor copy",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import Copy"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入副本"
+          }
+        }
+      }
+    },
+    "shell.banner.duplicate.keep_existing": {
+      "comment": "Button to keep existing duplicate entry with calibrated hotspot",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep Existing"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保留现有"
+          }
+        }
+      }
+    },
+    "shell.banner.duplicate.keep_existing.help": {
+      "comment": "Tooltip for keeping the existing duplicate cursor entry.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep the existing library entry and its calibrated hotspot"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保留库中现有条目及其已校准的热点"
+          }
+        }
+      }
+    },
+    "shell.banner.duplicate.message": {
+      "comment": "Duplicate cursor banner message (%1$@ = incoming filename, %2$@ = existing filename)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%@\" has the same content as \"%@\" in your library."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”与库中的“%@”内容相同。"
+          }
+        }
+      }
+    },
+    "shell.banner.duplicate.title": {
+      "comment": "Duplicate cursor banner title",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duplicate Cursor Found"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已存在相同内容"
+          }
+        }
+      }
+    },
+    "shell.banner.importing": {
+      "comment": "Progress banner shown while extracting and validating a cursor pack",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extracting and validating cursor pack…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在解压与解析指针包，并校验路径安全…"
+          }
+        }
+      }
+    },
+    "shell.banner.open_accessibility": {
+      "comment": "Button to open macOS Accessibility Display Settings",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Accessibility Settings"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开辅助功能设置"
+          }
+        }
+      }
+    },
+    "shell.banner.open_system_settings": {
+      "comment": "Button to open macOS System Settings for Login Items",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open System Settings"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开系统设置"
+          }
+        }
+      }
+    },
+    "shell.banner.reapply_last": {
+      "comment": "Button to reapply last cursor after crash recovery",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reapply Last Cursor"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新应用上次光标"
+          }
+        }
+      }
+    },
+    "shell.banner.recheck": {
+      "comment": "Button to recheck engine health or accessibility conflict",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recheck"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新检测"
+          }
+        }
+      }
+    },
+    "shell.banner.reenable": {
+      "comment": "Button to re-enable launch at login",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Re-enable"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新开启"
+          }
+        }
+      }
+    },
+    "shell.banner.results.item": {
+      "comment": "Import result line formatting (%1$@ = filename, %2$@ = message)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@：%@"
+          }
+        }
+      }
+    },
+    "shell.banner.results.processed_files": {
+      "comment": "Multi-file import success summary (%1$lld = file count >= 2, %2$@ = joined filenames)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Processed %lld files: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已处理 %lld 个文件：%@"
+          }
+        }
+      }
+    },
+    "shell.bullseye.hit": {
+      "comment": "Target bullseye center hit readout",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bullseye (0, 0) px"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正中靶心 (0, 0) px"
+          }
+        }
+      }
+    },
+    "shell.bullseye.offset": {
+      "comment": "Target bullseye pixel offset readout using stringified signed offsets to avoid locale grouping",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offset (%@, %@) px"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "偏差 (%@, %@) px"
+          }
+        }
+      }
+    },
+    "shell.bullseye.prompt": {
+      "comment": "Target bullseye initial prompt",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click target to test"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点击靶心测试落点"
+          }
+        }
+      }
+    },
+    "shell.common.cancel": {
+      "comment": "Generic cancel button",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消"
+          }
+        }
+      }
+    },
+    "shell.common.customized": {
+      "comment": "Fallback display name for an applied cursor role",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Customized"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已自定义"
+          }
+        }
+      }
+    },
+    "shell.common.dimensions": {
+      "comment": "Pixel dimensions without unit using stringified numbers to prevent locale grouping",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@×%@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@×%@"
+          }
+        }
+      }
+    },
+    "shell.common.dimensions_with_unit": {
+      "comment": "Pixel or point dimensions with unit using stringified numbers to prevent locale grouping",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@×%@ %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@×%@ %@"
+          }
+        }
+      }
+    },
+    "shell.common.list_separator": {
+      "comment": "Inline list separator for joining localized names",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ", "
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "、"
+          }
+        }
+      }
+    },
+    "shell.common.pt_value": {
+      "comment": "Logical point size label using stringified integer",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ pt"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ pt"
+          }
+        }
+      }
+    },
+    "shell.common.save": {
+      "comment": "Generic save button",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存"
+          }
+        }
+      }
+    },
+    "shell.common.scale_multiplier": {
+      "comment": "1-decimal multiplier label (e.g. 1.5x)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%.1f×"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%.1f×"
+          }
+        }
+      }
+    },
+    "shell.common.seconds_2f": {
+      "comment": "Duration in seconds with 2 decimal places",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%.2fs"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%.2fs"
+          }
+        }
+      }
+    },
+    "shell.common.speed_multiplier_compact": {
+      "comment": "Compact multiplier label for non-integer animation speeds (e.g. 1.25x)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%.3g×"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%.3g×"
+          }
+        }
+      }
+    },
+    "shell.dialog.uncalibrated_pack.apply_all_centered": {
+      "comment": "Confirmation dialog button to apply all roles using center hotspot for uncalibrated entries",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apply All Using Center Hotspot (%lld)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用中心热点一并应用（共 %lld 个）"
+          }
+        }
+      }
+    },
+    "shell.dialog.uncalibrated_pack.apply_valid_only": {
+      "comment": "Confirmation dialog button to apply only valid roles and skip out-of-bounds entries",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apply Valid Only (%lld, Skip Out-of-Bounds)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅应用有效角色（跳过越界项，共 %lld 个）"
+          }
+        }
+      }
+    },
+    "shell.dialog.uncalibrated_pack.message": {
+      "comment": "Confirmation dialog message for uncalibrated pack roles (%1$@ = pack name, %2$@ = role names)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%@\" has uncalibrated out-of-bounds hotspots for %@. Choose how to proceed:"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”中的 %@ 原始热点越界且尚未校准，请选择处理方式："
+          }
+        }
+      }
+    },
+    "shell.dialog.uncalibrated_pack.title_all": {
+      "comment": "Confirmation dialog title when all roles in a pack are uncalibrated",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uncalibrated Out-of-Bounds Hotspots"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "角色热点越界未校准"
+          }
+        }
+      }
+    },
+    "shell.dialog.uncalibrated_pack.title_partial": {
+      "comment": "Confirmation dialog title when some roles in a pack are uncalibrated",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some Roles Have Uncalibrated Hotspots"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "部分角色热点越界未校准"
+          }
+        }
+      }
+    },
+    "shell.drop_overlay.subtitle": {
+      "comment": "Global drag-and-drop overlay subtitle",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Won't interrupt your current preview or applied system cursors"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不会打断当前预览或已应用的系统光标"
+          }
+        }
+      }
+    },
+    "shell.drop_overlay.title": {
+      "comment": "Global drag-and-drop overlay title",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Release to Import .cur, .ani, .svg, .png, .gif, .cape, Folder, or .zip"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "松开以导入 .cur / .ani / .svg / .png / .gif / .cape、文件夹或 .zip"
+          }
+        }
+      }
+    },
+    "shell.empty_stage.choose_files": {
+      "comment": "Primary button on empty stage drop zone",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Files or ZIP…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择光标文件、文件夹或 ZIP…"
+          }
+        }
+      }
+    },
+    "shell.empty_stage.load_builtin": {
+      "comment": "Secondary button on empty stage to load built-in vector packs",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Load Built-in Packs"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "载入内置浅/深色矢量套装"
+          }
+        }
+      }
+    },
+    "shell.empty_stage.subtitle": {
+      "comment": "Descriptive subtitle on empty stage drop zone",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview imported cursors safely in the Live Cursor Playground. Vector cursors render crisply at 1x/2x/3x, and once calibrated you can apply them across 13 macOS cursor roles (arrow, text, hand, wait, resize, and more)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入后可在 Live Cursor Playground 中安全试玩，矢量光标自动按 1x/2x/3x 高清渲染，校准热点后即可应用到系统光标（支持箭头、文本、手型、等待、调整等 13 个角色）。"
+          }
+        }
+      }
+    },
+    "shell.empty_stage.supported_formats": {
+      "comment": "Supported formats footer note on empty stage drop zone",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supports single/multiple .cur, .ani, .svg, .png, .gif, .cape, Xcursor / Install.inf folders, and .zip archives"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支持单个/多个 .cur、.ani、.svg、.png、.gif、.cape、Xcursor / Install.inf 文件夹及 .zip 压缩包"
+          }
+        }
+      }
+    },
+    "shell.empty_stage.title": {
+      "comment": "Headline on empty stage drop zone",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop .cur, .ani, .svg, .png, .gif, .cape, a Cursor Pack Folder, or a .zip Archive"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拖入 .cur / .ani / .svg / .png / .gif / .cape、指针包文件夹或 .zip 压缩包"
+          }
+        }
+      }
+    },
+    "shell.inspector.ani.fallback_rate": {
+      "comment": "Notice when ANI file lacks valid frame rate metadata",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Missing frame rate; using 100ms/frame"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未带有效速率，按 100ms/帧"
+          }
+        }
+      }
+    },
+    "shell.inspector.ani.hotspots_differ": {
+      "comment": "Notice when ANI frames have differing hotspots",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frame hotspots differ; using first frame"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "各帧热点不一致，统一用首帧"
+          }
+        }
+      }
+    },
+    "shell.inspector.ani.mixed_sizes": {
+      "comment": "Notice when ANI frames have mixed dimensions",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frame sizes differ; aligned to largest"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "各帧尺寸不一致，已对齐最大帧"
+          }
+        }
+      }
+    },
+    "shell.inspector.ani_frames_duration.one": {
+      "comment": "Animated cursor metadata readout (singular frame)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld frame / %.2fs"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 帧 / %.2fs"
+          }
+        }
+      }
+    },
+    "shell.inspector.ani_frames_duration.other": {
+      "comment": "Animated cursor metadata readout (plural frames)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld frames / %.2fs"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 帧 / %.2fs"
+          }
+        }
+      }
+    },
+    "shell.inspector.appearance_tint": {
+      "comment": "Visual effect row title in CursorInspectorBar",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tint"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外观着色"
+          }
+        }
+      }
+    },
+    "shell.inspector.apply_anyway_centered": {
+      "comment": "Button to apply an out-of-bounds cursor using center hotspot",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apply (Center)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仍要应用（中心热点）"
+          }
+        }
+      }
+    },
+    "shell.inspector.apply_anyway_centered.help": {
+      "comment": "Tooltip for Apply (Center) button",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apply anyway using the center hotspot"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用中心热点强制应用此光标"
+          }
+        }
+      }
+    },
+    "shell.inspector.apply_pack_all": {
+      "comment": "Expanded bar button to apply all applicable roles in current pack",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apply Pack (%lld)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用本包全部角色（%lld）"
+          }
+        }
+      }
+    },
+    "shell.inspector.apply_pack_all_menu": {
+      "comment": "Overflow menu item to apply all applicable roles in current pack",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apply All Pack Roles (%lld)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用本包全部角色（%lld）"
+          }
+        }
+      }
+    },
+    "shell.inspector.assign_role.a11y": {
+      "comment": "Accessibility label for role assignment badge menu",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assign system role, current: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "指定系统角色，当前：%@"
+          }
+        }
+      }
+    },
+    "shell.inspector.assign_role.help": {
+      "comment": "Tooltip for role assignment badge menu",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click to reassign this cursor to one of 13 native macOS roles"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点击可将此光标重新指派为 13 个原生 macOS 角色之一"
+          }
+        }
+      }
+    },
+    "shell.inspector.assign_role_badge": {
+      "comment": "Role badge fallback label when no role is assigned",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assign Role"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "指定角色"
+          }
+        }
+      }
+    },
+    "shell.inspector.batch.apply_to_applied.one": {
+      "comment": "Batch menu action to apply visual effect to 1 applied role",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apply Effect to All Applied Roles (%lld item)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用当前效果到全部已应用角色（%lld 项）"
+          }
+        }
+      }
+    },
+    "shell.inspector.batch.apply_to_applied.other": {
+      "comment": "Batch menu action to apply visual effect to multiple applied roles",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apply Effect to All Applied Roles (%lld items)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用当前效果到全部已应用角色（%lld 项）"
+          }
+        }
+      }
+    },
+    "shell.inspector.batch.apply_to_pack": {
+      "comment": "Batch menu action to apply visual effect to entire pack (>= 2 items)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apply Effect to Entire Pack (%lld items)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用当前效果到整套指针包（%lld 项）"
+          }
+        }
+      }
+    },
+    "shell.inspector.batch.reset_applied": {
+      "comment": "Batch menu action to reset visual effects on all applied roles",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset All Applied Roles to Original"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部已应用角色还原原色"
+          }
+        }
+      }
+    },
+    "shell.inspector.batch.reset_pack": {
+      "comment": "Batch menu action to reset visual effects on entire pack",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset Entire Pack to Original"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "整套指针包还原原色"
+          }
+        }
+      }
+    },
+    "shell.inspector.batch.undo": {
+      "comment": "Batch menu action to undo last batch visual effect",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo Last Batch Effect"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销上次批量调色"
+          }
+        }
+      }
+    },
+    "shell.inspector.batch_menu": {
+      "comment": "Batch apply visual effect menu label",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batch"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "批量应用"
+          }
+        }
+      }
+    },
+    "shell.inspector.batch_menu.help": {
+      "comment": "Tooltip for batch apply visual effect menu",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batch-apply the current visual effect to the entire pack or all applied system roles"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将当前视觉效果批量应用到整套指针包或全部已应用系统角色"
+          }
+        }
+      }
+    },
+    "shell.inspector.cur_sizes_count": {
+      "comment": "Multi-size CUR representation count (> 1)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld sizes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 尺寸"
+          }
+        }
+      }
+    },
+    "shell.inspector.export_cape": {
+      "comment": "Export .cape button label",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export .cape…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出 .cape…"
+          }
+        }
+      }
+    },
+    "shell.inspector.hotspot_coords": {
+      "comment": "Hotspot coordinates readout using stringified numbers",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hotspot (%@, %@)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "热点 (%@, %@)"
+          }
+        }
+      }
+    },
+    "shell.inspector.hotspot_out_of_bounds": {
+      "comment": "Warning label when cursor hotspot is out of bounds",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Out of Bounds"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "热点越界"
+          }
+        }
+      }
+    },
+    "shell.inspector.hotspot_out_of_bounds.help": {
+      "comment": "Tooltip explaining out-of-bounds hotspot fallback.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Original hotspot is out of bounds; using center temporarily"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原始热点越界，暂用中心热点"
+          }
+        }
+      }
+    },
+    "shell.inspector.hotspot_valid": {
+      "comment": "Success label when cursor hotspot is valid",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valid Hotspot"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "热点有效"
+          }
+        }
+      }
+    },
+    "shell.inspector.logical_size": {
+      "comment": "SVG logical size row label",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logical Size"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "逻辑尺寸"
+          }
+        }
+      }
+    },
+    "shell.inspector.logical_size.help": {
+      "comment": "Tooltip for SVG logical size stepper using stringified bounds",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Customize vector cursor logical size between %@ and %@ pt"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 %@–%@ pt 范围内自定义矢量光标逻辑尺寸"
+          }
+        }
+      }
+    },
+    "shell.inspector.more_actions.a11y": {
+      "comment": "Accessibility label for inspector overflow menu",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More cursor actions"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更多光标操作"
+          }
+        }
+      }
+    },
+    "shell.inspector.more_actions.help": {
+      "comment": "Tooltip for inspector overflow menu",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apply entire pack or export .cape"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "整包应用与导出 .cape"
+          }
+        }
+      }
+    },
+    "shell.inspector.not_applicable_macos": {
+      "comment": "Status label when a cursor role has no macOS system counterpart",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No macOS system role (saved for preview & calibration)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS 无对应系统光标（已保存，可试玩与校准）"
+          }
+        }
+      }
+    },
+    "shell.inspector.playback_speed": {
+      "comment": "ANI animation playback speed row label",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Playback Speed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "播放倍速"
+          }
+        }
+      }
+    },
+    "shell.inspector.reapply": {
+      "comment": "Primary button label when current cursor is already applied",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reapply"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新应用"
+          }
+        }
+      }
+    },
+    "shell.inspector.soft_shadow": {
+      "comment": "Toggle button for soft drop shadow effect",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shadow"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "柔和阴影"
+          }
+        }
+      }
+    },
+    "shell.inspector.soft_shadow.help": {
+      "comment": "Tooltip for soft drop shadow toggle",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toggle a soft drop shadow on the cursor"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "为光标添加柔和投影效果"
+          }
+        }
+      }
+    },
+    "shell.inspector.style_presets": {
+      "comment": "Visual style presets menu label",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Presets"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "风格预设"
+          }
+        }
+      }
+    },
+    "shell.inspector.style_presets.help": {
+      "comment": "Tooltip for visual style presets menu",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apply a complete visual style preset to the selected cursor"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "套用完整风格预设到当前选中光标"
+          }
+        }
+      }
+    },
+    "shell.inspector.tint_original": {
+      "comment": "Button to clear tint color and restore original colors",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Original"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原色"
+          }
+        }
+      }
+    },
+    "shell.inspector.tint_swatch.a11y": {
+      "comment": "Accessibility label for an unselected color tint swatch",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tint: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "着色：%@"
+          }
+        }
+      }
+    },
+    "shell.inspector.tint_swatch.a11y_selected": {
+      "comment": "Accessibility label for a selected color tint swatch",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tint: %@ (Selected)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "着色：%@（已选中）"
+          }
+        }
+      }
+    },
+    "shell.lifecycle.auto_apply_on_drop": {
+      "comment": "Toggle to auto-apply valid cursors on drag-and-drop",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto-Apply Valid Cursors on Drop"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拖入后自动应用有效光标"
+          }
+        }
+      }
+    },
+    "shell.lifecycle.builtin_pack_item.one": {
+      "comment": "Built-in starter pack menu item (singular role)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (%lld role)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@（%lld 角色）"
+          }
+        }
+      }
+    },
+    "shell.lifecycle.builtin_pack_item.other": {
+      "comment": "Built-in starter pack menu item (plural roles)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (%lld roles)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@（%lld 角色）"
+          }
+        }
+      }
+    },
+    "shell.lifecycle.cursor_scale": {
+      "comment": "System cursor scale submenu title in lifecycle menu",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System Cursor Scale (%.2f×)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统光标缩放（%.2f×）"
+          }
+        }
+      }
+    },
+    "shell.lifecycle.export_applied_cape": {
+      "comment": "Menu action to export currently applied scheme as .cape",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export Applied Scheme as .cape…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出当前已应用方案为 .cape…"
+          }
+        }
+      }
+    },
+    "shell.lifecycle.global_hotkeys": {
+      "comment": "Global hotkeys toggle in lifecycle menu (%1$@ = restore hotkey, %2$@ = cycle hotkey)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Global Hotkeys (%@ Restore / %@ Cycle)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全局热键（%@ 恢复 / %@ 切方案）"
+          }
+        }
+      }
+    },
+    "shell.lifecycle.group_by_pack": {
+      "comment": "Toggle to group library sidebar by cursor pack",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Group Sidebar by Cursor Pack"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "侧边栏按指针包分组"
+          }
+        }
+      }
+    },
+    "shell.lifecycle.left_handed_mode": {
+      "comment": "Left-handed mirror mode toggle in lifecycle menu",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left-Handed Mirror Mode (Flip Directional Cursors)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "左撇子镜像模式（水平翻转方向性光标）"
+          }
+        }
+      }
+    },
+    "shell.lifecycle.load_all_builtin_packs": {
+      "comment": "Menu action to import all built-in light and dark vector packs",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Load All Built-in Packs (Light + Dark)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "载入全部内置套装（浅色 + 深色）"
+          }
+        }
+      }
+    },
+    "shell.lifecycle.load_builtin_packs": {
+      "comment": "Submenu title for loading built-in vector starter packs",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Load Built-in Vector Packs"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "载入内置矢量套装"
+          }
+        }
+      }
+    },
+    "shell.lifecycle.usage_and_safety": {
+      "comment": "Menu action to reopen first-launch usage and safety disclosure",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usage & Safety Info…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用与安全说明…"
+          }
+        }
+      }
+    },
+    "shell.menu.calibrate_hotspot": {
+      "comment": "Context menu item to calibrate cursor hotspot",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calibrate Hotspot…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "校准热点…"
+          }
+        }
+      }
+    },
+    "shell.menu.customize_hotkeys": {
+      "comment": "Menu item to open global hotkey customization sheet",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Customize Global Hotkeys…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定义全局热键…"
+          }
+        }
+      }
+    },
+    "shell.menu.export_diagnostics": {
+      "comment": "Menu item to export diagnostics bundle",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export Diagnostics…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出诊断包…"
+          }
+        }
+      }
+    },
+    "shell.menu.language": {
+      "comment": "Bilingual self-clear submenu title for app language switcher in toolbar and menu bar",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Language / 语言"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "语言 / Language"
+          }
+        }
+      }
+    },
+    "shell.menu.launch_at_login": {
+      "comment": "Launch at login toggle label with current status",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Launch at Login (%@)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登录时自动启动（%@）"
+          }
+        }
+      }
+    },
+    "shell.menu.open_login_items_settings": {
+      "comment": "Menu button to approve login item in System Settings",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow Login Item in System Settings…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在系统设置中允许登录项…"
+          }
+        }
+      }
+    },
+    "shell.menu.recheck_cgs": {
+      "comment": "Menu button to re-run CGS engine health check",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recheck CGS Engine"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新检测 CGS 引擎"
+          }
+        }
+      }
+    },
+    "shell.menu.reset_and_remove": {
+      "comment": "Destructive menu button to trigger reset and remove flow",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore & Remove…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复并移除…"
+          }
+        }
+      }
+    },
+    "shell.menu.restore_initial_scale": {
+      "comment": "Menu button to restore original macOS cursor scale",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore Original System Scale"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还原初始系统缩放"
+          }
+        }
+      }
+    },
+    "shell.menubar.accessibility_label": {
+      "comment": "MenuBarExtra status item accessibility label in AuraCursorApp.swift",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AuraCursor System Cursor"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AuraCursor 系统光标"
+          }
+        }
+      }
+    },
+    "shell.menubar.app_rules_toggle.one": {
+      "comment": "Menu bar toggle for per-app auto rules (singular rule)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per-App Auto Rules (%lld rule)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按前台应用自动规则（%lld 条）"
+          }
+        }
+      }
+    },
+    "shell.menubar.app_rules_toggle.other": {
+      "comment": "Menu bar toggle for per-app auto rules (plural rules)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per-App Auto Rules (%lld rules)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按前台应用自动规则（%lld 条）"
+          }
+        }
+      }
+    },
+    "shell.menubar.appearance_auto_switch": {
+      "comment": "Menu bar toggle for light/dark appearance auto-switching",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto-Switch with System Appearance"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跟随系统浅/深色自动切换"
+          }
+        }
+      }
+    },
+    "shell.menubar.cancel_auto_restore": {
+      "comment": "Menu bar button to cancel pending auto-restore after app switch",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel Auto-Restore on App Switch"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消离开后自动恢复"
+          }
+        }
+      }
+    },
+    "shell.menubar.cursor_scale": {
+      "comment": "Menu bar cursor scale submenu title",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cursor Scale (%.2f×)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "光标缩放（%.2f×）"
+          }
+        }
+      }
+    },
+    "shell.menubar.global_hotkeys": {
+      "comment": "Menu bar toggle for global hotkeys with summary label",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Global Hotkeys (%@)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全局热键（%@）"
+          }
+        }
+      }
+    },
+    "shell.menubar.hotkey_conflict": {
+      "comment": "Menu bar suffix indicating a scheme hotkey registration conflict",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Conflict"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 热键冲突"
+          }
+        }
+      }
+    },
+    "shell.menubar.left_handed_mode": {
+      "comment": "Menu bar toggle for left-handed mirror mode",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left-Handed Mirror Mode"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "左撇子镜像模式"
+          }
+        }
+      }
+    },
+    "shell.menubar.manage_app_rules": {
+      "comment": "Menu bar button to open per-app rules management sheet",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manage App Rules…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "管理按应用规则…"
+          }
+        }
+      }
+    },
+    "shell.menubar.open_main_window": {
+      "comment": "Menu bar button to open main AuraCursor window",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open AuraCursor Window"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开 AuraCursor 主窗口"
+          }
+        }
+      }
+    },
+    "shell.menubar.quit": {
+      "comment": "Menu bar quit application button",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quit AuraCursor"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "退出 AuraCursor"
+          }
+        }
+      }
+    },
+    "shell.menubar.restore_all": {
+      "comment": "Menu bar button to restore all applied system cursors",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore All System Cursors"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复全部系统光标"
+          }
+        }
+      }
+    },
+    "shell.menubar.restore_by_role": {
+      "comment": "Menu bar submenu title to restore individual roles when > 3 are applied",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore by Role (%lld)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按角色恢复（%lld）"
+          }
+        }
+      }
+    },
+    "shell.menubar.restore_role_item": {
+      "comment": "Menu bar item to restore a single role with its applied cursor name",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (%@)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@（%@）"
+          }
+        }
+      }
+    },
+    "shell.menubar.restore_system": {
+      "comment": "Disabled menu bar button when no system cursor is customized",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore System Cursor"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复系统光标"
+          }
+        }
+      }
+    },
+    "shell.menubar.scheme_item.one": {
+      "comment": "Menu bar saved scheme item without hotkey (singular role)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (%lld role)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@（%lld 角色）"
+          }
+        }
+      }
+    },
+    "shell.menubar.scheme_item.other": {
+      "comment": "Menu bar saved scheme item without hotkey (plural roles)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (%lld roles)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@（%lld 角色）"
+          }
+        }
+      }
+    },
+    "shell.menubar.scheme_item_hotkey.one": {
+      "comment": "Menu bar saved scheme item with hotkey hint (singular role)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (%lld role · %@)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@（%lld 角色 · %@）"
+          }
+        }
+      }
+    },
+    "shell.menubar.scheme_item_hotkey.other": {
+      "comment": "Menu bar saved scheme item with hotkey hint (plural roles)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (%lld roles · %@)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@（%lld 角色 · %@）"
+          }
+        }
+      }
+    },
+    "shell.menubar.status.active_app_rule": {
+      "comment": "Menu bar status line showing active per-app rule",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Rule Active: %@ (%@)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按应用规则生效：%@（%@）"
+          }
+        }
+      }
+    },
+    "shell.menubar.status.active_scheme": {
+      "comment": "Menu bar status line showing active saved scheme",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Active Scheme: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前方案：%@"
+          }
+        }
+      }
+    },
+    "shell.menubar.status.appearance_enabled": {
+      "comment": "Menu bar status line when appearance auto-switch is enabled with bound scheme",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appearance Sync: Auto-Switch On"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外观联动：浅/深色自动切换已开启"
+          }
+        }
+      }
+    },
+    "shell.menubar.status.appearance_unbound": {
+      "comment": "Menu bar status line when appearance auto-switch is enabled without bound schemes",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appearance Sync: On (No Scheme Bound)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外观联动：已开启（待绑定浅/深色方案）"
+          }
+        }
+      }
+    },
+    "shell.menubar.status.crash_recovered": {
+      "comment": "Menu bar status line shown when recovered from previous unexpected quit",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recovered from Unexpected Quit; Cursors Restored"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次异常退出，已恢复系统光标"
+          }
+        }
+      }
+    },
+    "shell.menubar.status.customized_count": {
+      "comment": "Menu bar status line when more than 3 system cursor roles are customized",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld System Cursor Roles Customized"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已自定义 %lld 个系统光标角色"
+          }
+        }
+      }
+    },
+    "shell.menubar.status.default": {
+      "comment": "Menu bar status line when all system cursors are default",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System Cursors: Default"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统光标：默认"
+          }
+        }
+      }
+    },
+    "shell.menubar.status.engine_limited_apply_disabled": {
+      "comment": "Menu bar status line when engine cannot apply new cursors",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Engine Limited: Applying Disabled"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "引擎受限：新应用已禁用"
+          }
+        }
+      }
+    },
+    "shell.menubar.status.engine_limited_default": {
+      "comment": "Menu bar status line when engine is limited and cursors remain default",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Engine Limited: Using Default Cursors"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "引擎受限：系统光标保持默认"
+          }
+        }
+      }
+    },
+    "shell.menubar.switch_previous_scheme": {
+      "comment": "Menu bar quick button to switch back to previous scheme",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch to Previous Scheme: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切回上一套方案：%@"
+          }
+        }
+      }
+    },
+    "shell.menubar.switch_scheme_menu": {
+      "comment": "Menu bar submenu title for switching saved schemes with count",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch Saved Scheme (%lld)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切换已保存方案（%lld）"
+          }
+        }
+      }
+    },
+    "shell.menubar.switch_scheme_picker": {
+      "comment": "Menu bar inline picker label for switching saved schemes",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch Saved Scheme"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切换已保存方案"
+          }
+        }
+      }
+    },
+    "shell.playground.backdrop.checkerboard": {
+      "comment": "Checkerboard backdrop segment label",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checker"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "棋盘格"
+          }
+        }
+      }
+    },
+    "shell.playground.backdrop.dark": {
+      "comment": "Dark backdrop segment label",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dark"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "深色"
+          }
+        }
+      }
+    },
+    "shell.playground.backdrop.light": {
+      "comment": "Light backdrop segment label",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Light"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "浅色"
+          }
+        }
+      }
+    },
+    "shell.playground.backdrop_label": {
+      "comment": "Accessibility label for canvas backdrop picker",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Canvas Backdrop"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画布背景"
+          }
+        }
+      }
+    },
+    "shell.playground.badge.bpp": {
+      "comment": "Bits per pixel badge readout using stringified number",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ bpp"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ bpp"
+          }
+        }
+      }
+    },
+    "shell.playground.badge.frames.one": {
+      "comment": "Stage corner badge frame count (singular)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld frame"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 帧"
+          }
+        }
+      }
+    },
+    "shell.playground.badge.frames.other": {
+      "comment": "Stage corner badge frame count (plural)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld frames"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 帧"
+          }
+        }
+      }
+    },
+    "shell.playground.loupe.calibrate": {
+      "comment": "Compact calibrate button in hotspot loupe card",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calibrate…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "校准…"
+          }
+        }
+      }
+    },
+    "shell.playground.loupe.coords": {
+      "comment": "Hotspot loupe coordinate/size readout using stringified numbers",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(%@, %@) / %@×%@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(%@, %@) / %@×%@"
+          }
+        }
+      }
+    },
+    "shell.playground.loupe.title": {
+      "comment": "Hotspot loupe card title",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hotspot Loupe"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "热点放大镜"
+          }
+        }
+      }
+    },
+    "shell.playground.loupe.title_mirrored": {
+      "comment": "Hotspot loupe card title in left-handed mirrored mode",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hotspot Loupe · Mirrored"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "热点放大镜 · 左手镜像"
+          }
+        }
+      }
+    },
+    "shell.playground.loupe_toggle": {
+      "comment": "Toggle button label for hotspot loupe overlay",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loupe"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放大镜"
+          }
+        }
+      }
+    },
+    "shell.playground.sim_button.clicked.one": {
+      "comment": "Simulated test button label after 1 click",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clicked %lld time"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已点击 %lld 次"
+          }
+        }
+      }
+    },
+    "shell.playground.sim_button.clicked.other": {
+      "comment": "Simulated test button label after multiple clicks",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clicked %lld times"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已点击 %lld 次"
+          }
+        }
+      }
+    },
+    "shell.playground.sim_button.idle": {
+      "comment": "Simulated test button initial label",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hover & Click to Test"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "悬停并点击测试按钮"
+          }
+        }
+      }
+    },
+    "shell.playground.sim_card.title": {
+      "comment": "Title of simulated desktop interaction card",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simulated Desktop Area"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模拟桌面交互区"
+          }
+        }
+      }
+    },
+    "shell.playground.sim_text.label": {
+      "comment": "Caption above simulated text field in playground",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simulated Text Field (Keeps Cursor)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模拟文本区（保持试玩光标）"
+          }
+        }
+      }
+    },
+    "shell.playground.sim_text.placeholder": {
+      "comment": "Sample text inside simulated text field",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hover here to check alignment"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在此悬停检验指针遮挡与对齐"
+          }
+        }
+      }
+    },
+    "shell.playground.stage_title": {
+      "comment": "Corner watermark title for the cursor playground canvas",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live Cursor Playground"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live Cursor Playground"
+          }
+        }
+      }
+    },
+    "shell.playground.status.hovering": {
+      "comment": "Playground status pill when pointer is hovering over stage",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Active · Live"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "试玩中 · 真实光标"
+          }
+        }
+      }
+    },
+    "shell.playground.status.idle": {
+      "comment": "Playground status pill when pointer is outside stage",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hover to Test"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移入舞台试玩"
+          }
+        }
+      }
+    },
+    "shell.role.assign_title": {
+      "comment": "Menu/Picker title for assigning a macOS system cursor role",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assign System Role"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "指定系统角色"
+          }
+        }
+      }
+    },
+    "shell.role.unassigned_default_arrow": {
+      "comment": "Picker option for unassigned role falling back to default arrow",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unassigned (Default Arrow)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未指定（默认箭头）"
+          }
+        }
+      }
+    },
+    "shell.scheme_menu.appearance_auto_switch": {
+      "comment": "Submenu title for light/dark appearance auto-switching in toolbar scheme menu",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Light/Dark Appearance Auto-Switch"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "浅/深色外观自动切换"
+          }
+        }
+      }
+    },
+    "shell.scheme_menu.dark_scheme": {
+      "comment": "Submenu title for binding dark mode cursor scheme",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dark Mode Scheme"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "深色模式方案"
+          }
+        }
+      }
+    },
+    "shell.scheme_menu.default_name": {
+      "comment": "Default suggested name when saving a new cursor scheme",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "My Cursor Scheme"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我的光标方案"
+          }
+        }
+      }
+    },
+    "shell.scheme_menu.delete_item": {
+      "comment": "Destructive menu button to delete a named saved scheme",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete \"%@\""
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除“%@”"
+          }
+        }
+      }
+    },
+    "shell.scheme_menu.delete_saved": {
+      "comment": "Submenu title for deleting saved schemes",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Saved Scheme"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除已保存方案"
+          }
+        }
+      }
+    },
+    "shell.scheme_menu.empty": {
+      "comment": "Placeholder text in scheme menu when no schemes are saved",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Saved Schemes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂无已保存方案"
+          }
+        }
+      }
+    },
+    "shell.scheme_menu.follow_system_appearance": {
+      "comment": "Toggle to follow macOS light/dark appearance automatically",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Match System Appearance"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跟随系统外观自动切换"
+          }
+        }
+      }
+    },
+    "shell.scheme_menu.light_scheme": {
+      "comment": "Submenu title for binding light mode cursor scheme",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Light Mode Scheme"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "浅色模式方案"
+          }
+        }
+      }
+    },
+    "shell.scheme_menu.save_current": {
+      "comment": "Menu button to save currently applied cursors as a named scheme",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save Applied Cursors as Scheme…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将当前已应用光标保存为方案…"
+          }
+        }
+      }
+    },
+    "shell.scheme_menu.switch_item.one": {
+      "comment": "Scheme switch button in toolbar scheme menu (singular role)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch: %@ (%lld role)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切换：%@（%lld 角色）"
+          }
+        }
+      }
+    },
+    "shell.scheme_menu.switch_item.other": {
+      "comment": "Scheme switch button in toolbar scheme menu (plural roles)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch: %@ (%lld roles)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切换：%@（%lld 角色）"
+          }
+        }
+      }
+    },
+    "shell.scheme_menu.unbound": {
+      "comment": "Picker option when no scheme is bound to light or dark mode",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unbound"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未绑定"
+          }
+        }
+      }
+    },
+    "shell.sidebar.clear_search": {
+      "comment": "Accessibility label and tooltip for clearing sidebar search text",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear Search"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除搜索"
+          }
+        }
+      }
+    },
+    "shell.sidebar.context.preview": {
+      "comment": "Context menu item to preview cursor in playground",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview in Playground"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预览试玩"
+          }
+        }
+      }
+    },
+    "shell.sidebar.context.remove": {
+      "comment": "Context menu item to remove cursor from library",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove from Library"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从库中移除"
+          }
+        }
+      }
+    },
+    "shell.sidebar.empty_filter": {
+      "comment": "Empty state text when filter matches no cursors",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No cursors match the current filter"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前筛选条件下暂无光标"
+          }
+        }
+      }
+    },
+    "shell.sidebar.empty_library.subtitle": {
+      "comment": "Empty library subtitle in sidebar",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop .cur, .ani, .svg, .cape, .png, .gif, a cursor pack folder, or a .zip archive to get started"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拖入 .cur / .ani / .svg / .cape / .png / .gif、指针包文件夹或 .zip 即可开始"
+          }
+        }
+      }
+    },
+    "shell.sidebar.empty_library.title": {
+      "comment": "Empty library title in sidebar",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cursor Library Is Empty"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "光标库为空"
+          }
+        }
+      }
+    },
+    "shell.sidebar.empty_search": {
+      "comment": "Empty search state text with query",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No cursors matching \"%@\""
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有匹配“%@”的光标"
+          }
+        }
+      }
+    },
+    "shell.sidebar.filter.all": {
+      "comment": "Compact sidebar filter segment for all cursors.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部"
+          }
+        }
+      }
+    },
+    "shell.sidebar.filter.applicable": {
+      "comment": "Compact sidebar filter segment for system-applicable cursors.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可应用"
+          }
+        }
+      }
+    },
+    "shell.sidebar.filter.help": {
+      "comment": "Tooltip for sidebar library filter segmented control.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter library: All, system-applicable, or needs hotspot calibration"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "筛选指针库：全部、系统可应用或需校准热点"
+          }
+        }
+      }
+    },
+    "shell.sidebar.filter.needs_calibration": {
+      "comment": "Compact sidebar filter segment for cursors needing hotspot calibration.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calibrate"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需校准"
+          }
+        }
+      }
+    },
+    "shell.sidebar.filter_label": {
+      "comment": "Accessibility label for sidebar filter segmented picker",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "筛选"
+          }
+        }
+      }
+    },
+    "shell.sidebar.footer.count.one": {
+      "comment": "Sidebar footer cursor count (singular)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld cursor"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共 %lld 个光标"
+          }
+        }
+      }
+    },
+    "shell.sidebar.footer.count.other": {
+      "comment": "Sidebar footer cursor count (plural)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld cursors"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共 %lld 个光标"
+          }
+        }
+      }
+    },
+    "shell.sidebar.footer.import": {
+      "comment": "Sidebar footer import button label",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入…"
+          }
+        }
+      }
+    },
+    "shell.sidebar.group.apply_pack.a11y": {
+      "comment": "Accessibility label for group header apply pack button",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apply all applicable roles in \"%@\""
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用“%@”全部可应用角色"
+          }
+        }
+      }
+    },
+    "shell.sidebar.group.apply_pack.help": {
+      "comment": "Tooltip for group header apply pack button",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apply all applicable roles in this pack"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应用本包全部可应用角色"
+          }
+        }
+      }
+    },
+    "shell.sidebar.group.export_cape.a11y": {
+      "comment": "Accessibility label for group header export .cape button",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export \"%@\" as .cape"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出“%@”为 .cape"
+          }
+        }
+      }
+    },
+    "shell.sidebar.group.export_cape.help": {
+      "comment": "Tooltip for group header export .cape button",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export this pack as .cape"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出本包为 .cape"
+          }
+        }
+      }
+    },
+    "shell.sidebar.row.applied_badge": {
+      "comment": "Green badge on sidebar rows currently applied to macOS",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Applied"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已应用"
+          }
+        }
+      }
+    },
+    "shell.sidebar.row.needs_calibration.help": {
+      "comment": "Tooltip and accessibility label for sidebar row calibration warning icon",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Original hotspot is out of bounds; calibration recommended"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原始热点越界，建议校准"
+          }
+        }
+      }
+    },
+    "shell.sidebar.row.type_animated": {
+      "comment": "Compact animated cursor frame readout on sidebar row",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anim %lldf"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "动画 %lld 帧"
+          }
+        }
+      }
+    },
+    "shell.sidebar.row.type_static": {
+      "comment": "Static bitmap cursor type label on sidebar row",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Static"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "静态"
+          }
+        }
+      }
+    },
+    "shell.sidebar.row.type_vector": {
+      "comment": "Vector cursor type label on sidebar row",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vector"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "矢量"
+          }
+        }
+      }
+    },
+    "shell.sidebar.search_placeholder": {
+      "comment": "Placeholder text for sidebar search field",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search name, pack, or role…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜索名称、包名或角色…"
+          }
+        }
+      }
+    },
+    "shell.sidebar.standalone_group": {
+      "comment": "Section header title for cursors not belonging to any pack",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standalone Cursors"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "独立光标"
+          }
+        }
+      }
+    },
+    "shell.sidebar.view_mode.a11y": {
+      "comment": "Accessibility label for library grouping toggle button",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toggle Library Grouping"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切换列表分组方式"
+          }
+        }
+      }
+    },
+    "shell.sidebar.view_mode.flat_help": {
+      "comment": "Tooltip when sidebar is currently in flat list mode",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View: Flat List (Click to Group by Pack)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前：全部列表（点击切为按包分组）"
+          }
+        }
+      }
+    },
+    "shell.sidebar.view_mode.grouped_help": {
+      "comment": "Tooltip when sidebar is currently grouped by cursor pack",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View: Grouped by Pack (Click for Flat List)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前：按指针包分组（点击切为平铺）"
+          }
+        }
+      }
+    },
+    "shell.status.all_default_tooltip": {
+      "comment": "Toolbar status capsule tooltip when all cursors are default",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All system cursors are using macOS defaults"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部系统光标保持默认"
+          }
+        }
+      }
+    },
+    "shell.status.app_rule_tooltip": {
+      "comment": "Toolbar status capsule tooltip when an app rule override is active",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Active app rule: %@ (%@)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已触发按应用规则：%@（%@）"
+          }
+        }
+      }
+    },
+    "shell.status.capsule.applied_count": {
+      "comment": "Toolbar status capsule text when more than 3 roles are applied",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Roles Applied"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已应用 %lld 个角色"
+          }
+        }
+      }
+    },
+    "shell.status.capsule.applied_prefix": {
+      "comment": "Toolbar status capsule prefix when 1-3 roles are applied",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Applied"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已应用"
+          }
+        }
+      }
+    },
+    "shell.status.capsule.default": {
+      "comment": "Toolbar status capsule text when all system cursors are default",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cursors: Default"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统光标：默认"
+          }
+        }
+      }
+    },
+    "shell.status.capsule.default_untested": {
+      "comment": "Toolbar status capsule text on an untested macOS version",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Default (Untested)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统光标：默认（未测试环境）"
+          }
+        }
+      }
+    },
+    "shell.status.capsule.engine_limited": {
+      "comment": "Toolbar status capsule text when CGS engine is unavailable",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Engine Limited: Default"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "引擎受限：默认光标"
+          }
+        }
+      }
+    },
+    "shell.status.capsule.rule_active": {
+      "comment": "Toolbar status capsule text when a per-app rule is active",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rule: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "规则生效：%@"
+          }
+        }
+      }
+    },
+    "shell.status.engine_unavailable": {
+      "comment": "Fallback tooltip when CGS engine is unavailable",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CGS engine unavailable"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CGS 引擎不可用"
+          }
+        }
+      }
+    },
+    "shell.status.engine_unavailable_short": {
+      "comment": "Fallback tooltip when engine cannot apply in sidebar group header",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Engine currently unavailable"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前引擎不可用"
+          }
+        }
+      }
+    },
+    "shell.status.role_mapping": {
+      "comment": "Role-to-cursor name mapping line (%1$@ = role badge, %2$@ = cursor name)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@：%@"
+          }
+        }
+      }
+    },
+    "shell.status.untested_env_tooltip": {
+      "comment": "Fallback tooltip when running on an untested macOS environment",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Untested macOS environment"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前环境未测试"
+          }
+        }
+      }
+    },
+    "shell.toolbar.app_rules": {
+      "comment": "Toolbar button label for per-app rules",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Rules"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按应用规则"
+          }
+        }
+      }
+    },
+    "shell.toolbar.app_rules.help": {
+      "comment": "Toolbar button tooltip for per-app rules",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configure automatic fallback or scheme switching for remote desktop, VM, or design apps"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配置切入远程桌面、虚拟机或设计软件时的自动回退与切换规则"
+          }
+        }
+      }
+    },
+    "shell.toolbar.import": {
+      "comment": "Toolbar button label to import cursors",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入光标"
+          }
+        }
+      }
+    },
+    "shell.toolbar.import.help": {
+      "comment": "Toolbar button tooltip to import cursors",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose .cur, .ani, .svg, .png, .gif, .cape files, cursor pack folders, or .zip archives to import"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择 .cur / .ani / .svg / .png / .gif / .cape、指针包文件夹或 .zip 导入"
+          }
+        }
+      }
+    },
+    "shell.toolbar.lifecycle": {
+      "comment": "Toolbar menu label for lifecycle and safety controls",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lifecycle & Safety"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "生命周期与安全"
+          }
+        }
+      }
+    },
+    "shell.toolbar.lifecycle.help": {
+      "comment": "Toolbar menu tooltip for lifecycle and safety controls",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manage login item, engine status, language, and reset"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "管理登录自启、引擎状态、界面语言与恢复重置"
+          }
+        }
+      }
+    },
+    "shell.toolbar.restore.help": {
+      "comment": "Toolbar button tooltip to restore all modified system cursors",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore all modified system cursors to macOS defaults"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复全部已修改的系统默认光标"
+          }
+        }
+      }
+    },
+    "shell.toolbar.schemes": {
+      "comment": "Toolbar menu label for cursor schemes",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schemes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "方案"
+          }
+        }
+      }
+    },
+    "shell.toolbar.schemes.help": {
+      "comment": "Toolbar menu tooltip for cursor schemes",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save current mix-and-match or pack schemes and switch between them with one click"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存当前混搭或整包方案，并在多套方案间一键切换"
           }
         }
       }
     }
   },
-  "version" : "1.0"
+  "version": "1.0"
 }

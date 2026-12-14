@@ -5,42 +5,48 @@ struct MenuBarView: View {
     @ObservedObject private var controller = CursorController.shared
     @ObservedObject private var loginItemManager = CursorController.shared.loginItemManager
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.locale) private var locale
 
     var body: some View {
+        let _ = locale
         Group {
             if !controller.appliedRolesOrdered.isEmpty {
                 if controller.appliedRolesOrdered.count <= 3 {
                     ForEach(controller.appliedRolesOrdered, id: \.self) { role in
-                        let name = controller.appliedDisplayName(for: role) ?? "已自定义"
-                        Text("\(role.shortBadgeName)：\(name)")
+                        let name = controller.appliedDisplayName(for: role) ?? AuraL10n.shell("shell.common.customized")
+                        Text(AuraL10n.shell("shell.status.role_mapping", role.shortBadgeName, name))
                     }
                 } else {
-                    Text("已自定义 \(controller.appliedRolesOrdered.count) 个系统光标角色")
+                    Text(AuraL10n.shell("shell.menubar.status.customized_count", controller.appliedRolesOrdered.count))
                 }
                 if !controller.healthState.canApply {
-                    Text("引擎受限：新应用已禁用")
+                    Text(AuraL10n.shell("shell.menubar.status.engine_limited_apply_disabled"))
                 }
             } else if !controller.healthState.canApply {
-                Text("引擎受限：系统光标保持默认")
+                Text(AuraL10n.shell("shell.menubar.status.engine_limited_default"))
             } else {
-                Text("系统光标：默认")
+                Text(AuraL10n.shell("shell.menubar.status.default"))
             }
 
             if let activeScheme = controller.activeSavedScheme {
-                Text("当前方案：\(activeScheme.name)")
+                Text(AuraL10n.shell("shell.menubar.status.active_scheme", activeScheme.name))
             }
 
             if controller.preferences.appearanceAutoSwitchEnabled {
                 let hasBoundScheme = controller.preferences.lightSchemeID != nil || controller.preferences.darkSchemeID != nil
-                Text(hasBoundScheme ? "外观联动：浅/深色自动切换已开启" : "外观联动：已开启（待绑定浅/深色方案）")
+                Text(
+                    hasBoundScheme
+                        ? AuraL10n.shell("shell.menubar.status.appearance_enabled")
+                        : AuraL10n.shell("shell.menubar.status.appearance_unbound")
+                )
             }
 
             if let activeRule = controller.activeAppRule {
-                Text("按应用规则生效：\(activeRule.appName)（\(activeRule.actionSummary)）")
+                Text(AuraL10n.shell("shell.menubar.status.active_app_rule", activeRule.appName, activeRule.actionSummary))
             }
 
             if controller.crashRecoveryNotice != nil {
-                Text("上次异常退出，已恢复系统光标")
+                Text(AuraL10n.shell("shell.menubar.status.crash_recovered"))
             }
 
             Divider()
@@ -57,78 +63,81 @@ struct MenuBarView: View {
                         }
                     }
                 } else {
-                    Menu("按角色恢复（\(controller.appliedRolesOrdered.count)）") {
+                    Menu(AuraL10n.shell("shell.menubar.restore_by_role", controller.appliedRolesOrdered.count)) {
                         ForEach(controller.appliedRolesOrdered, id: \.self) { role in
-                            let name = controller.appliedDisplayName(for: role) ?? "已自定义"
-                            Button("\(role.restoreActionTitle)（\(name)）") {
+                            let name = controller.appliedDisplayName(for: role) ?? AuraL10n.shell("shell.common.customized")
+                            Button(AuraL10n.shell("shell.menubar.restore_role_item", role.restoreActionTitle, name)) {
                                 controller.restore(role: role)
                             }
                         }
                     }
                 }
 
-                Button("恢复全部系统光标") {
+                Button(AuraL10n.shell("shell.menubar.restore_all")) {
                     controller.restore()
                 }
             } else if controller.hasActiveAppRuleOverride && !controller.baselineEntriesByRole.isEmpty {
-                Button("取消离开后自动恢复") {
+                Button(AuraL10n.shell("shell.menubar.cancel_auto_restore")) {
                     controller.restore()
                 }
             } else {
-                Button("恢复系统光标") {
+                Button(AuraL10n.shell("shell.menubar.restore_system")) {
                     controller.restore()
                 }
                 .disabled(true)
             }
 
-            Button("打开 AuraCursor 主窗口") {
+            Button(AuraL10n.shell("shell.menubar.open_main_window")) {
                 openMainWindow()
             }
 
             Toggle(
-                "左撇子镜像模式",
+                AuraL10n.shell("shell.menubar.left_handed_mode"),
                 isOn: Binding(
                     get: { controller.preferences.isLeftHandedMode },
                     set: { controller.setLeftHandedMode($0) }
                 )
             )
 
-            Menu(String(format: "光标缩放（%.2f×）", controller.currentCursorScale)) {
+            Menu(AuraL10n.shell("shell.menubar.cursor_scale", Double(controller.currentCursorScale))) {
                 ForEach(CursorScaleBounds.presets, id: \.self) { preset in
-                    Button(String(format: "%.1f×", preset)) {
+                    Button(AuraL10n.shell("shell.common.scale_multiplier", Double(preset))) {
                         controller.setCursorScale(preset)
                     }
                 }
                 if controller.sessionState.originalSystemCursorScale != nil {
                     Divider()
-                    Button("还原初始系统缩放") {
+                    Button(AuraL10n.shell("shell.menu.restore_initial_scale")) {
                         controller.restoreOriginalCursorScaleIfNeeded()
                     }
                 }
             }
 
+            let enabledRulesCount = controller.appRuleConfig.rules.filter(\.isEnabled).count
             Toggle(
-                "按前台应用自动规则（\(controller.appRuleConfig.rules.filter(\.isEnabled).count) 条）",
+                enabledRulesCount == 1
+                    ? AuraL10n.shell("shell.menubar.app_rules_toggle.one", enabledRulesCount)
+                    : AuraL10n.shell("shell.menubar.app_rules_toggle.other", enabledRulesCount),
                 isOn: Binding(
                     get: { controller.appRuleConfig.isEnabled },
                     set: { controller.setAppRulesGlobalEnabled($0) }
                 )
             )
 
-            Button("管理按应用规则…") {
+            Button(AuraL10n.shell("shell.menubar.manage_app_rules")) {
                 openMainWindow()
                 controller.isShowingAppRules = true
             }
 
             if let prevScheme = controller.previousSavedScheme {
-                Button("切回上一套方案：\(prevScheme.name)") {
+                Button(AuraL10n.shell("shell.menubar.switch_previous_scheme", prevScheme.name)) {
                     controller.switchToPreviousSavedScheme()
                 }
             }
 
             if !controller.savedSchemes.isEmpty {
-                Menu("切换已保存方案（\(controller.savedSchemes.count)）") {
-                    Picker("切换已保存方案", selection: Binding<UUID?>(
+                Menu(AuraL10n.shell("shell.menubar.switch_scheme_menu", controller.savedSchemes.count)) {
+                    Picker(AuraL10n.shell("shell.menubar.switch_scheme_picker"), selection: Binding<UUID?>(
                         get: { controller.activeSavedScheme?.id },
                         set: { newID in
                             if let newID, let scheme = controller.savedSchemes.first(where: { $0.id == newID }) {
@@ -145,7 +154,7 @@ struct MenuBarView: View {
                 }
 
                 Toggle(
-                    "跟随系统浅/深色自动切换",
+                    AuraL10n.shell("shell.menubar.appearance_auto_switch"),
                     isOn: Binding(
                         get: { controller.preferences.appearanceAutoSwitchEnabled },
                         set: { controller.setAppearanceAutoSwitchEnabled($0) }
@@ -154,14 +163,14 @@ struct MenuBarView: View {
             }
 
             Toggle(
-                "全局热键（\(controller.globalHotkeysSummaryLabel)）",
+                AuraL10n.shell("shell.menubar.global_hotkeys", controller.globalHotkeysSummaryLabel),
                 isOn: Binding(
                     get: { controller.preferences.globalHotkeysEnabled },
                     set: { controller.setGlobalHotkeysEnabled($0) }
                 )
             )
 
-            Button("自定义全局热键…") {
+            Button(AuraL10n.shell("shell.menu.customize_hotkeys")) {
                 openMainWindow()
                 controller.isShowingGlobalHotkeys = true
             }
@@ -169,7 +178,7 @@ struct MenuBarView: View {
             Divider()
 
             Toggle(
-                "登录时自动启动（\(loginItemManager.status.shortLabel)）",
+                AuraL10n.shell("shell.menu.launch_at_login", loginItemManager.status.shortLabel),
                 isOn: Binding(
                     get: { loginItemManager.status.isEnabled },
                     set: { controller.setLaunchAtLogin($0) }
@@ -177,23 +186,39 @@ struct MenuBarView: View {
             )
 
             if case .requiresApproval = loginItemManager.status {
-                Button("在系统设置中允许登录项…") {
+                Button(AuraL10n.shell("shell.menu.open_login_items_settings")) {
                     loginItemManager.openSystemSettings()
                 }
             }
 
-            Button("导出诊断包…") {
+            Menu(AuraL10n.shell("shell.menu.language")) {
+                Picker(
+                    AuraL10n.shell("shell.menu.language"),
+                    selection: Binding<AuraLanguage>(
+                        get: { controller.preferences.appLanguage },
+                        set: { controller.setAppLanguage($0) }
+                    )
+                ) {
+                    ForEach(AuraLanguage.allCases) { language in
+                        Text(language.menuDisplayName).tag(language)
+                    }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            }
+
+            Button(AuraL10n.shell("shell.menu.export_diagnostics")) {
                 controller.presentDiagnosticExportPanel()
             }
 
-            Button("恢复并移除…") {
+            Button(AuraL10n.shell("shell.menu.reset_and_remove")) {
                 openMainWindow()
                 controller.requestResetConfirmation()
             }
 
             Divider()
 
-            Button("退出 AuraCursor") {
+            Button(AuraL10n.shell("shell.menubar.quit")) {
                 NSApp.terminate(nil)
             }
             .keyboardShortcut("q")
@@ -202,11 +227,17 @@ struct MenuBarView: View {
 
     private func schemeMenuLabel(for scheme: SavedCursorScheme) -> String {
         guard controller.preferences.globalHotkeysEnabled, let hotkey = scheme.hotkey else {
-            return "\(scheme.name)（\(scheme.roleCount) 角色）"
+            return scheme.roleCount == 1
+                ? AuraL10n.shell("shell.menubar.scheme_item.one", scheme.name, scheme.roleCount)
+                : AuraL10n.shell("shell.menubar.scheme_item.other", scheme.name, scheme.roleCount)
         }
         let isConflicted = controller.hotkeyRegistrationResult.schemeRegistered[scheme.id] == false
-        let hotkeyHint = isConflicted ? "\(hotkey.displayString) 热键冲突" : hotkey.displayString
-        return "\(scheme.name)（\(scheme.roleCount) 角色 · \(hotkeyHint)）"
+        let hotkeyHint = isConflicted
+            ? AuraL10n.shell("shell.menubar.hotkey_conflict", hotkey.displayString)
+            : hotkey.displayString
+        return scheme.roleCount == 1
+            ? AuraL10n.shell("shell.menubar.scheme_item_hotkey.one", scheme.name, scheme.roleCount, hotkeyHint)
+            : AuraL10n.shell("shell.menubar.scheme_item_hotkey.other", scheme.name, scheme.roleCount, hotkeyHint)
     }
 
     private func openMainWindow() {
