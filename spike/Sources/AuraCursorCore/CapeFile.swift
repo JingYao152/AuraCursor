@@ -14,17 +14,32 @@ public enum CapeParseError: Error, LocalizedError, Equatable {
     public var errorDescription: String? {
         switch self {
         case .fileTooLarge(let bytes):
-            return "Cape 方案超过 50 MB 限制（\(bytes) 字节）"
+            return AuraLocalizationContext.localized(
+                zhHans: "Cape 方案超过 50 MB 限制（\(bytes) 字节）",
+                en: "Cape package exceeds the 50 MB limit (\(bytes) bytes)"
+            )
         case .empty:
-            return "Cape 文件为空"
+            return AuraLocalizationContext.localized(zhHans: "Cape 文件为空", en: "Cape file is empty")
         case .invalidPlist:
-            return "这不是有效的 .cape 方案文件（需要 macOS Property List 格式）"
+            return AuraLocalizationContext.localized(
+                zhHans: "这不是有效的 .cape 方案文件（需要 macOS Property List 格式）",
+                en: "Not a valid .cape package file (macOS Property List format required)"
+            )
         case .tooManyCursors(let count):
-            return "Cape 方案包含过多光标（\(count)，上限 64）"
+            return AuraLocalizationContext.localized(
+                zhHans: "Cape 方案包含过多光标（\(count)，上限 64）",
+                en: "Cape package contains too many cursors (\(count); limit is 64)"
+            )
         case .noValidCursors:
-            return "Cape 方案中没有可识别的有效光标图像"
+            return AuraLocalizationContext.localized(
+                zhHans: "Cape 方案中没有可识别的有效光标图像",
+                en: "Cape package contains no recognizable valid cursor images"
+            )
         case .invalidCursorEntry(let reason):
-            return "Cape 光标条目无效：\(reason)"
+            return AuraLocalizationContext.localized(
+                zhHans: "Cape 光标条目无效：\(reason)",
+                en: "Invalid Cape cursor entry: \(reason)"
+            )
         }
     }
 }
@@ -128,7 +143,7 @@ public enum CapeParser {
     public static let maxImageEdge = 1024
     public static let maxFrames = 500
 
-    public static func parse(_ data: Data, fallbackName: String = "Imported Cape") throws -> CapeImportOutcome {
+    public static func parse(_ data: Data, fallbackName: String? = nil) throws -> CapeImportOutcome {
         guard !data.isEmpty else {
             throw CapeParseError.empty
         }
@@ -153,7 +168,11 @@ public enum CapeParser {
         }
 
         let rawName = (root["CapeName"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let capeName = (rawName?.isEmpty == false) ? rawName! : fallbackName
+        let resolvedFallback = fallbackName?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let defaultName = (resolvedFallback?.isEmpty == false)
+            ? resolvedFallback!
+            : AuraLocalizationContext.localized(zhHans: "已导入 Cape 方案", en: "Imported Cape")
+        let capeName = (rawName?.isEmpty == false) ? rawName! : defaultName
         let rawAuthor = (root["Author"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
         let author = (rawAuthor?.isEmpty == false) ? rawAuthor : nil
 
@@ -162,7 +181,10 @@ public enum CapeParser {
 
         for key in cursorsDict.keys.sorted() {
             guard let entryDict = cursorsDict[key] as? [String: Any] else {
-                skipped.append((key: key, reason: "条目结构无效"))
+                skipped.append((
+                    key: key,
+                    reason: AuraLocalizationContext.localized(zhHans: "条目结构无效", en: "Invalid entry structure")
+                ))
                 continue
             }
 
@@ -171,7 +193,8 @@ public enum CapeParser {
                 let converted = try convertCursorEntry(key: key, role: role, dict: entryDict)
                 imported.append(converted)
             } catch {
-                let reason = (error as? LocalizedError)?.errorDescription ?? "\(error)"
+                let reason = (error as? LocalizedError)?.errorDescription
+                    ?? AuraLocalizationContext.localized(zhHans: "无法解析光标条目", en: "Failed to parse cursor entry")
                 skipped.append((key: key, reason: reason))
             }
         }
@@ -194,12 +217,22 @@ public enum CapeParser {
         dict: [String: Any]
     ) throws -> CapeImportedCursor {
         guard let reps = dict["Representations"] as? [Data], !reps.isEmpty else {
-            throw CapeParseError.invalidCursorEntry("\(key) 缺少图像 Representations")
+            throw CapeParseError.invalidCursorEntry(
+                AuraLocalizationContext.localized(
+                    zhHans: "\(key) 缺少图像 Representations",
+                    en: "\(key) is missing image Representations"
+                )
+            )
         }
 
         let rawFrameCount = (dict["FrameCount"] as? NSNumber)?.intValue ?? 1
         guard rawFrameCount >= 1, rawFrameCount <= maxFrames else {
-            throw CapeParseError.invalidCursorEntry("\(key) 帧数无效（\(rawFrameCount)）")
+            throw CapeParseError.invalidCursorEntry(
+                AuraLocalizationContext.localized(
+                    zhHans: "\(key) 帧数无效（\(rawFrameCount)）",
+                    en: "\(key) has an invalid frame count (\(rawFrameCount))"
+                )
+            )
         }
 
         let frameDuration = (dict["FrameDuration"] as? NSNumber)?.doubleValue ?? 0.1
@@ -210,7 +243,12 @@ public enum CapeParser {
 
         guard pointsWide.isFinite, pointsHigh.isFinite, pointsWide > 0, pointsHigh > 0,
               hotX.isFinite, hotY.isFinite, frameDuration.isFinite, frameDuration >= 0 else {
-            throw CapeParseError.invalidCursorEntry("\(key) 包含非有限尺寸或热点数值")
+            throw CapeParseError.invalidCursorEntry(
+                AuraLocalizationContext.localized(
+                    zhHans: "\(key) 包含非有限尺寸或热点数值",
+                    en: "\(key) contains non-finite dimensions or hotspot values"
+                )
+            )
         }
 
         var decodedImages: [CGImage] = []
@@ -225,7 +263,12 @@ public enum CapeParser {
             }
         }
         guard !decodedImages.isEmpty else {
-            throw CapeParseError.invalidCursorEntry("\(key) 图像无法解码或尺寸超过 \(maxImageEdge) px")
+            throw CapeParseError.invalidCursorEntry(
+                AuraLocalizationContext.localized(
+                    zhHans: "\(key) 图像无法解码或尺寸超过 \(maxImageEdge) px",
+                    en: "\(key) image could not be decoded or exceeds \(maxImageEdge) px"
+                )
+            )
         }
 
         let safeBaseName = (role?.rawValue ?? key.replacingOccurrences(of: "/", with: "_"))
@@ -289,13 +332,20 @@ public enum CapeParser {
         }
         let unique = byEdge.values.sorted { $0.image.width * $0.image.height < $1.image.width * $1.image.height }
         guard !unique.isEmpty, unique.count <= 32 else {
-            throw CapeParseError.invalidCursorEntry("静态光标表征数量无效")
+            throw CapeParseError.invalidCursorEntry(
+                AuraLocalizationContext.localized(
+                    zhHans: "静态光标表征数量无效",
+                    en: "Invalid static cursor representation count"
+                )
+            )
         }
 
         var pngPayloads: [(img: CGImage, png: Data, hx: UInt16, hy: UInt16)] = []
         for entry in unique {
             guard let png = pngData(from: entry.image) else {
-                throw CapeParseError.invalidCursorEntry("PNG 编码失败")
+                throw CapeParseError.invalidCursorEntry(
+                    AuraLocalizationContext.localized(zhHans: "PNG 编码失败", en: "Failed to encode PNG")
+                )
             }
             let clampedX = UInt16(min(max(0, entry.hotX), max(0, entry.image.width - 1)))
             let clampedY = UInt16(min(max(0, entry.hotY), max(0, entry.image.height - 1)))
@@ -332,7 +382,12 @@ public enum CapeParser {
         frames: [(image: CGImage, delay: TimeInterval, hotX: Int, hotY: Int)]
     ) throws -> Data {
         guard !frames.isEmpty, frames.count <= maxFrames else {
-            throw CapeParseError.invalidCursorEntry("动画帧数量无效（\(frames.count)）")
+            throw CapeParseError.invalidCursorEntry(
+                AuraLocalizationContext.localized(
+                    zhHans: "动画帧数量无效（\(frames.count)）",
+                    en: "Invalid animation frame count (\(frames.count))"
+                )
+            )
         }
 
         var frameCurChunks: [Data] = []
@@ -343,7 +398,9 @@ public enum CapeParser {
         for frame in frames {
             guard frame.image.width > 0, frame.image.height > 0,
                   frame.image.width <= maxImageEdge, frame.image.height <= maxImageEdge else {
-                throw CapeParseError.invalidCursorEntry("动画帧尺寸无效")
+                throw CapeParseError.invalidCursorEntry(
+                    AuraLocalizationContext.localized(zhHans: "动画帧尺寸无效", en: "Invalid animation frame dimensions")
+                )
             }
             let cur = try encodeMultiSizeCur(entries: [
                 CurEncodeEntry(image: frame.image, hotX: frame.hotX, hotY: frame.hotY)
@@ -413,13 +470,20 @@ public enum CapeParser {
         }
         let unique = byEdge.values.sorted { $0.width * $0.height < $1.width * $1.height }
         guard !unique.isEmpty, unique.count <= 32 else {
-            throw CapeParseError.invalidCursorEntry("静态光标表征数量无效")
+            throw CapeParseError.invalidCursorEntry(
+                AuraLocalizationContext.localized(
+                    zhHans: "静态光标表征数量无效",
+                    en: "Invalid static cursor representation count"
+                )
+            )
         }
 
         var pngPayloads: [(img: CGImage, png: Data, hx: UInt16, hy: UInt16)] = []
         for img in unique {
             guard let png = pngData(from: img) else {
-                throw CapeParseError.invalidCursorEntry("PNG 编码失败")
+                throw CapeParseError.invalidCursorEntry(
+                    AuraLocalizationContext.localized(zhHans: "PNG 编码失败", en: "Failed to encode PNG")
+                )
             }
             let scaleX = Double(img.width) / max(1.0, pointsWide)
             let scaleY = Double(img.height) / max(1.0, pointsHigh)
@@ -467,7 +531,9 @@ public enum CapeParser {
         let frameHeight = sheet.height / frameCount
         guard frameWidth > 0, frameHeight > 0,
               frameWidth <= maxImageEdge, frameHeight <= maxImageEdge else {
-            throw CapeParseError.invalidCursorEntry("动画帧尺寸无效")
+            throw CapeParseError.invalidCursorEntry(
+                AuraLocalizationContext.localized(zhHans: "动画帧尺寸无效", en: "Invalid animation frame dimensions")
+            )
         }
 
         let scaleX = Double(frameWidth) / max(1.0, pointsWide)
@@ -479,7 +545,12 @@ public enum CapeParser {
         for index in 0..<frameCount {
             let cropRect = CGRect(x: 0, y: index * frameHeight, width: frameWidth, height: frameHeight)
             guard let frameImage = sheet.cropping(to: cropRect) else {
-                throw CapeParseError.invalidCursorEntry("切分动画第 \(index + 1) 帧失败")
+                throw CapeParseError.invalidCursorEntry(
+                    AuraLocalizationContext.localized(
+                        zhHans: "切分动画第 \(index + 1) 帧失败",
+                        en: "Failed to slice animation frame \(index + 1)"
+                    )
+                )
             }
             let cur = try encodeMultiSizeCur(
                 images: [frameImage],

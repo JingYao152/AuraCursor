@@ -109,11 +109,18 @@ public enum ZipPackImporter {
                     let inspection = try FolderPackImporter.inspect(folderURL: infDir)
                     infInspections.append(inspection)
                 } catch {
-                    let detail = (error as? LocalizedError)?.errorDescription ?? "\(error)"
+                    let detail = (error as? LocalizedError)?.errorDescription
+                        ?? AuraLocalizationContext.localized(
+                            zhHans: "无法读取文件或内容损坏",
+                            en: "File could not be read or is corrupted"
+                        )
                     skipped.append(SkippedPackItem(
                         role: nil,
                         fileName: infDir.appendingPathComponent("Install.inf").lastPathComponent,
-                        reason: "Install.inf 解析失败：\(detail)"
+                        reason: AuraLocalizationContext.localized(
+                            zhHans: "Install.inf 解析失败：\(detail)",
+                            en: "Failed to parse Install.inf: \(detail)"
+                        )
                     ))
                 }
             }
@@ -198,14 +205,17 @@ public enum ZipPackImporter {
                     skipped.append(SkippedPackItem(
                         role: nil,
                         fileName: folderInspection.infFileName,
-                        reason: error.localizedDescription
+                        reason: error.errorDescription
+                            ?? AuraLocalizationContext.localized(zhHans: "无法导入方案", en: "Failed to import scheme")
                     ))
                 }
             } catch {
+                let reason = (error as? LocalizedError)?.errorDescription
+                    ?? AuraLocalizationContext.localized(zhHans: "无法导入方案", en: "Failed to import scheme")
                 skipped.append(SkippedPackItem(
                     role: nil,
                     fileName: folderInspection.infFileName,
-                    reason: error.localizedDescription
+                    reason: reason
                 ))
             }
         }
@@ -273,11 +283,15 @@ public enum ZipPackImporter {
                     ))
                 }
             } catch {
-                let detail = (error as? LocalizedError)?.errorDescription ?? "\(error)"
+                let detail = (error as? LocalizedError)?.errorDescription
+                    ?? AuraLocalizationContext.localized(zhHans: "文件格式不受支持或已损坏", en: "Unsupported or corrupted file")
                 skipped.append(SkippedPackItem(
                     role: nil,
                     fileName: fileURL.lastPathComponent,
-                    reason: "文件解析失败：\(detail)"
+                    reason: AuraLocalizationContext.localized(
+                        zhHans: "文件解析失败：\(detail)",
+                        en: "Failed to parse file: \(detail)"
+                    )
                 ))
             }
         }

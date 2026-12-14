@@ -48,22 +48,46 @@ public enum ZipPackError: Error, LocalizedError, Equatable {
     public var errorDescription: String? {
         switch self {
         case .unreadableArchive(let detail):
-            return "无法读取 ZIP 压缩包：\(detail)"
+            return AuraLocalizationContext.localized(
+                zhHans: "无法读取 ZIP 压缩包：\(detail)",
+                en: "Unable to read ZIP archive: \(detail)"
+            )
         case .corruptedArchive(let detail):
-            return "ZIP 压缩包结构损坏或格式不受支持：\(detail)"
+            return AuraLocalizationContext.localized(
+                zhHans: "ZIP 压缩包结构损坏或格式不受支持：\(detail)",
+                en: "ZIP archive is corrupted or uses an unsupported format: \(detail)"
+            )
         case .encryptedArchive:
-            return "MVP 不支持加密 zip，请解压后拖入文件夹或单个文件"
+            return AuraLocalizationContext.localized(
+                zhHans: "MVP 不支持加密 zip，请解压后拖入文件夹或单个文件",
+                en: "Encrypted ZIP archives are not supported; extract it first and drop the folder or individual files"
+            )
         case .tooManyEntries(let limit):
-            return "ZIP 内文件数量超过安全上限（最多 \(limit) 个），已中止解压并清理临时文件"
+            return AuraLocalizationContext.localized(
+                zhHans: "ZIP 内文件数量超过安全上限（最多 \(limit) 个），已中止解压并清理临时文件",
+                en: "ZIP contains more files than the safety limit (maximum \(limit)); extraction aborted and temporary files cleaned up"
+            )
         case .totalSizeExceeded(let limitBytes):
             let mb = max(1, limitBytes / (1024 * 1024))
-            return "ZIP 解压总大小超过安全上限（\(mb) MB），已中止解压并清理临时文件"
+            return AuraLocalizationContext.localized(
+                zhHans: "ZIP 解压总大小超过安全上限（\(mb) MB），已中止解压并清理临时文件",
+                en: "Total uncompressed ZIP size exceeds the safety limit (\(mb) MB); extraction aborted and temporary files cleaned up"
+            )
         case .suspiciousCompressionRatio:
-            return "检测到异常高压缩比（疑似 Zip Bomb），已中止解压并清理临时文件"
+            return AuraLocalizationContext.localized(
+                zhHans: "检测到异常高压缩比（疑似 Zip Bomb），已中止解压并清理临时文件",
+                en: "Abnormal compression ratio detected (possible zip bomb); extraction aborted and temporary files cleaned up"
+            )
         case .onlyNestedZipFound:
-            return "压缩包内仅包含嵌套 zip（MVP 不递归解压嵌套 zip），请先解压后拖入内层压缩包或文件夹"
+            return AuraLocalizationContext.localized(
+                zhHans: "压缩包内仅包含嵌套 zip（MVP 不递归解压嵌套 zip），请先解压后拖入内层压缩包或文件夹",
+                en: "Archive contains only nested ZIP files (nested archives are not recursively extracted); extract it first and drop the inner archive or folder"
+            )
         case .noValidCursors:
-            return "未能从该 ZIP 压缩包中解析出任何有效光标文件"
+            return AuraLocalizationContext.localized(
+                zhHans: "未能从该 ZIP 压缩包中解析出任何有效光标文件",
+                en: "No valid cursor files could be parsed from this ZIP archive"
+            )
         }
     }
 }
@@ -94,7 +118,12 @@ public enum ZipArchiveReader {
         do {
             archiveData = try Data(contentsOf: zipURL, options: .mappedIfSafe)
         } catch {
-            throw ZipPackError.unreadableArchive("文件不存在、无读取权限或内容损坏")
+            throw ZipPackError.unreadableArchive(
+                AuraLocalizationContext.localized(
+                    zhHans: "文件不存在、无读取权限或内容损坏",
+                    en: "File does not exist, lacks read permission, or is corrupted"
+                )
+            )
         }
 
         let entries = try parseCentralDirectory(from: archiveData)
@@ -139,7 +168,10 @@ public enum ZipArchiveReader {
                 skipped.append(SkippedPackItem(
                     role: nil,
                     fileName: displayName(from: normalizedPath),
-                    reason: "符号链接条目存在安全风险，已跳过"
+                    reason: AuraLocalizationContext.localized(
+                        zhHans: "符号链接条目存在安全风险，已跳过",
+                        en: "Symbolic link entry poses a security risk; skipped"
+                    )
                 ))
                 continue
             }
@@ -148,7 +180,10 @@ public enum ZipArchiveReader {
                 skipped.append(SkippedPackItem(
                     role: nil,
                     fileName: displayName(from: normalizedPath),
-                    reason: "路径越界，已跳过"
+                    reason: AuraLocalizationContext.localized(
+                        zhHans: "路径越界，已跳过",
+                        en: "Path escapes archive boundary; skipped"
+                    )
                 ))
                 continue
             }
@@ -161,7 +196,10 @@ public enum ZipArchiveReader {
                 skipped.append(SkippedPackItem(
                     role: nil,
                     fileName: fileName,
-                    reason: "不支持嵌套 zip，已跳过"
+                    reason: AuraLocalizationContext.localized(
+                        zhHans: "不支持嵌套 zip，已跳过",
+                        en: "Nested ZIP archives are not supported; skipped"
+                    )
                 ))
                 continue
             }
@@ -175,7 +213,10 @@ public enum ZipArchiveReader {
                 skipped.append(SkippedPackItem(
                     role: nil,
                     fileName: fileName,
-                    reason: "不支持的压缩算法（方法 \(entry.compressionMethod)），已跳过"
+                    reason: AuraLocalizationContext.localized(
+                        zhHans: "不支持的压缩算法（方法 \(entry.compressionMethod)），已跳过",
+                        en: "Unsupported compression method (\(entry.compressionMethod)); skipped"
+                    )
                 ))
                 continue
             }
@@ -186,7 +227,10 @@ public enum ZipArchiveReader {
                 skipped.append(SkippedPackItem(
                     role: nil,
                     fileName: fileName,
-                    reason: "单文件超过安全上限（\(limitLabel)），已跳过"
+                    reason: AuraLocalizationContext.localized(
+                        zhHans: "单文件超过安全上限（\(limitLabel)），已跳过",
+                        en: "Single file exceeds safety limit (\(limitLabel)); skipped"
+                    )
                 ))
                 continue
             }
@@ -209,7 +253,10 @@ public enum ZipArchiveReader {
                 skipped.append(SkippedPackItem(
                     role: nil,
                     fileName: fileName,
-                    reason: "路径越界，已跳过"
+                    reason: AuraLocalizationContext.localized(
+                        zhHans: "路径越界，已跳过",
+                        en: "Path escapes archive boundary; skipped"
+                    )
                 ))
                 continue
             }
@@ -277,7 +324,12 @@ public enum ZipArchiveReader {
 
     private static func parseCentralDirectory(from data: Data) throws -> [CentralDirectoryEntry] {
         guard data.count >= 22 else {
-            throw ZipPackError.corruptedArchive("文件过小，不是有效的 ZIP 压缩包")
+            throw ZipPackError.corruptedArchive(
+                AuraLocalizationContext.localized(
+                    zhHans: "文件过小，不是有效的 ZIP 压缩包",
+                    en: "File is too small to be a valid ZIP archive"
+                )
+            )
         }
 
         let maxSearchLength = min(data.count, 65535 + 22)
@@ -297,7 +349,12 @@ public enum ZipArchiveReader {
         }
 
         guard let eocd = eocdOffset else {
-            throw ZipPackError.corruptedArchive("未找到 ZIP 结束目录记录（EOCD）")
+            throw ZipPackError.corruptedArchive(
+                AuraLocalizationContext.localized(
+                    zhHans: "未找到 ZIP 结束目录记录（EOCD）",
+                    en: "ZIP End of Central Directory (EOCD) record not found"
+                )
+            )
         }
 
         let totalEntries = Int(readUInt16LE(data, at: eocd + 10))
@@ -305,11 +362,21 @@ public enum ZipArchiveReader {
         let cdOffset = Int(readUInt32LE(data, at: eocd + 16))
 
         if totalEntries == 0xFFFF || cdSize == 0xFFFFFFFF || cdOffset == 0xFFFFFFFF {
-            throw ZipPackError.corruptedArchive("暂不支持 ZIP64 超大归档")
+            throw ZipPackError.corruptedArchive(
+                AuraLocalizationContext.localized(
+                    zhHans: "暂不支持 ZIP64 超大归档",
+                    en: "ZIP64 archives are not supported"
+                )
+            )
         }
 
         guard cdOffset >= 0, cdSize >= 0, cdOffset + cdSize <= data.count else {
-            throw ZipPackError.corruptedArchive("中央目录偏移超出文件范围")
+            throw ZipPackError.corruptedArchive(
+                AuraLocalizationContext.localized(
+                    zhHans: "中央目录偏移超出文件范围",
+                    en: "Central directory offset exceeds file bounds"
+                )
+            )
         }
 
         var entries: [CentralDirectoryEntry] = []
@@ -319,10 +386,20 @@ public enum ZipArchiveReader {
 
         for _ in 0..<totalEntries {
             guard offset + 46 <= cdEnd else {
-                throw ZipPackError.corruptedArchive("中央目录条目被截断")
+                throw ZipPackError.corruptedArchive(
+                    AuraLocalizationContext.localized(
+                        zhHans: "中央目录条目被截断",
+                        en: "Central directory entry is truncated"
+                    )
+                )
             }
             guard readUInt32LE(data, at: offset) == cdSignature else {
-                throw ZipPackError.corruptedArchive("中央目录签名无效")
+                throw ZipPackError.corruptedArchive(
+                    AuraLocalizationContext.localized(
+                        zhHans: "中央目录签名无效",
+                        en: "Invalid central directory signature"
+                    )
+                )
             }
 
             let versionMadeBy = readUInt16LE(data, at: offset + 4)
@@ -338,7 +415,12 @@ public enum ZipArchiveReader {
 
             let headerEnd = offset + 46 + nameLen + extraLen + commentLen
             guard headerEnd <= cdEnd else {
-                throw ZipPackError.corruptedArchive("中央目录扩展字段超出范围")
+                throw ZipPackError.corruptedArchive(
+                    AuraLocalizationContext.localized(
+                        zhHans: "中央目录扩展字段超出范围",
+                        en: "Central directory extra fields exceed bounds"
+                    )
+                )
             }
 
             let nameStart = offset + 46
@@ -367,17 +449,32 @@ public enum ZipArchiveReader {
     ) throws -> Range<Int> {
         let lh = entry.localHeaderOffset
         guard lh >= 0, lh + 30 <= data.count else {
-            throw ZipPackError.corruptedArchive("本地文件头偏移越界")
+            throw ZipPackError.corruptedArchive(
+                AuraLocalizationContext.localized(
+                    zhHans: "本地文件头偏移越界",
+                    en: "Local file header offset out of bounds"
+                )
+            )
         }
         guard readUInt32LE(data, at: lh) == localHeaderSignature else {
-            throw ZipPackError.corruptedArchive("本地文件头签名无效")
+            throw ZipPackError.corruptedArchive(
+                AuraLocalizationContext.localized(
+                    zhHans: "本地文件头签名无效",
+                    en: "Invalid local file header signature"
+                )
+            )
         }
         let localNameLen = Int(readUInt16LE(data, at: lh + 26))
         let localExtraLen = Int(readUInt16LE(data, at: lh + 28))
         let dataStart = lh + 30 + localNameLen + localExtraLen
         let dataEnd = dataStart + entry.compressedSize
         guard dataStart >= 0, dataEnd <= data.count else {
-            throw ZipPackError.corruptedArchive("条目压缩数据超出文件范围")
+            throw ZipPackError.corruptedArchive(
+                AuraLocalizationContext.localized(
+                    zhHans: "条目压缩数据超出文件范围",
+                    en: "Compressed entry data exceeds file bounds"
+                )
+            )
         }
         return dataStart..<dataEnd
     }
@@ -438,7 +535,12 @@ public enum ZipArchiveReader {
         )
         let initStatus = compression_stream_init(&stream, COMPRESSION_STREAM_DECODE, COMPRESSION_ZLIB)
         guard initStatus == COMPRESSION_STATUS_OK else {
-            throw ZipPackError.corruptedArchive("初始化 Deflate 解压流失败")
+            throw ZipPackError.corruptedArchive(
+                AuraLocalizationContext.localized(
+                    zhHans: "初始化 Deflate 解压流失败",
+                    en: "Failed to initialize Deflate decompression stream"
+                )
+            )
         }
         defer { compression_stream_destroy(&stream) }
 
@@ -490,7 +592,12 @@ public enum ZipArchiveReader {
                 case COMPRESSION_STATUS_END:
                     return
                 default:
-                    throw ZipPackError.corruptedArchive("Deflate 解压数据流损坏")
+                    throw ZipPackError.corruptedArchive(
+                        AuraLocalizationContext.localized(
+                            zhHans: "Deflate 解压数据流损坏",
+                            en: "Corrupted Deflate compressed stream"
+                        )
+                    )
                 }
             }
         }
@@ -535,7 +642,13 @@ public enum ZipArchiveReader {
         let ext = (asciiLossy as NSString).pathExtension
         let safeExt = ext.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber) } && !ext.isEmpty ? ".\(ext)" : ""
         let fallbackName = String(format: "entry_%03d%@", fallbackIndex, safeExt)
-        return (fallbackName, "部分 ZIP 条目文件名无法解码，已自动重命名为 \(fallbackName) 并保留文件内容。")
+        return (
+            fallbackName,
+            AuraLocalizationContext.localized(
+                zhHans: "部分 ZIP 条目文件名无法解码，已自动重命名为 \(fallbackName) 并保留文件内容。",
+                en: "Some ZIP entry filenames could not be decoded; automatically renamed to \(fallbackName) while preserving file contents."
+            )
+        )
     }
 
     private static func shouldIgnoreMetadataPath(_ normalizedPath: String) -> Bool {
@@ -567,7 +680,9 @@ public enum ZipArchiveReader {
         if let last = trimmed.split(separator: "/").last {
             return String(last)
         }
-        return trimmed.isEmpty ? "(未命名条目)" : trimmed
+        return trimmed.isEmpty
+            ? AuraLocalizationContext.localized(zhHans: "(未命名条目)", en: "(Unnamed entry)")
+            : trimmed
     }
 
     private static func readUInt16LE(_ data: Data, at offset: Int) -> UInt16 {

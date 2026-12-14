@@ -21,45 +21,79 @@ public enum CursorRole: String, Codable, CaseIterable, Equatable, Hashable, Send
 
     public var displayName: String {
         switch self {
-        case .arrow: return "常规选择（箭头）"
-        case .help: return "帮助选择"
-        case .appStarting: return "后台运行"
-        case .wait: return "等待"
-        case .cross: return "精确选择"
-        case .ibeam: return "文本选择"
-        case .handwriting: return "手写"
-        case .no: return "不可用"
-        case .sizeNS: return "垂直调整"
-        case .sizeWE: return "水平调整"
-        case .sizeNWSE: return "对角线调整 1"
-        case .sizeNESW: return "对角线调整 2"
-        case .sizeAll: return "移动"
-        case .upArrow: return "候选选择"
-        case .hand: return "链接选择（手型）"
-        case .pin: return "位置选择"
-        case .person: return "人员选择"
+        case .arrow:
+            return AuraLocalizationContext.localized(zhHans: "常规选择（箭头）", en: "Normal Select (Arrow)")
+        case .help:
+            return AuraLocalizationContext.localized(zhHans: "帮助选择", en: "Help Select")
+        case .appStarting:
+            return AuraLocalizationContext.localized(zhHans: "后台运行", en: "Working in Background")
+        case .wait:
+            return AuraLocalizationContext.localized(zhHans: "等待", en: "Busy")
+        case .cross:
+            return AuraLocalizationContext.localized(zhHans: "精确选择", en: "Precision Select")
+        case .ibeam:
+            return AuraLocalizationContext.localized(zhHans: "文本选择", en: "Text Select")
+        case .handwriting:
+            return AuraLocalizationContext.localized(zhHans: "手写", en: "Handwriting")
+        case .no:
+            return AuraLocalizationContext.localized(zhHans: "不可用", en: "Unavailable")
+        case .sizeNS:
+            return AuraLocalizationContext.localized(zhHans: "垂直调整", en: "Vertical Resize")
+        case .sizeWE:
+            return AuraLocalizationContext.localized(zhHans: "水平调整", en: "Horizontal Resize")
+        case .sizeNWSE:
+            return AuraLocalizationContext.localized(zhHans: "对角线调整 1", en: "Diagonal Resize 1")
+        case .sizeNESW:
+            return AuraLocalizationContext.localized(zhHans: "对角线调整 2", en: "Diagonal Resize 2")
+        case .sizeAll:
+            return AuraLocalizationContext.localized(zhHans: "移动", en: "Move")
+        case .upArrow:
+            return AuraLocalizationContext.localized(zhHans: "候选选择", en: "Alternate Select")
+        case .hand:
+            return AuraLocalizationContext.localized(zhHans: "链接选择（手型）", en: "Link Select (Hand)")
+        case .pin:
+            return AuraLocalizationContext.localized(zhHans: "位置选择", en: "Location Select")
+        case .person:
+            return AuraLocalizationContext.localized(zhHans: "人员选择", en: "Person Select")
         }
     }
 
     public var shortBadgeName: String {
         switch self {
-        case .arrow: return "箭头"
-        case .help: return "帮助"
-        case .appStarting: return "后台"
-        case .wait: return "等待"
-        case .cross: return "十字"
-        case .ibeam: return "文本"
-        case .handwriting: return "手写"
-        case .no: return "禁止"
-        case .sizeNS: return "上下"
-        case .sizeWE: return "左右"
-        case .sizeNWSE: return "斜向1"
-        case .sizeNESW: return "斜向2"
-        case .sizeAll: return "移动"
-        case .upArrow: return "向上"
-        case .hand: return "手型"
-        case .pin: return "位置"
-        case .person: return "人员"
+        case .arrow:
+            return AuraLocalizationContext.localized(zhHans: "箭头", en: "Arrow")
+        case .help:
+            return AuraLocalizationContext.localized(zhHans: "帮助", en: "Help")
+        case .appStarting:
+            return AuraLocalizationContext.localized(zhHans: "后台", en: "Background")
+        case .wait:
+            return AuraLocalizationContext.localized(zhHans: "等待", en: "Busy")
+        case .cross:
+            return AuraLocalizationContext.localized(zhHans: "十字", en: "Cross")
+        case .ibeam:
+            return AuraLocalizationContext.localized(zhHans: "文本", en: "Text")
+        case .handwriting:
+            return AuraLocalizationContext.localized(zhHans: "手写", en: "Pen")
+        case .no:
+            return AuraLocalizationContext.localized(zhHans: "禁止", en: "No")
+        case .sizeNS:
+            return AuraLocalizationContext.localized(zhHans: "上下", en: "Resize V")
+        case .sizeWE:
+            return AuraLocalizationContext.localized(zhHans: "左右", en: "Resize H")
+        case .sizeNWSE:
+            return AuraLocalizationContext.localized(zhHans: "斜向1", en: "Diag 1")
+        case .sizeNESW:
+            return AuraLocalizationContext.localized(zhHans: "斜向2", en: "Diag 2")
+        case .sizeAll:
+            return AuraLocalizationContext.localized(zhHans: "移动", en: "Move")
+        case .upArrow:
+            return AuraLocalizationContext.localized(zhHans: "向上", en: "Up")
+        case .hand:
+            return AuraLocalizationContext.localized(zhHans: "手型", en: "Hand")
+        case .pin:
+            return AuraLocalizationContext.localized(zhHans: "位置", en: "Pin")
+        case .person:
+            return AuraLocalizationContext.localized(zhHans: "人员", en: "Person")
         }
     }
 
@@ -151,42 +185,68 @@ public enum CursorRole: String, Codable, CaseIterable, Equatable, Hashable, Send
     /// 底部操作栏“应用”按钮目标文案
     public var applyActionTitle: String {
         switch self {
-        case .arrow: return "应用到系统箭头"
-        case .ibeam: return "应用到系统文本光标"
-        case .hand: return "应用到系统手型光标"
-        case .wait: return "应用到系统等待光标"
-        case .appStarting: return "应用到系统后台运行光标"
-        case .help: return "应用到系统帮助光标"
-        case .cross: return "应用到系统十字光标"
-        case .no: return "应用到系统禁止光标"
-        case .sizeNS: return "应用到系统垂直调整光标"
-        case .sizeWE: return "应用到系统水平调整光标"
-        case .sizeNWSE: return "应用到系统对角线调整 1"
-        case .sizeNESW: return "应用到系统对角线调整 2"
-        case .sizeAll: return "应用到系统移动光标"
+        case .arrow:
+            return AuraLocalizationContext.localized(zhHans: "应用到系统箭头", en: "Apply to System Arrow")
+        case .ibeam:
+            return AuraLocalizationContext.localized(zhHans: "应用到系统文本光标", en: "Apply to System Text Cursor")
+        case .hand:
+            return AuraLocalizationContext.localized(zhHans: "应用到系统手型光标", en: "Apply to System Hand Cursor")
+        case .wait:
+            return AuraLocalizationContext.localized(zhHans: "应用到系统等待光标", en: "Apply to System Busy Cursor")
+        case .appStarting:
+            return AuraLocalizationContext.localized(zhHans: "应用到系统后台运行光标", en: "Apply to System Background Cursor")
+        case .help:
+            return AuraLocalizationContext.localized(zhHans: "应用到系统帮助光标", en: "Apply to System Help Cursor")
+        case .cross:
+            return AuraLocalizationContext.localized(zhHans: "应用到系统十字光标", en: "Apply to System Crosshair Cursor")
+        case .no:
+            return AuraLocalizationContext.localized(zhHans: "应用到系统禁止光标", en: "Apply to System Unavailable Cursor")
+        case .sizeNS:
+            return AuraLocalizationContext.localized(zhHans: "应用到系统垂直调整光标", en: "Apply to System Vertical Resize")
+        case .sizeWE:
+            return AuraLocalizationContext.localized(zhHans: "应用到系统水平调整光标", en: "Apply to System Horizontal Resize")
+        case .sizeNWSE:
+            return AuraLocalizationContext.localized(zhHans: "应用到系统对角线调整 1", en: "Apply to System Diagonal Resize 1")
+        case .sizeNESW:
+            return AuraLocalizationContext.localized(zhHans: "应用到系统对角线调整 2", en: "Apply to System Diagonal Resize 2")
+        case .sizeAll:
+            return AuraLocalizationContext.localized(zhHans: "应用到系统移动光标", en: "Apply to System Move Cursor")
         case .handwriting, .upArrow, .pin, .person:
-            return "macOS 无对应系统光标"
+            return AuraLocalizationContext.localized(zhHans: "macOS 无对应系统光标", en: "No Equivalent macOS System Cursor")
         }
     }
 
     /// 恢复单个角色时的按钮文案
     public var restoreActionTitle: String {
         switch self {
-        case .arrow: return "恢复系统箭头"
-        case .ibeam: return "恢复文本光标"
-        case .hand: return "恢复手型光标"
-        case .wait: return "恢复等待光标"
-        case .appStarting: return "恢复后台运行光标"
-        case .help: return "恢复帮助光标"
-        case .cross: return "恢复十字光标"
-        case .no: return "恢复禁止光标"
-        case .sizeNS: return "恢复垂直调整光标"
-        case .sizeWE: return "恢复水平调整光标"
-        case .sizeNWSE: return "恢复对角线调整 1"
-        case .sizeNESW: return "恢复对角线调整 2"
-        case .sizeAll: return "恢复移动光标"
+        case .arrow:
+            return AuraLocalizationContext.localized(zhHans: "恢复系统箭头", en: "Restore System Arrow")
+        case .ibeam:
+            return AuraLocalizationContext.localized(zhHans: "恢复文本光标", en: "Restore Text Cursor")
+        case .hand:
+            return AuraLocalizationContext.localized(zhHans: "恢复手型光标", en: "Restore Hand Cursor")
+        case .wait:
+            return AuraLocalizationContext.localized(zhHans: "恢复等待光标", en: "Restore Busy Cursor")
+        case .appStarting:
+            return AuraLocalizationContext.localized(zhHans: "恢复后台运行光标", en: "Restore Background Cursor")
+        case .help:
+            return AuraLocalizationContext.localized(zhHans: "恢复帮助光标", en: "Restore Help Cursor")
+        case .cross:
+            return AuraLocalizationContext.localized(zhHans: "恢复十字光标", en: "Restore Crosshair Cursor")
+        case .no:
+            return AuraLocalizationContext.localized(zhHans: "恢复禁止光标", en: "Restore Unavailable Cursor")
+        case .sizeNS:
+            return AuraLocalizationContext.localized(zhHans: "恢复垂直调整光标", en: "Restore Vertical Resize")
+        case .sizeWE:
+            return AuraLocalizationContext.localized(zhHans: "恢复水平调整光标", en: "Restore Horizontal Resize")
+        case .sizeNWSE:
+            return AuraLocalizationContext.localized(zhHans: "恢复对角线调整 1", en: "Restore Diagonal Resize 1")
+        case .sizeNESW:
+            return AuraLocalizationContext.localized(zhHans: "恢复对角线调整 2", en: "Restore Diagonal Resize 2")
+        case .sizeAll:
+            return AuraLocalizationContext.localized(zhHans: "恢复移动光标", en: "Restore Move Cursor")
         case .handwriting, .upArrow, .pin, .person:
-            return "恢复系统光标"
+            return AuraLocalizationContext.localized(zhHans: "恢复系统光标", en: "Restore System Cursor")
         }
     }
 

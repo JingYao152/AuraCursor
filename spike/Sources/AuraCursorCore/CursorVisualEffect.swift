@@ -35,54 +35,97 @@ public struct CursorVisualEffect: Codable, Equatable, Hashable, Sendable {
     public static let none = CursorVisualEffect(tintHex: nil, tintIntensity: 0.78, shadowOpacity: 0.0)
     public static let defaultShadowOpacity: Double = 0.42
 
-    public static let tintPresets: [CursorTintPreset] = [
-        CursorTintPreset(name: "钴蓝", hex: "#2F7CF6"),
-        CursorTintPreset(name: "矢量紫", hex: "#8B5CF6"),
-        CursorTintPreset(name: "翠绿", hex: "#22C55E"),
-        CursorTintPreset(name: "琥珀", hex: "#F59E0B"),
-        CursorTintPreset(name: "绯红", hex: "#EF4444"),
-        CursorTintPreset(name: "纯白", hex: "#FFFFFF"),
-        CursorTintPreset(name: "曜石", hex: "#14181F")
-    ]
+    public static var tintPresets: [CursorTintPreset] {
+        [
+            CursorTintPreset(
+                name: AuraLocalizationContext.localized(zhHans: "钴蓝", en: "Cobalt Blue"),
+                hex: "#2F7CF6"
+            ),
+            CursorTintPreset(
+                name: AuraLocalizationContext.localized(zhHans: "矢量紫", en: "Vector Violet"),
+                hex: "#8B5CF6"
+            ),
+            CursorTintPreset(
+                name: AuraLocalizationContext.localized(zhHans: "翠绿", en: "Emerald Green"),
+                hex: "#22C55E"
+            ),
+            CursorTintPreset(
+                name: AuraLocalizationContext.localized(zhHans: "琥珀", en: "Amber"),
+                hex: "#F59E0B"
+            ),
+            CursorTintPreset(
+                name: AuraLocalizationContext.localized(zhHans: "绯红", en: "Crimson"),
+                hex: "#EF4444"
+            ),
+            CursorTintPreset(
+                name: AuraLocalizationContext.localized(zhHans: "纯白", en: "Pure White"),
+                hex: "#FFFFFF"
+            ),
+            CursorTintPreset(
+                name: AuraLocalizationContext.localized(zhHans: "曜石", en: "Obsidian"),
+                hex: "#14181F"
+            )
+        ]
+    }
 
-    public static let stylePresets: [CursorVisualStylePreset] = [
-        CursorVisualStylePreset(
-            id: "original",
-            name: "还原原色",
-            subtitle: "移除着色与柔和阴影",
-            effect: .none
-        ),
-        CursorVisualStylePreset(
-            id: "cyber-cyan",
-            name: "赛博青光",
-            subtitle: "高通透青色光感 + 轻度投影",
-            effect: CursorVisualEffect(tintHex: "#06B6D4", tintIntensity: 0.82, shadowOpacity: 0.36)
-        ),
-        CursorVisualStylePreset(
-            id: "warm-amber",
-            name: "暖琥珀",
-            subtitle: "温暖琥珀金 + 柔和轮廓投影",
-            effect: CursorVisualEffect(tintHex: "#F59E0B", tintIntensity: 0.78, shadowOpacity: 0.38)
-        ),
-        CursorVisualStylePreset(
-            id: "high-contrast-yellow",
-            name: "护眼高对比黄",
-            subtitle: "深色背景高可见度 + 强阴影",
-            effect: CursorVisualEffect(tintHex: "#FACC15", tintIntensity: 0.90, shadowOpacity: 0.48)
-        ),
-        CursorVisualStylePreset(
-            id: "vector-violet",
-            name: "矢量柔光紫",
-            subtitle: "柔和紫罗兰 + 均衡立体投影",
-            effect: CursorVisualEffect(tintHex: "#8B5CF6", tintIntensity: 0.78, shadowOpacity: 0.42)
-        ),
-        CursorVisualStylePreset(
-            id: "obsidian-shadow",
-            name: "曜石投影",
-            subtitle: "保留原色纹理，仅增强深色投影",
-            effect: CursorVisualEffect(tintHex: nil, tintIntensity: 0.78, shadowOpacity: 0.50)
-        )
-    ]
+    public static var stylePresets: [CursorVisualStylePreset] {
+        [
+            CursorVisualStylePreset(
+                id: "original",
+                name: AuraLocalizationContext.localized(zhHans: "还原原色", en: "Original Colors"),
+                subtitle: AuraLocalizationContext.localized(
+                    zhHans: "移除着色与柔和阴影",
+                    en: "Remove tinting and soft drop shadow"
+                ),
+                effect: .none
+            ),
+            CursorVisualStylePreset(
+                id: "cyber-cyan",
+                name: AuraLocalizationContext.localized(zhHans: "赛博青光", en: "Cyber Cyan"),
+                subtitle: AuraLocalizationContext.localized(
+                    zhHans: "高通透青色光感 + 轻度投影",
+                    en: "Translucent cyan glow with light drop shadow"
+                ),
+                effect: CursorVisualEffect(tintHex: "#06B6D4", tintIntensity: 0.82, shadowOpacity: 0.36)
+            ),
+            CursorVisualStylePreset(
+                id: "warm-amber",
+                name: AuraLocalizationContext.localized(zhHans: "暖琥珀", en: "Warm Amber"),
+                subtitle: AuraLocalizationContext.localized(
+                    zhHans: "温暖琥珀金 + 柔和轮廓投影",
+                    en: "Warm amber gold with soft contour shadow"
+                ),
+                effect: CursorVisualEffect(tintHex: "#F59E0B", tintIntensity: 0.78, shadowOpacity: 0.38)
+            ),
+            CursorVisualStylePreset(
+                id: "high-contrast-yellow",
+                name: AuraLocalizationContext.localized(zhHans: "护眼高对比黄", en: "High-Contrast Yellow"),
+                subtitle: AuraLocalizationContext.localized(
+                    zhHans: "深色背景高可见度 + 强阴影",
+                    en: "High visibility on dark backgrounds with strong shadow"
+                ),
+                effect: CursorVisualEffect(tintHex: "#FACC15", tintIntensity: 0.90, shadowOpacity: 0.48)
+            ),
+            CursorVisualStylePreset(
+                id: "vector-violet",
+                name: AuraLocalizationContext.localized(zhHans: "矢量柔光紫", en: "Vector Soft Violet"),
+                subtitle: AuraLocalizationContext.localized(
+                    zhHans: "柔和紫罗兰 + 均衡立体投影",
+                    en: "Soft violet tint with balanced dimensional shadow"
+                ),
+                effect: CursorVisualEffect(tintHex: "#8B5CF6", tintIntensity: 0.78, shadowOpacity: 0.42)
+            ),
+            CursorVisualStylePreset(
+                id: "obsidian-shadow",
+                name: AuraLocalizationContext.localized(zhHans: "曜石投影", en: "Obsidian Shadow"),
+                subtitle: AuraLocalizationContext.localized(
+                    zhHans: "保留原色纹理，仅增强深色投影",
+                    en: "Keep original colors with a deeper dark shadow"
+                ),
+                effect: CursorVisualEffect(tintHex: nil, tintIntensity: 0.78, shadowOpacity: 0.50)
+            )
+        ]
+    }
 
     public init(
         tintHex: String? = nil,

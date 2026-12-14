@@ -13,19 +13,41 @@ public enum SvgError: Error, LocalizedError, Equatable {
     public var errorDescription: String? {
         switch self {
         case .fileTooLarge(let limitBytes):
-            return "SVG 文件超过安全上限（\(max(1, limitBytes / (1024 * 1024))) MB）"
+            let limitMB = max(1, limitBytes / (1024 * 1024))
+            return AuraLocalizationContext.localized(
+                zhHans: "SVG 文件超过安全上限（\(limitMB) MB）",
+                en: "SVG file exceeds the safety limit (\(limitMB) MB)"
+            )
         case .unsafeContent(let detail):
-            return "SVG 包含不安全内容（\(detail)），已拒绝导入"
+            return AuraLocalizationContext.localized(
+                zhHans: "SVG 包含不安全内容（\(detail)），已拒绝导入",
+                en: "SVG contains unsafe content (\(detail)) and was rejected"
+            )
         case .tooManyElements(let limit):
-            return "SVG 元素数量超过上限（最多 \(limit) 个）"
+            return AuraLocalizationContext.localized(
+                zhHans: "SVG 元素数量超过上限（最多 \(limit) 个）",
+                en: "SVG element count exceeds the limit (maximum \(limit))"
+            )
         case .nestingTooDeep(let limit):
-            return "SVG 分组嵌套层级过深（最多 \(limit) 层）"
+            return AuraLocalizationContext.localized(
+                zhHans: "SVG 分组嵌套层级过深（最多 \(limit) 层）",
+                en: "SVG group nesting is too deep (maximum \(limit) levels)"
+            )
         case .malformedXML(let detail):
-            return "SVG XML 解析失败：\(detail)"
+            return AuraLocalizationContext.localized(
+                zhHans: "SVG XML 解析失败：\(detail)",
+                en: "Failed to parse SVG XML: \(detail)"
+            )
         case .emptyGraphics:
-            return "该 SVG 未包含可渲染的矢量路径或图形"
+            return AuraLocalizationContext.localized(
+                zhHans: "该 SVG 未包含可渲染的矢量路径或图形",
+                en: "This SVG contains no renderable vector paths or shapes"
+            )
         case .renderFailed(let detail):
-            return "SVG 矢量光栅化失败：\(detail)"
+            return AuraLocalizationContext.localized(
+                zhHans: "SVG 矢量光栅化失败：\(detail)",
+                en: "Failed to rasterize SVG vector graphics: \(detail)"
+            )
         }
     }
 }
@@ -208,17 +230,29 @@ public enum SvgParser {
             throw SvgError.fileTooLarge(limitBytes: maxFileSize)
         }
         guard !data.isEmpty else {
-            throw SvgError.malformedXML("文件为空")
+            throw SvgError.malformedXML(
+                AuraLocalizationContext.localized(zhHans: "文件为空", en: "File is empty")
+            )
         }
 
         // 前置安全检查：拒绝 DTD/ENTITY（XXE 防护）与外部资源协议
         let rawString = String(decoding: data, as: UTF8.self)
         let lowered = rawString.lowercased()
         if lowered.contains("<!entity") || lowered.contains("<!doctype") {
-            throw SvgError.unsafeContent("禁止包含 DOCTYPE 或外部实体声明（XXE 防护）")
+            throw SvgError.unsafeContent(
+                AuraLocalizationContext.localized(
+                    zhHans: "禁止包含 DOCTYPE 或外部实体声明（XXE 防护）",
+                    en: "DOCTYPE and external entity declarations are disallowed (XXE protection)"
+                )
+            )
         }
         if lowered.contains("<script") || lowered.contains("<foreignobject") {
-            throw SvgError.unsafeContent("禁止包含 <script> 或 <foreignObject> 标签")
+            throw SvgError.unsafeContent(
+                AuraLocalizationContext.localized(
+                    zhHans: "禁止包含 <script> 或 <foreignObject> 标签",
+                    en: "<script> and <foreignObject> tags are disallowed"
+                )
+            )
         }
 
         let delegate = SvgXMLParserDelegate()
@@ -235,12 +269,19 @@ public enum SvgParser {
         if !ok {
             let line = parser.lineNumber
             let column = parser.columnNumber
-            let location = line > 0 ? "（第 \(line) 行，第 \(max(1, column)) 列）" : ""
+            let zhLocation = line > 0 ? "（第 \(line) 行，第 \(max(1, column)) 列）" : ""
+            let enLocation = line > 0 ? " (line \(line), column \(max(1, column)))" : ""
             let reason: String
             if let code = (parser.parserError as NSError?)?.code {
-                reason = "XML 语法不完整或标签未闭合\(location)，错误码 \(code)"
+                reason = AuraLocalizationContext.localized(
+                    zhHans: "XML 语法不完整或标签未闭合\(zhLocation)，错误码 \(code)",
+                    en: "Incomplete XML syntax or unclosed tag\(enLocation), error code \(code)"
+                )
             } else {
-                reason = "无效 XML 结构\(location)"
+                reason = AuraLocalizationContext.localized(
+                    zhHans: "无效 XML 结构\(zhLocation)",
+                    en: "Invalid XML structure\(enLocation)"
+                )
             }
             throw SvgError.malformedXML(reason)
         }
@@ -309,7 +350,12 @@ private final class SvgXMLParserDelegate: NSObject, XMLParserDelegate {
         let tag = localTagName(elementName).lowercased()
 
         if tag == "script" || tag == "foreignobject" {
-            fatalError = .unsafeContent("禁止包含 <\(tag)> 标签")
+            fatalError = .unsafeContent(
+                AuraLocalizationContext.localized(
+                    zhHans: "禁止包含 <\(tag)> 标签",
+                    en: "<\(tag)> tag is disallowed"
+                )
+            )
             parser.abortParsing()
             return
         }
@@ -319,19 +365,34 @@ private final class SvgXMLParserDelegate: NSObject, XMLParserDelegate {
             let key = rawKey.lowercased()
             let val = rawVal.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
             if key.hasPrefix("on") {
-                fatalError = .unsafeContent("禁止包含脚本事件属性 \(rawKey)")
+                fatalError = .unsafeContent(
+                    AuraLocalizationContext.localized(
+                        zhHans: "禁止包含脚本事件属性 \(rawKey)",
+                        en: "Script event attribute \(rawKey) is disallowed"
+                    )
+                )
                 parser.abortParsing()
                 return
             }
             if key == "href" || key == "xlink:href" || key == "src" {
                 if val.hasPrefix("http://") || val.hasPrefix("https://") || val.hasPrefix("file://") || val.hasPrefix("javascript:") || val.hasPrefix("data:") {
-                    fatalError = .unsafeContent("禁止包含外部或脚本资源引用（\(rawKey)）")
+                    fatalError = .unsafeContent(
+                        AuraLocalizationContext.localized(
+                            zhHans: "禁止包含外部或脚本资源引用（\(rawKey)）",
+                            en: "External or script resource references (\(rawKey)) are disallowed"
+                        )
+                    )
                     parser.abortParsing()
                     return
                 }
             }
             if val.contains("javascript:") {
-                fatalError = .unsafeContent("禁止包含 javascript: 引用")
+                fatalError = .unsafeContent(
+                    AuraLocalizationContext.localized(
+                        zhHans: "禁止包含 javascript: 引用",
+                        en: "javascript: references are disallowed"
+                    )
+                )
                 parser.abortParsing()
                 return
             }
@@ -554,7 +615,9 @@ private final class SvgXMLParserDelegate: NSObject, XMLParserDelegate {
 
     func buildDocument() throws -> SvgFile {
         guard rootFound else {
-            throw SvgError.malformedXML("缺少根元素 <svg>")
+            throw SvgError.malformedXML(
+                AuraLocalizationContext.localized(zhHans: "缺少根元素 <svg>", en: "Missing root <svg> element")
+            )
         }
         let hasDrawable = rootNodes.contains { $0.hasDrawableShape }
         guard hasDrawable else {
@@ -890,7 +953,12 @@ public enum SvgRenderer {
             space: CGColorSpaceCreateDeviceRGB(),
             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
         ) else {
-            throw SvgError.renderFailed("无法创建 CoreGraphics 渲染上下文")
+            throw SvgError.renderFailed(
+                AuraLocalizationContext.localized(
+                    zhHans: "无法创建 CoreGraphics 渲染上下文",
+                    en: "Failed to create CoreGraphics rendering context"
+                )
+            )
         }
 
         context.clear(CGRect(x: 0, y: 0, width: pixelWidth, height: pixelHeight))
@@ -917,7 +985,12 @@ public enum SvgRenderer {
         }
 
         guard let image = context.makeImage() else {
-            throw SvgError.renderFailed("无法生成矢量渲染图像")
+            throw SvgError.renderFailed(
+                AuraLocalizationContext.localized(
+                    zhHans: "无法生成矢量渲染图像",
+                    en: "Failed to generate rasterized vector image"
+                )
+            )
         }
         return image
     }

@@ -3,6 +3,9 @@ import CoreGraphics
 import Foundation
 import ImageIO
 import UniformTypeIdentifiers
+#if canImport(AuraCursorCore)
+import AuraCursorCore
+#endif
 
 typealias CGSConnectionID = Int32
 
@@ -85,13 +88,17 @@ struct RegisteredCursor {
     let images: [CGImage]
 }
 
-enum SpikeError: Error, CustomStringConvertible {
+enum SpikeError: Error, LocalizedError, CustomStringConvertible {
     case message(String)
 
     var description: String {
         switch self {
         case .message(let text): return text
         }
+    }
+
+    var errorDescription: String? {
+        description
     }
 }
 
@@ -156,8 +163,18 @@ final class CursorEngine {
             _ = try copy(key: primary)
             return RoleCGSProbeResult(key: primary, isReadable: true, errorMessage: nil)
         } catch {
-            return RoleCGSProbeResult(key: primary, isReadable: false, errorMessage: "\(error)")
+            return RoleCGSProbeResult(key: primary, isReadable: false, errorMessage: Self.errorText(error))
         }
+    }
+
+    private static func errorText(_ error: Error) -> String {
+        if let localized = (error as? LocalizedError)?.errorDescription, !localized.isEmpty {
+            return localized
+        }
+        return AuraLocalizationContext.localized(
+            zhHans: "底层光标引擎发生未知错误",
+            en: "An unexpected cursor engine error occurred"
+        )
     }
 
     private let cid: CGSConnectionID
@@ -177,7 +194,12 @@ final class CursorEngine {
             CGSGetRegisteredCursorDataSize(cid, buffer.baseAddress!, &byteCount)
         }
         guard sizeError == .success, byteCount > 0 else {
-            throw SpikeError.message("\(key): data size unavailable (error \(sizeError.rawValue), bytes \(byteCount))")
+            throw SpikeError.message(
+                AuraLocalizationContext.localized(
+                    zhHans: "\(key)：无法读取系统光标数据大小（错误码 \(sizeError.rawValue)，字节数 \(byteCount)）",
+                    en: "\(key): cursor data size unavailable (error \(sizeError.rawValue), bytes \(byteCount))"
+                )
+            )
         }
 
         var size = CGSize.zero
@@ -197,7 +219,12 @@ final class CursorEngine {
             )
         }
         guard copyError == .success, let owned = arrayRef?.takeRetainedValue() else {
-            throw SpikeError.message("\(key): copy failed (error \(copyError.rawValue))")
+            throw SpikeError.message(
+                AuraLocalizationContext.localized(
+                    zhHans: "\(key)：读取系统光标图像失败（错误码 \(copyError.rawValue)）",
+                    en: "\(key): failed to copy registered cursor images (error \(copyError.rawValue))"
+                )
+            )
         }
 
         var images: [CGImage] = []
@@ -207,7 +234,12 @@ final class CursorEngine {
             }
         }
         guard !images.isEmpty, frameCount > 0 else {
-            throw SpikeError.message("\(key): empty image array or frame count")
+            throw SpikeError.message(
+                AuraLocalizationContext.localized(
+                    zhHans: "\(key)：系统光标图像列表或帧数为空",
+                    en: "\(key): empty cursor image array or frame count"
+                )
+            )
         }
         return RegisteredCursor(
             key: key,
@@ -265,7 +297,12 @@ final class CursorEngine {
                     continue
                 }
                 // 防止已应用自定义光标但磁盘 PNG 被删时，误将当前自定义光标覆盖存为原始系统快照
-                throw SpikeError.message("\(key): 已有快照记录但 PNG 文件缺失，请先恢复该系统光标后再重新应用")
+                throw SpikeError.message(
+                    AuraLocalizationContext.localized(
+                        zhHans: "\(key): 已有快照记录但 PNG 文件缺失，请先恢复该系统光标后再重新应用",
+                        en: "\(key): snapshot record exists but PNG files are missing; restore this system cursor before applying again"
+                    )
+                )
             }
             do {
                 let cursor = try copy(key: key)
@@ -302,16 +339,26 @@ final class CursorEngine {
             if !missing.isEmpty {
                 let detail = missing.map { key in
                     if let err = keyErrors[key] {
-                        return "\(key) (\(err))"
+                        return "\(key) (\(Self.errorText(err)))"
                     }
                     return key
                 }.joined(separator: ", ")
-                throw SpikeError.message("snapshot failed for required key(s): \(detail)")
+                throw SpikeError.message(
+                    AuraLocalizationContext.localized(
+                        zhHans: "必需光标键快照创建失败：\(detail)",
+                        en: "Snapshot failed for required key(s): \(detail)"
+                    )
+                )
             }
         }
 
         guard !manifest.entries.isEmpty else {
-            throw SpikeError.message("no cursor could be snapshotted; refusing to continue")
+            throw SpikeError.message(
+                AuraLocalizationContext.localized(
+                    zhHans: "未能创建任何系统光标快照，已拒绝继续操作",
+                    en: "No system cursor could be snapshotted; refusing to continue"
+                )
+            )
         }
         if newlySnapshotted > 0 || !FileManager.default.fileExists(atPath: manifestURL.path) {
             let data = try JSONEncoder().encode(manifest)
@@ -370,7 +417,7 @@ final class CursorEngine {
                 connectionID: cid,
                 key: key,
                 isReadable: false,
-                errorMessage: "\(error)"
+                errorMessage: Self.errorText(error)
             )
         }
     }
@@ -459,8 +506,10 @@ final class CursorEngine {
               CGFloat(spriteSheet.width) == size.width,
               CGFloat(spriteSheet.height) == expectedHeight else {
             throw SpikeError.message(
-                "invalid sprite sheet: \(spriteSheet.width)x\(spriteSheet.height), " +
-                "\(frameCount) frame(s) at \(Int(size.width))x\(Int(size.height))"
+                AuraLocalizationContext.localized(
+                    zhHans: "光标帧表尺寸无效：\(spriteSheet.width)×\(spriteSheet.height)，共 \(frameCount) 帧，单帧预期 \(Int(size.width))×\(Int(size.height))",
+                    en: "Invalid cursor sprite sheet: \(spriteSheet.width)×\(spriteSheet.height) for \(frameCount) frame(s) at \(Int(size.width))×\(Int(size.height))"
+                )
             )
         }
 
@@ -469,7 +518,12 @@ final class CursorEngine {
         let reusedExistingSnapshot = snapshotDirectory != nil && hasValidSnapshot(at: targetSnapshotDir, key: key)
         if !reusedExistingSnapshot {
             guard allowSnapshotCreation else {
-                throw SpikeError.message("\(key): 当前角色已处于自定义状态但原始快照缺失，请先恢复该系统光标后再重新应用")
+                throw SpikeError.message(
+                    AuraLocalizationContext.localized(
+                        zhHans: "\(key): 当前角色已处于自定义状态但原始快照缺失，请先恢复该系统光标后再重新应用",
+                        en: "\(key): this role is already customized but its original snapshot is missing; restore the system cursor before applying again"
+                    )
+                )
             }
             try snapshot(keys: [key], to: targetSnapshotDir, requireAll: true)
         }
@@ -485,7 +539,12 @@ final class CursorEngine {
         // blue swapped; compensate once at the CGS boundary so previews and
         // restored snapshots keep their original colors.
         guard let displayImage = redBlueSwapped(spriteSheet) else {
-            throw SpikeError.message("cannot prepare cursor image")
+            throw SpikeError.message(
+                AuraLocalizationContext.localized(
+                    zhHans: "无法准备用于注册的光标图像",
+                    en: "Unable to prepare cursor image for registration"
+                )
+            )
         }
         let displayImages = [displayImage] + additionalSheets.compactMap(redBlueSwapped)
         try register(
@@ -525,7 +584,12 @@ final class CursorEngine {
 
     func applyTest(key: String, size: Int, hotspot: CGPoint, keep: Bool, hold: Int = 0) throws -> URL {
         guard size >= 16, let image = makeTestImage(size: size) else {
-            throw SpikeError.message("cannot create \(size)x\(size) test image")
+            throw SpikeError.message(
+                AuraLocalizationContext.localized(
+                    zhHans: "无法创建 \(size)×\(size) 测试光标图像",
+                    en: "Unable to create \(size)×\(size) test cursor image"
+                )
+            )
         }
         return try apply(key: key, image: image, hotspot: hotspot, keep: keep, hold: hold)
     }
@@ -643,8 +707,13 @@ final class CursorEngine {
         _ = CGSSetSystemDefinedCursor(cid, 0)
 
         if !errors.isEmpty {
-            let detail = errors.map { "\($0.0): \($0.1)" }.joined(separator: "; ")
-            throw SpikeError.message("failed to restore key(s): \(detail)")
+            let detail = errors.map { "\($0.0): \(Self.errorText($0.1))" }.joined(separator: "; ")
+            throw SpikeError.message(
+                AuraLocalizationContext.localized(
+                    zhHans: "恢复以下系统光标键失败：\(detail)",
+                    en: "Failed to restore cursor key(s): \(detail)"
+                )
+            )
         }
     }
 
@@ -754,7 +823,12 @@ final class CursorEngine {
             )
         }
         guard error == .success else {
-            throw SpikeError.message("\(key): register failed (error \(error.rawValue))")
+            throw SpikeError.message(
+                AuraLocalizationContext.localized(
+                    zhHans: "\(key)：注册系统光标失败（错误码 \(error.rawValue)）",
+                    en: "\(key): failed to register cursor (error \(error.rawValue))"
+                )
+            )
         }
 
         let activateError = name.withUnsafeMutableBufferPointer { buffer in
@@ -772,18 +846,33 @@ final class CursorEngine {
             1,
             nil
         ) else {
-            throw SpikeError.message("cannot create PNG destination \(url.path)")
+            throw SpikeError.message(
+                AuraLocalizationContext.localized(
+                    zhHans: "无法创建 PNG 输出文件：\(url.path)",
+                    en: "Unable to create PNG destination: \(url.path)"
+                )
+            )
         }
         CGImageDestinationAddImage(destination, image, nil)
         guard CGImageDestinationFinalize(destination) else {
-            throw SpikeError.message("cannot write PNG \(url.path)")
+            throw SpikeError.message(
+                AuraLocalizationContext.localized(
+                    zhHans: "无法写入 PNG 文件：\(url.path)",
+                    en: "Unable to write PNG file: \(url.path)"
+                )
+            )
         }
     }
 
     private func readPNG(_ url: URL) throws -> CGImage {
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
               let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
-            throw SpikeError.message("cannot read image \(url.path)")
+            throw SpikeError.message(
+                AuraLocalizationContext.localized(
+                    zhHans: "无法读取光标图像文件：\(url.path)",
+                    en: "Unable to read cursor image file: \(url.path)"
+                )
+            )
         }
         return image
     }
