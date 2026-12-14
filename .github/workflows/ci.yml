@@ -64,5 +64,12 @@ jobs:
           BUILD="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP_OUT/Contents/Info.plist")"
           [[ -n "$VERSION" && "$VERSION" != *'$('* ]]
           [[ -n "$BUILD" && "$BUILD" != *'$('* ]]
+          for lang in zh-Hans en; do
+            for tbl in Shell Sheets Controller; do
+              STRINGS_OUT="$APP_OUT/Contents/Resources/${lang}.lproj/${tbl}.strings"
+              [[ -f "$STRINGS_OUT" ]]
+              plutil -lint "$STRINGS_OUT" >/dev/null
+            done
+          done
           ZIP_NAME="AuraCursor-${VERSION}-b${BUILD}-macos.zip"
           (cd dist && shasum -a 256 -c "${ZIP_NAME}.sha256")

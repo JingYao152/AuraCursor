@@ -39,7 +39,7 @@ The web is full of gorgeous Windows animated cursor packs (`.cur` / `.ani`), mac
 ## 🚀 Getting Started
 
 ### 1. Download & Install
-AuraCursor is currently in **Public Beta**. Download the unsigned test build from [GitHub Releases (`v0.1-b2`)](https://github.com/JingYao152/AuraCursor/releases/tag/v0.1-b2) (see full changelog in [`docs/release-notes-v0.1-b2.md`](docs/release-notes-v0.1-b2.md)), or build it locally from source below. Future stable releases will add Apple notarization and **Homebrew Cask** distribution (template ready at [`packaging/homebrew/auracursor.rb`](packaging/homebrew/auracursor.rb)).
+AuraCursor is currently in **Public Beta**. Download the unsigned test build from [GitHub Releases (`v0.2-b1`)](https://github.com/JingYao152/AuraCursor/releases/tag/v0.2-b1) (see full bilingual changelog in [`docs/release-notes-v0.2-b1.md`](docs/release-notes-v0.2-b1.md)), or build it locally from source below. Future stable releases will add Apple notarization and **Homebrew Cask** distribution (template ready at [`packaging/homebrew/auracursor.rb`](packaging/homebrew/auracursor.rb)).
 
 > **System Requirements**: macOS 15.0 Sequoia or later (verified on Apple Silicon; not distributed on the Mac App Store because it uses private CoreGraphics cursor APIs). If macOS Gatekeeper blocks the unnotarized beta build on first launch, unzip and drag `AuraCursor.app` into `/Applications`, then run once in Terminal:
 > ```bash
@@ -72,7 +72,7 @@ AuraCursor is currently in **Public Beta**. Download the unsigned test build fro
 Requires **Xcode 16+** and [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`):
 
 ```bash
-# 1. Run core parser, security, and redacted-diagnostics unit tests (100+ tests)
+# 1. Run core parser, bilingual i18n, security, and redacted-diagnostics unit tests (126 tests)
 cd spike
 swift test --disable-sandbox
 

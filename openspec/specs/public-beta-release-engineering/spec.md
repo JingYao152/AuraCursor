@@ -12,19 +12,7 @@
 - **THEN** CI 工作流依次执行单元测试、XcodeGen、Debug 构建、`--unsigned` Release 归档、Hardened Runtime 精确核验与 SHA-256 校验；任一环节失败时工作流作业 MUST 以非零状态失败并标记该次检查未通过
 
 ### Requirement: 离线发布前 Preflight 校验脚本
-仓库 MUST 提供可执行脚本 `scripts/preflight-release.sh`，在完全离线且零额外依赖的条件下支持默认完整模式与 `--quick` 快速模式：
-1. **快速与完整模式共有检查**：
-   - `cd spike && swift test --disable-sandbox` 全部通过；
-   - 三类静态红线扫描（网络 API、TCC API、Info.plist/`app/project.yml` 权限键），扫描 Swift 源码时跳过纯单行 `//` 注释行；
-   - 第一段版本校验：`app/Info.plist` 保留 `$(MARKETING_VERSION)` / `$(CURRENT_PROJECT_VERSION)` / `$(MACOSX_DEPLOYMENT_TARGET)`，且可从 `app/project.yml` 解析有效版本号与最低系统版本；
-   - `packaging/homebrew/auracursor.rb` 存在、通过 `ruby -c` 语法校验，且版本与最低系统版本配置与 `app/project.yml` 一致；
-   - 文档一致性检查：`README.md`、`README.en.md` 与 `docs/release-checklist.md` 均存在且可读，不含过时的中英文三角色表述（“核心三角色”、`core three/3 roles`、`three core roles`）或带边界的 `v1.1`/`V1.1`（不误报 `v1.10`/`v1.1.0`），均包含 `scripts/preflight-release.sh`、`.github/workflows/ci.yml` 与 `packaging/homebrew/auracursor.rb` 指引，且 `README.md` 与 `README.en.md` 顶部前 20 行内分别包含精确整行双向语言切换条（`**简体中文** | [English](README.en.md)` 与 `[简体中文](README.md) | **English**`）。
-2. **完整模式额外检查**：
-   - 执行 `cd app && xcodegen generate` 与 Debug `xcodebuild`；
-   - 执行 `./scripts/release.sh --unsigned --skip-tests`；
-   - 执行 `codesign --verify --deep --strict` 与 Hardened Runtime `CodeDirectory` `runtime` 标志精确核验；
-   - 第二段版本校验：用 `/usr/libexec/PlistBuddy` 读取 `dist/AuraCursor.app/Contents/Info.plist` 展开值，断言与 `app/project.yml` 一致且不含 `$(...)`；
-   - 执行 `shasum -a 256 -c` 校验生成的 `.zip.sha256`。
+仓库 MUST 提供离线零依赖脚本 `scripts/preflight-release.sh`（默认完整模式与 `--quick`）：共有检查 MUST 覆盖单测、零网络/零 TCC 静态红线、`Info.plist`/`project.yml` 版本、Cask 语法与版本、`README.md`/`README.en.md`/`release-checklist.md` 一致性（双向切换条、必需路径、无过时词）及 `openspec/specs/` 零待填占位符；完整模式 MUST 额外校验 Debug 构建、`--unsigned` Hardened Runtime 归档、展开版本、6 张 `{zh-Hans,en}.lproj/*.strings` `plutil -lint` 与 `.zip.sha256`。
 
 #### Scenario: 开发者在本地离线运行完整模式或快速模式 preflight 脚本
 - **WHEN** 开发者在工作区根目录执行 `./scripts/preflight-release.sh` 或 `./scripts/preflight-release.sh --quick`
@@ -46,7 +34,7 @@
 - **THEN** 终端输出生成产物的路径、SHA-256 校验值以及可直接复制到 `packaging/homebrew/auracursor.rb` 的 `version` 与 `sha256` 更新片段
 
 ### Requirement: README 与发布检查清单对齐当前产品能力
-`README.md`、`README.en.md` 与 `docs/release-checklist.md` MUST 共同准确反映 AuraCursor 当前已实现的 Public Beta（`v0.1-b2`）能力（13 角色系统替换与实时重绑定、9 种输入格式导入与 `.cape` 导出、左手镜像、动画光标调速、CoreGraphics 非破坏性染色/柔光阴影、6 套离线视觉风格预设与整包/已应用角色原子批量调色及单步撤销、离线双主题入门包、按应用规则与已保存方案绑定及零权限本地应用搜索、浅深外观联动、零 TCC 自定义全局热键与方案级直达热键及双向冲突保护、菜单栏上一套方案速切），包含 QuickTime 等系统录屏/截图兼容性说明或核验项，以及完整的 CI（`.github/workflows/ci.yml`）、preflight 脚本（`scripts/preflight-release.sh`）与 Homebrew Cask（`packaging/homebrew/auracursor.rb`）入口；其中面向终端用户与开源开发者的双语首页 `README.md` 与 `README.en.md` MUST 在顶部徽章下方分别提供 `**简体中文** | [English](README.en.md)` 与 `[简体中文](README.md) | **English**` 双向语言切换入口，并完整覆盖 9 种输入格式细节（含 `.cur`/`.ani`/`Install.inf`/`.zip`/`.cape`/Xcursor/PNG/GIF/SVG 1x–3x 矢量渲染）、Live Cursor Playground 与像素级热点校准、动画 `0.5×–2.0×` 调速、`v0.1-b2` 下载与未公证包 `xattr -cr` 解隔离指引、安全底线、多帧动画光标（CoreGraphics 垂直 sprite strip）在截图/录屏与远程桌面下的已知限制及基于现有功能的规避建议、以及完整的本地构建与公证打包命令。
+`README.md`、`README.en.md` 与 `docs/release-checklist.md` MUST 共同准确反映当前 Public Beta（`v0.2-b1`）全部能力（13 角色替换与重绑定、9 种格式导入与 `.cape` 导出、热点校准、左手镜像、动画 `0.5×–2.0×` 调速、6 套离线风格预设与原子批量调色/撤销、离线入门包、按应用规则绑定方案与零权限本地应用搜索、浅深外观联动、全量中英双语界面与免重启三态语言切换、零 TCC 系统/方案直达热键），并包含顶部双向语言切换入口、`v0.2-b1` 下载与 `xattr -cr` 指引、多帧动画光标录屏/截图限制与规避建议，以及 CI、preflight 与 Homebrew Cask 入口。
 
 #### Scenario: 审阅 README 与 release-checklist 均无过时表述且包含完整工程化入口
 - **WHEN** 检索或审阅 `README.md`、`README.en.md` 与 `docs/release-checklist.md`
@@ -58,14 +46,14 @@
 
 #### Scenario: 审阅英文首页与双向语言切换入口
 - **WHEN** 海外 macOS 用户或开源开发者打开 `README.md` 或 `README.en.md`
-- **THEN** 可在顶部徽章下方直接通过双向语言切换入口在中英文首页间一键跳转，且 `README.en.md` 完整覆盖全部 9 种输入格式、离线入门包、13 角色、热键/配色/按应用规则、`v0.1-b2` 下载与 `xattr -cr`、安全底线、录屏已知限制及本地构建与公证打包命令
+- **THEN** 可在顶部徽章下方直接通过双向语言切换入口在中英文首页间一键跳转，且 `README.en.md` 完整覆盖全部 9 种输入格式、离线入门包、13 角色、热键/配色/按应用规则/双语实时切换、`v0.2-b1` 下载与 `xattr -cr`、安全底线、录屏已知限制及本地构建与公证打包命令
 
 ### Requirement: 发版说明与端到端回归剧本同步
-仓库 MUST 维护面向用户的 `docs/release-notes-v0.1-b2.md` 与端到端自动化验收剧本 `docs/e2e-computer-use-playbook.md`：`docs/release-notes-v0.1-b2.md` MUST 完整汇总自 `v0.1-b1` 以来的新增能力、稳定性加固、已知录屏/截图限制、升级指引（含未公证包 `xattr -cr` 与 Homebrew Cask 指引）及清晰的 SHA-256 待回填位置提示；`docs/e2e-computer-use-playbook.md` MUST 包含方案级直达热键、离线风格预设与批量调色/撤销、按应用规则绑定方案与本地应用搜索的端到端回归用例与双重断言。
+仓库 MUST 维护面向用户的对应版本发行说明（如 `docs/release-notes-v0.1-b2.md`、`docs/release-notes-v0.2-b1.md`）与端到端自动化验收剧本 `docs/e2e-computer-use-playbook.md`：当前版本发行说明 `docs/release-notes-v0.2-b1.md` MUST 以中英双语完整汇总新增能力、已知录屏/截图限制、升级指引（含 `xattr -cr` 与 Homebrew Cask 指引）及准确的 SHA-256 校验值；`docs/e2e-computer-use-playbook.md` MUST 包含方案级直达热键、离线风格预设与批量调色/撤销、按应用规则绑定方案与本地应用搜索的端到端回归用例。
 
-#### Scenario: 发版前查阅 Release Notes 与端到端验收剧本可直接执行验收与回填校验和
-- **WHEN** 维护者在发版筹备阶段查阅 `docs/release-notes-v0.1-b2.md` 与 `docs/e2e-computer-use-playbook.md`
-- **THEN** 能够按剧本逐条执行核心及新增高阶能力的 UI 与 CLI/JSON 双重断言回归，并在打包产出 `.zip.sha256` 后直接定位 `docs/release-notes-v0.1-b2.md` 中的 SHA-256 待回填区完成发布说明定稿
+#### Scenario: 发版前查阅 Release Notes 与端到端验收剧本可直接执行验收与核验校验和
+- **WHEN** 维护者在发版筹备阶段查阅当前版本 `docs/release-notes-v0.2-b1.md` 与 `docs/e2e-computer-use-playbook.md`
+- **THEN** 能够按剧本逐条执行核心及新增高阶能力的 UI 与 CLI/JSON 双重断言回归，并在打包产出 `.zip.sha256` 后在当前版本 Release Notes 中完成双语发布说明与 SHA-256 校验值定稿
 
 ### Requirement: OpenSpec 主规格元数据无待定占位符残留
 仓库 `openspec/specs/` 下所有已归档主规格的 `## Purpose` 与正文 MUST 具备准确完整的语义描述，不得残留归档工具自动生成的待定占位文本（`created by archiving change ... Update Purpose after archive`）。

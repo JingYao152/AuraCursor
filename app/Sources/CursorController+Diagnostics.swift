@@ -19,7 +19,7 @@ extension CursorController {
 
     func buildDiagnosticBundle() -> DiagnosticBundle {
         let info = Bundle.main.infoDictionary
-        let appVersion = (info?["CFBundleShortVersionString"] as? String) ?? "0.1"
+        let appVersion = (info?["CFBundleShortVersionString"] as? String) ?? "0.2"
         let buildNumber = (info?["CFBundleVersion"] as? String) ?? "1"
 
         #if arch(arm64)
