@@ -1,9 +1,3 @@
-# Homebrew Cask template for AuraCursor
-# Before publishing to a Homebrew Tap:
-# 1. Replace JingYao152 with your GitHub username or organization.
-# 2. Run `./scripts/release.sh` and replace `version` and `sha256` below with the printed values.
-# 3. Publish the GitHub Release with tag `v<VERSION>-b<BUILD>` (e.g. `v0.2-b1`) and verify with `brew audit --cask`.
-
 cask "auracursor" do
   version "0.2,1"
   sha256 "14760dd96d43188c2e12df89376ecad40078b347a90c43a8b64c83d2047b763b"
@@ -13,7 +7,22 @@ cask "auracursor" do
   desc "Offline native cursor studio for Windows, Cape, Xcursor, and SVG packs"
   homepage "https://github.com/JingYao152/AuraCursor"
 
-  depends_on macos: ">= :sequoia"
+  livecheck do
+    url :url
+    regex(/^v?(\d+(?:\.\d+)+)-b(\d+)$/i)
+    strategy :github_releases do |json, regex|
+      json.map do |release|
+        next if release["draft"]
+
+        match = release["tag_name"]&.match(regex)
+        next if match.blank?
+
+        "#{match[1]},#{match[2]}"
+      end
+    end
+  end
+
+  depends_on macos: :sequoia
 
   app "AuraCursor.app"
 
@@ -25,4 +34,10 @@ cask "auracursor" do
     "~/Library/Preferences/com.auracursor.app.plist",
     "~/Library/Saved Application State/com.auracursor.app.savedState",
   ]
+
+  caveats <<~EOS
+    AuraCursor Public Beta is currently ad-hoc signed (not yet Apple notarized).
+    If macOS Gatekeeper blocks the first launch, run once in Terminal:
+      xattr -cr /Applications/AuraCursor.app
+  EOS
 end
