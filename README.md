@@ -76,7 +76,7 @@
 需要 **Xcode 16+** 与 [XcodeGen](https://github.com/yonaskolb/XcodeGen)（`brew install xcodegen`）：
 
 ```bash
-# 1. 跑核心解析、双语国际化、安全与脱敏日志单元测试（126 项用例）
+# 1. 跑核心解析、双语国际化、安全与脱敏日志单元测试（129 项用例）
 cd spike
 swift test --disable-sandbox
 

@@ -219,6 +219,113 @@ final class AniFileTests: XCTestCase {
         assertThrows(.fileTooLarge(AniParser.maxFileSize + 1), try AniParser.parse(data))
     }
 
+    func testCGSAnimationClamperPassesThroughWithin24FrameLimit() throws {
+        let frames = (0..<12).map { idx in
+            makeCURFrame(color: (UInt8(idx * 10), 100, 200, 255))
+        }
+        let file = try AniParser.parse(makeANI(frames: frames, displayRate: 3, flags: 1))
+        let sheet = try file.makeSpriteSheet()
+        let clamped = CGSAnimationClamper.clampVerticalStrips(
+            images: [sheet.image],
+            frameCount: UInt(sheet.frameCount),
+            frameDuration: CGFloat(sheet.frameDuration)
+        )
+        XCTAssertEqual(clamped.frameCount, 12)
+        XCTAssertEqual(clamped.images.count, 1)
+        XCTAssertEqual(clamped.images[0].height, 12 * 32)
+        XCTAssertEqual(Double(clamped.frameDuration), sheet.frameDuration, accuracy: 0.0001)
+    }
+
+    func testCGSAnimationClamperDownsamples30FrameStripTo24PreservingTopOrderAndCycleDuration() throws {
+        let frames = (0..<30).map { idx in
+            makeCURFrame(color: (0, UInt8(idx * 8), UInt8(255 - idx * 8), 255))
+        }
+        let file = try AniParser.parse(makeANI(frames: frames, displayRate: 1, flags: 1))
+        let sheet1x = try file.makeSpriteSheet()
+        XCTAssertEqual(sheet1x.frameCount, 30)
+
+        // Construct a 2x companion strip (64 x 1920) to verify multi-scale clamping
+        let ctx2x = CGContext(
+            data: nil,
+            width: 64,
+            height: 64 * 30,
+            bitsPerComponent: 8,
+            bytesPerRow: 64 * 4,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        )!
+        ctx2x.draw(sheet1x.image, in: CGRect(x: 0, y: 0, width: 64, height: 64 * 30))
+        let sheet2x = ctx2x.makeImage()!
+
+        let clamped = CGSAnimationClamper.clampVerticalStrips(
+            images: [sheet1x.image, sheet2x],
+            frameCount: 30,
+            frameDuration: CGFloat(1.0 / 60.0)
+        )
+        XCTAssertEqual(clamped.frameCount, 24)
+        XCTAssertEqual(clamped.images.count, 2)
+        XCTAssertEqual(clamped.images[0].width, 32)
+        XCTAssertEqual(clamped.images[0].height, 24 * 32)
+        XCTAssertEqual(clamped.images[1].width, 64)
+        XCTAssertEqual(clamped.images[1].height, 24 * 64)
+        // Total cycle period (30 * 1/60 = 0.5s) must remain 24 * duration == 0.5s
+        XCTAssertEqual(Double(clamped.frameCount) * Double(clamped.frameDuration), 0.5, accuracy: 0.0001)
+
+        // Frame 0 (top of strip, y = 4) must keep frame 0 color (r=255, g=0, b=0)
+        let topPx = pixel(clamped.images[0], x: 4, y: 4)
+        XCTAssertEqual(topPx.r, 255)
+        XCTAssertEqual(topPx.g, 0)
+        // Last frame (dstIndex = 23 -> srcIndex = (23*30)/24 = 28 -> g = 28*8 = 224, r = 255-224 = 31)
+        let bottomPx = pixel(clamped.images[0], x: 4, y: 23 * 32 + 4)
+        XCTAssertEqual(bottomPx.r, 31)
+        XCTAssertEqual(bottomPx.g, 224)
+    }
+
+    func testCGSAnimationClamperHandlesGrayscaleColorSpaceAndNonUniformHoldProportions() throws {
+        // 1. Grayscale CGImage (non-.rgb colorSpace) must convert cleanly to RGBA without returning unclamped 30 frames
+        let grayCtx = CGContext(
+            data: nil,
+            width: 24,
+            height: 24 * 30,
+            bitsPerComponent: 8,
+            bytesPerRow: 24,
+            space: CGColorSpaceCreateDeviceGray(),
+            bitmapInfo: CGImageAlphaInfo.none.rawValue
+        )!
+        let grayStrip = grayCtx.makeImage()!
+        let grayClamped = CGSAnimationClamper.clampVerticalStrips(
+            images: [grayStrip],
+            frameCount: 30,
+            frameDuration: CGFloat(1.0 / 60.0)
+        )
+        XCTAssertEqual(grayClamped.frameCount, 24)
+        XCTAssertEqual(grayClamped.images[0].height, 24 * 24)
+
+        // 2. >24-step non-uniform .ani keeps relative hold ratio when makeSpriteSheet uses default 500-tick budget first
+        var frames: [Data] = [makeCURFrame(color: (0, 0, 255, 255))] // Step 0: long red pause (30 jiffies)
+        var rates: [UInt32] = [30]
+        for _ in 1..<26 {
+            frames.append(makeCURFrame(color: (255, 0, 0, 255))) // Steps 1..25: short blue steps (1 jiffy each)
+            rates.append(1)
+        }
+        let file = try AniParser.parse(makeANI(frames: frames, displayRate: 1, flags: 1, rate: rates))
+        let fullSheet = try file.makeSpriteSheet()
+        let clamped = CGSAnimationClamper.clampVerticalStrips(
+            images: [fullSheet.image],
+            frameCount: UInt(fullSheet.frameCount),
+            frameDuration: CGFloat(fullSheet.frameDuration)
+        )
+        XCTAssertEqual(clamped.frameCount, 24)
+        // Step 0 represents 30 / 55 (~54.5%) of the timeline, so at least 10 of the 24 output frames must remain red
+        var redFrameCount = 0
+        for idx in 0..<24 {
+            if pixel(clamped.images[0], x: 4, y: idx * 32 + 4).r > 200 {
+                redFrameCount += 1
+            }
+        }
+        XCTAssertGreaterThanOrEqual(redFrameCount, 10)
+    }
+
     private func assertThrows(
         _ expected: AniParseError,
         _ body: @autoclosure () throws -> AniFile,

@@ -589,3 +589,86 @@ public enum AniParser {
         ]
     }
 }
+
+/// macOS WindowServer `CGSRegisterCursorWithImages` 对动画光标存在 24 帧硬上限（>=25 帧固定返回 `CGError 1000`）。
+/// 该工具在 CGS 注册与系统快照恢复边界将超过 24 帧的纵向 sprite strip 等距重采样至 24 帧，并按比例放大单帧时长以保持总旋转周期恒定。
+public enum CGSAnimationClamper {
+    public static let maxRegisteredFrames: Int = 24
+
+    public static func effectiveRegisteredFrameCount(_ frameCount: UInt) -> UInt {
+        guard frameCount > 0 else { return 1 }
+        return min(frameCount, UInt(maxRegisteredFrames))
+    }
+
+    public static func clampVerticalStrips(
+        images: [CGImage],
+        frameCount: UInt,
+        frameDuration: CGFloat
+    ) -> (images: [CGImage], frameCount: UInt, frameDuration: CGFloat) {
+        let limit = UInt(maxRegisteredFrames)
+        guard frameCount > limit, !images.isEmpty else {
+            return (images, frameCount, frameDuration)
+        }
+
+        let srcFrames = Int(frameCount)
+        let dstFrames = maxRegisteredFrames
+        var resampledImages: [CGImage] = []
+        resampledImages.reserveCapacity(images.count)
+
+        for image in images {
+            guard srcFrames > 0,
+                  image.width > 0,
+                  image.height >= srcFrames,
+                  image.height % srcFrames == 0,
+                  let stripped = resampleStrip(image, sourceFrames: srcFrames, targetFrames: dstFrames) else {
+                return (images, frameCount, frameDuration)
+            }
+            resampledImages.append(stripped)
+        }
+
+        let adjustedDuration = frameDuration * CGFloat(frameCount) / CGFloat(limit)
+        return (resampledImages, limit, adjustedDuration)
+    }
+
+    private static func resampleStrip(
+        _ image: CGImage,
+        sourceFrames: Int,
+        targetFrames: Int
+    ) -> CGImage? {
+        let frameWidth = image.width
+        let frameHeight = image.height / sourceFrames
+        let outputHeight = frameHeight * targetFrames
+        let colorSpace = (image.colorSpace?.model == .rgb ? image.colorSpace : nil) ?? CGColorSpaceCreateDeviceRGB()
+        guard let context = CGContext(
+            data: nil,
+            width: frameWidth,
+            height: outputHeight,
+            bitsPerComponent: 8,
+            bytesPerRow: frameWidth * 4,
+            space: colorSpace,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else {
+            return nil
+        }
+        context.interpolationQuality = .none
+
+        for dstIndex in 0..<targetFrames {
+            let srcIndex = min(sourceFrames - 1, (dstIndex * sourceFrames) / targetFrames)
+            // CGImage.cropping 使用左上角原点（帧 0 位于 y = 0）
+            let cropRect = CGRect(
+                x: 0,
+                y: srcIndex * frameHeight,
+                width: frameWidth,
+                height: frameHeight
+            )
+            guard let subImage = image.cropping(to: cropRect) else { return nil }
+            // CGContext.draw 使用左下角原点，将帧 0 绘制在顶部以保持纵向 strip 顺序一致
+            let dstY = outputHeight - (dstIndex + 1) * frameHeight
+            context.draw(
+                subImage,
+                in: CGRect(x: 0, y: dstY, width: frameWidth, height: frameHeight)
+            )
+        }
+        return context.makeImage()
+    }
+}

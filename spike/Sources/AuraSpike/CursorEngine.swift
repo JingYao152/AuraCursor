@@ -64,9 +64,6 @@ private func CGSSetSystemDefinedCursor(
     _ cursor: Int32
 ) -> CGError
 
-@_silgen_name("CoreCursorUnregisterAll")
-private func CoreCursorUnregisterAll(_ cid: CGSConnectionID) -> CGError
-
 @_silgen_name("CoreCursorSet")
 private func CoreCursorSet(_ cid: CGSConnectionID, _ cursorID: Int32) -> CGError
 
@@ -546,14 +543,22 @@ final class CursorEngine {
                 )
             )
         }
-        let displayImages = [displayImage] + additionalSheets.compactMap(redBlueSwapped)
+        let rawDisplayImages = [displayImage] + additionalSheets.compactMap(redBlueSwapped)
+        let clamped = CGSAnimationClamper.clampVerticalStrips(
+            images: rawDisplayImages,
+            frameCount: frameCount,
+            frameDuration: CGFloat(frameDuration)
+        )
+        let displayImages = clamped.images
+        let effectiveFrameCount = clamped.frameCount
+        let effectiveFrameDuration = clamped.frameDuration
         try register(
             key: key,
             images: displayImages,
             size: size,
             hotspot: hotspot,
-            frameCount: frameCount,
-            frameDuration: CGFloat(frameDuration)
+            frameCount: effectiveFrameCount,
+            frameDuration: effectiveFrameDuration
         )
         if refresh {
             refreshCursor()
@@ -565,11 +570,11 @@ final class CursorEngine {
         let readback = try copy(key: key)
         let sameSize = readback.size == size
         let sameHotspot = readback.hotspot == hotspot
-        let sameFrames = readback.frameCount == frameCount
+        let sameFrames = readback.frameCount == effectiveFrameCount
         print(
             "readback \(key): size=\(sameSize ? "ok" : "mismatch") " +
             "hotspot=\(sameHotspot ? "ok" : "mismatch") " +
-            "frames=\(sameFrames ? "ok" : "mismatch (\(readback.frameCount) != \(frameCount))")"
+            "frames=\(sameFrames ? "ok" : "mismatch (\(readback.frameCount) != \(effectiveFrameCount))")"
         )
         applied = true
 
@@ -617,7 +622,8 @@ final class CursorEngine {
     }
 
     private func resetCoreCursors() {
-        _ = CoreCursorUnregisterAll(cid)
+        // 注意：不可调用 `CoreCursorUnregisterAll(cid)`，否则会将 WindowServer 中全部 10 个
+        // `com.apple.cursor.*` 系统角色（手型/十字/禁止/后台/帮助/5 个缩放移动角色）一并注销为 1007。
         for index in 0..<44 {
             _ = CoreCursorSet(cid, Int32(index))
         }
@@ -664,16 +670,24 @@ final class CursorEngine {
                     succeededKeys.append(key)
                     continue
                 }
-                let images = try entry.images.map { name in
+                let rawImages = try entry.images.map { name in
                     try readPNG(directory.appendingPathComponent(name))
                 }
+                let clamped = CGSAnimationClamper.clampVerticalStrips(
+                    images: rawImages,
+                    frameCount: entry.frameCount,
+                    frameDuration: CGFloat(entry.frameDuration)
+                )
+                let images = clamped.images
+                let restoreFrameCount = clamped.frameCount
+                let restoreFrameDuration = clamped.frameDuration
                 try register(
                     key: key,
                     images: images,
                     size: CGSize(width: entry.width, height: entry.height),
                     hotspot: CGPoint(x: entry.hotspotX, y: entry.hotspotY),
-                    frameCount: entry.frameCount,
-                    frameDuration: CGFloat(entry.frameDuration)
+                    frameCount: restoreFrameCount,
+                    frameDuration: restoreFrameDuration
                 )
                 print("restored \(key)")
                 succeededKeys.append(key)

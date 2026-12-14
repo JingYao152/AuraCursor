@@ -583,9 +583,13 @@ final class CursorController: ObservableObject {
         )
 
         if !openURLs.isEmpty {
-            importFiles(openURLs)
-            if arguments.contains("--apply") {
-                apply()
+            let shouldApplyAfterImport = arguments.contains("--apply")
+            importFiles(openURLs, promptOnDuplicate: !shouldApplyAfterImport) { [weak self] in
+                guard let self else { return }
+                if shouldApplyAfterImport {
+                    self.apply()
+                }
+                self.scheduleStartupFrontmostAppEvaluation()
             }
         } else {
             if sessionState.hasAcknowledgedFirstLaunchDisclosure != true {
@@ -815,7 +819,7 @@ final class CursorController: ObservableObject {
         return true
     }
 
-    func importFiles(_ urls: [URL]) {
+    func importFiles(_ urls: [URL], promptOnDuplicate: Bool = true, onComplete: (() -> Void)? = nil) {
         guard !urls.isEmpty else { return }
         activeImportTask?.cancel()
         activeImportTask = nil
@@ -833,7 +837,15 @@ final class CursorController: ObservableObject {
 
         let singleInput = urls.count == 1
         activeImportTask = Task { [weak self] in
-            await self?.processImportQueueAsync(urls, singleInputBatch: singleInput)
+            await self?.processImportQueueAsync(
+                urls,
+                singleInputBatch: singleInput,
+                promptOnDuplicate: promptOnDuplicate
+            )
+            guard !Task.isCancelled, let self else { return }
+            if self.pendingSchemeSelection == nil && self.duplicateRequest == nil {
+                onComplete?()
+            }
         }
     }
 
@@ -1345,7 +1357,11 @@ final class CursorController: ObservableObject {
         }
     }
 
-    private func processImportQueueAsync(_ urls: [URL], singleInputBatch: Bool) async {
+    private func processImportQueueAsync(
+        _ urls: [URL],
+        singleInputBatch: Bool,
+        promptOnDuplicate: Bool = true
+    ) async {
         var index = 0
         while index < urls.count {
             if Task.isCancelled { return }
@@ -1457,7 +1473,7 @@ final class CursorController: ObservableObject {
                 importCapeFileIntoBatch(url)
             } else {
                 if singleInputBatch {
-                    if let imported = importSingleFile(url, promptOnDuplicate: true) {
+                    if let imported = importSingleFile(url, promptOnDuplicate: promptOnDuplicate) {
                         item = imported
                         if duplicateRequest == nil, let entry = library.entry(id: imported.id) {
                             autoApplyAfterImportIfEnabled(entries: [entry])
@@ -1935,6 +1951,7 @@ final class CursorController: ObservableObject {
             if let latest = library.entries.last {
                 selectEntry(latest)
             }
+            scheduleStartupFrontmostAppEvaluation()
             return
         }
 
@@ -1987,6 +2004,16 @@ final class CursorController: ObservableObject {
         }
         if !notices.isEmpty {
             lifecycleNotice = notices.joined(separator: " ")
+        }
+        scheduleStartupFrontmostAppEvaluation()
+    }
+
+    private func scheduleStartupFrontmostAppEvaluation() {
+        // 延后至 AppDelegate.applicationDidFinishLaunching 完成激活判定后再评估当前前台应用：
+        // - 交互式启动（AuraCursor 成为前台）：跳过覆盖，保持用户全局基线；
+        // - 后台启动 / 登录项静默启动 / macOS 15 协作式焦点抑制：立即命中当前前台应用规则。
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in
+            self?.reEvaluateCurrentFrontmostApp()
         }
     }
 
@@ -2241,6 +2268,7 @@ final class CursorController: ObservableObject {
                 let sheet = try file.makeSpriteSheet(speedMultiplier: cursor.animationSpeed)
                 let flippedSheet = maybeFlip(sheet.image, frameCount: sheet.frameCount)
                 let extras = [engine.scaled(flippedSheet, factor: 2)].compactMap { $0 }
+                let registeredFrames = CGSAnimationClamper.effectiveRegisteredFrameCount(UInt(sheet.frameCount))
                 _ = try engine.apply(
                     key: key,
                     spriteSheet: flippedSheet,
@@ -2261,7 +2289,7 @@ final class CursorController: ObservableObject {
                         entryID: cursor.id,
                         size: logicalSize,
                         hotspot: hotspot,
-                        frameCount: UInt(sheet.frameCount)
+                        frameCount: registeredFrames
                     ),
                     nil
                 )

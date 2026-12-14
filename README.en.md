@@ -80,7 +80,7 @@ AuraCursor is currently in **Public Beta**. Install via either option:
 Requires **Xcode 16+** and [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`):
 
 ```bash
-# 1. Run core parser, bilingual i18n, security, and redacted-diagnostics unit tests (126 tests)
+# 1. Run core parser, bilingual i18n, security, and redacted-diagnostics unit tests (129 tests)
 cd spike
 swift test --disable-sandbox
 
