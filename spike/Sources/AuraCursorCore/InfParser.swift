@@ -47,11 +47,20 @@ public enum InfParserError: Error, LocalizedError, Equatable {
     public var errorDescription: String? {
         switch self {
         case .fileTooLarge(let bytes):
-            return "Install.inf 文件过大（\(bytes) 字节），超过 1 MB 安全上限"
+            return AuraLocalizationContext.localized(
+                zhHans: "Install.inf 文件过大（\(bytes) 字节），超过 1 MB 安全上限",
+                en: "Install.inf file is too large (\(bytes) bytes), exceeding the 1 MB safety limit"
+            )
         case .emptyContent:
-            return "Install.inf 内容为空，无法解析指针方案"
+            return AuraLocalizationContext.localized(
+                zhHans: "Install.inf 内容为空，无法解析指针方案",
+                en: "Install.inf is empty and cannot be parsed into a cursor scheme"
+            )
         case .noValidSchemes:
-            return "无法从 Install.inf 中识别出有效的指针方案或角色文件映射"
+            return AuraLocalizationContext.localized(
+                zhHans: "无法从 Install.inf 中识别出有效的指针方案或角色文件映射",
+                en: "No valid cursor scheme or role mappings could be identified in Install.inf"
+            )
         }
     }
 }
@@ -59,13 +68,18 @@ public enum InfParserError: Error, LocalizedError, Equatable {
 public enum InfParser {
     public static let maxFileSize = 1_048_576 // 1 MB
 
-    public static func parse(_ data: Data, fallbackSchemeName: String = "未命名方案") throws -> InfParseResult {
+    public static func parse(_ data: Data, fallbackSchemeName: String? = nil) throws -> InfParseResult {
         guard data.count <= maxFileSize else {
             throw InfParserError.fileTooLarge(data.count)
         }
         guard !data.isEmpty else {
             throw InfParserError.emptyContent
         }
+
+        let resolvedFallback = fallbackSchemeName?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let effectiveFallbackName = (resolvedFallback?.isEmpty == false)
+            ? resolvedFallback!
+            : AuraLocalizationContext.localized(zhHans: "未命名方案", en: "Untitled Scheme")
 
         let decoded = decodeText(data)
         let lines = decoded.text
@@ -78,7 +92,12 @@ public enum InfParser {
         var currentSection: String?
         var globalWarnings: [String] = []
         if decoded.usedFallback {
-            globalWarnings.append("Install.inf 编码不明确，已按 \(decoded.encodingName) 回退解析，如名称乱码可忽略。")
+            globalWarnings.append(
+                AuraLocalizationContext.localized(
+                    zhHans: "Install.inf 编码不明确，已按 \(decoded.encodingName) 回退解析，如名称乱码可忽略。",
+                    en: "Install.inf encoding was ambiguous; parsed using \(decoded.encodingName) fallback. Ignore any garbled display names."
+                )
+            )
         }
 
         var ignoredCommandSections: Set<String> = []
@@ -107,8 +126,14 @@ public enum InfParser {
         }
 
         if !ignoredCommandSections.isEmpty {
-            let list = ignoredCommandSections.sorted().joined(separator: "、")
-            globalWarnings.append("已安全忽略非指针映射段（\(list)），未执行任何安装或注册表操作。")
+            let separator = AuraLocalizationContext.localized(zhHans: "、", en: ", ")
+            let list = ignoredCommandSections.sorted().joined(separator: separator)
+            globalWarnings.append(
+                AuraLocalizationContext.localized(
+                    zhHans: "已安全忽略非指针映射段（\(list)），未执行任何安装或注册表操作。",
+                    en: "Safely ignored non-cursor sections (\(list)); no installation or registry operations were executed."
+                )
+            )
         }
 
         let strings = parseStrings(sections["strings"] ?? [])
@@ -124,7 +149,7 @@ public enum InfParser {
                     line,
                     strings: strings,
                     curDirValue: curDirValue,
-                    fallbackName: fallbackSchemeName,
+                    fallbackName: effectiveFallbackName,
                     index: schemes.count
                 ) else { continue }
 
@@ -139,7 +164,7 @@ public enum InfParser {
             if let fallbackScheme = parseFallbackSchemeFromStrings(
                 strings: strings,
                 curDirValue: curDirValue,
-                fallbackName: fallbackSchemeName
+                fallbackName: effectiveFallbackName
             ) {
                 schemes.append(fallbackScheme)
             }
@@ -331,14 +356,24 @@ public enum InfParser {
         var references: [InfRoleReference] = []
         var warnings: [String] = []
         if !isReadableName(rawSchemeName) {
-            warnings.append("方案名称无法解码或为空，已回退为“\(schemeName)”。")
+            warnings.append(
+                AuraLocalizationContext.localized(
+                    zhHans: "方案名称无法解码或为空，已回退为“\(schemeName)”。",
+                    en: "Scheme name was empty or unreadable; fell back to \"\(schemeName)\"."
+                )
+            )
         }
 
         for (slotIndex, rawEntry) in rawSlots.enumerated() {
             let trimmed = unquote(rawEntry).trimmingCharacters(in: .whitespacesAndNewlines)
             guard !trimmed.isEmpty else { continue }
             guard let role = CursorRole.fromSchemeSlot(slotIndex) else {
-                warnings.append("忽略超出标准范围的槽位 #\(slotIndex + 1)：\(trimmed)")
+                warnings.append(
+                    AuraLocalizationContext.localized(
+                        zhHans: "忽略超出标准范围的槽位 #\(slotIndex + 1)：\(trimmed)",
+                        en: "Ignored out-of-range scheme slot #\(slotIndex + 1): \(trimmed)"
+                    )
+                )
                 continue
             }
             let normalized = normalizeRelativeReference(trimmed, curDirValue: curDirValue)
@@ -384,7 +419,12 @@ public enum InfParser {
             id: "0-\(schemeName)",
             name: schemeName,
             references: references.sorted { $0.role.priority < $1.role.priority },
-            warnings: ["未找到标准 Schemes 注册段，已从 [Strings] 角色键回退识别。"]
+            warnings: [
+                AuraLocalizationContext.localized(
+                    zhHans: "未找到标准 Schemes 注册段，已从 [Strings] 角色键回退识别。",
+                    en: "No standard Schemes registry section found; fell back to role keys in [Strings]."
+                )
+            ]
         )
     }
 

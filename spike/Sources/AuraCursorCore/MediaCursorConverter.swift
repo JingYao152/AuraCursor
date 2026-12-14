@@ -14,19 +14,37 @@ public enum MediaConvertError: Error, LocalizedError, Equatable {
     public var errorDescription: String? {
         switch self {
         case .empty:
-            return "图片文件为空"
+            return AuraLocalizationContext.localized(zhHans: "图片文件为空", en: "Image file is empty")
         case .fileTooLarge(let bytes):
-            return "图片文件超过 10 MB 限制（\(bytes) 字节）"
+            return AuraLocalizationContext.localized(
+                zhHans: "图片文件超过 10 MB 限制（\(bytes) 字节）",
+                en: "Image file exceeds the 10 MB limit (\(bytes) bytes)"
+            )
         case .unsupportedMedia:
-            return "无法识别为有效的 PNG 或 GIF 图片"
+            return AuraLocalizationContext.localized(
+                zhHans: "无法识别为有效的 PNG 或 GIF 图片",
+                en: "Not recognized as a valid PNG or GIF image"
+            )
         case .tooManyFrames(let count):
-            return "GIF 帧数超过上限（\(count)，最多 200 帧）"
+            return AuraLocalizationContext.localized(
+                zhHans: "GIF 帧数超过上限（\(count)，最多 200 帧）",
+                en: "GIF frame count exceeds the limit (\(count); maximum 200 frames)"
+            )
         case .imageTooLarge(let width, let height):
-            return "图片尺寸超过 1024 px 限制（\(width)×\(height)）"
+            return AuraLocalizationContext.localized(
+                zhHans: "图片尺寸超过 1024 px 限制（\(width)×\(height)）",
+                en: "Image dimensions exceed the 1024 px limit (\(width)×\(height))"
+            )
         case .decodeFailed:
-            return "无法解码或缩放图片像素"
+            return AuraLocalizationContext.localized(
+                zhHans: "无法解码或缩放图片像素",
+                en: "Failed to decode or scale image pixels"
+            )
         case .encodedOutputTooLarge(let bytes):
-            return "转换后的光标文件超过 10 MB 限制（\(bytes) 字节）"
+            return AuraLocalizationContext.localized(
+                zhHans: "转换后的光标文件超过 10 MB 限制（\(bytes) 字节）",
+                en: "Converted cursor file exceeds the 10 MB limit (\(bytes) bytes)"
+            )
         }
     }
 }
@@ -102,7 +120,10 @@ public enum MediaCursorConverter {
                 fileName: "\(safeBase).cur",
                 data: curData,
                 isAnimated: false,
-                sourceNote: "已从 PNG/GIF 转换（建议校准热点）"
+                sourceNote: AuraLocalizationContext.localized(
+                    zhHans: "已从 PNG/GIF 转换（建议校准热点）",
+                    en: "Converted from PNG/GIF (hotspot calibration recommended)"
+                )
             )
         } else {
             let targetCanvas = scaledDimensions(width: maxSourceWidth, height: maxSourceHeight, maxEdge: animatedMaxEdge)
@@ -128,7 +149,10 @@ public enum MediaCursorConverter {
                 fileName: "\(safeBase).ani",
                 data: aniData,
                 isAnimated: true,
-                sourceNote: "已从 GIF 转换（建议校准热点）"
+                sourceNote: AuraLocalizationContext.localized(
+                    zhHans: "已从 GIF 转换（建议校准热点）",
+                    en: "Converted from GIF (hotspot calibration recommended)"
+                )
             )
         }
     }

@@ -15,7 +15,10 @@ public struct AccessibilityPointerConflict: Equatable, Sendable {
     }
 
     public var summaryMessage: String {
-        "检测到系统“辅助功能 → 显示 → 指针”配置了自定义颜色，这可能导致自定义光标仅在 Dock 悬停时生效。建议在系统设置中点击“还原颜色”后重新检测。"
+        AuraLocalizationContext.localized(
+            zhHans: "检测到系统“辅助功能 → 显示 → 指针”配置了自定义颜色，这可能导致自定义光标仅在 Dock 悬停时生效。建议在系统设置中点击“还原颜色”后重新检测。",
+            en: "Custom pointer colors are configured in System Settings → Accessibility → Display → Pointer, which may restrict custom cursors to Dock hover only. Click \"Reset Colors\" in System Settings and check again."
+        )
     }
 }
 

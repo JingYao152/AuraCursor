@@ -15,23 +15,47 @@ public enum XcursorError: Error, LocalizedError, Equatable {
     public var errorDescription: String? {
         switch self {
         case .empty:
-            return "Xcursor 文件为空"
+            return AuraLocalizationContext.localized(zhHans: "Xcursor 文件为空", en: "Xcursor file is empty")
         case .fileTooLarge(let bytes):
-            return "Xcursor 文件超过 20 MB 限制（\(bytes) 字节）"
+            return AuraLocalizationContext.localized(
+                zhHans: "Xcursor 文件超过 20 MB 限制（\(bytes) 字节）",
+                en: "Xcursor file exceeds the 20 MB limit (\(bytes) bytes)"
+            )
         case .notXcursor:
-            return "这不是有效的 Linux Xcursor 二进制文件（缺少 Xcur 魔数）"
+            return AuraLocalizationContext.localized(
+                zhHans: "这不是有效的 Linux Xcursor 二进制文件（缺少 Xcur 魔数）",
+                en: "Not a valid Linux Xcursor binary (missing Xcur magic header)"
+            )
         case .truncated(let context):
-            return "Xcursor 数据被截断：\(context)"
+            return AuraLocalizationContext.localized(
+                zhHans: "Xcursor 数据被截断：\(context)",
+                en: "Xcursor data is truncated: \(context)"
+            )
         case .tooManyEntries(let count):
-            return "Xcursor 条目或帧数超过安全上限（\(count)）"
+            return AuraLocalizationContext.localized(
+                zhHans: "Xcursor 条目或帧数超过安全上限（\(count)）",
+                en: "Xcursor entry or frame count exceeds the safety limit (\(count))"
+            )
         case .pixelBudgetExceeded:
-            return "Xcursor 总解码像素超过安全预算上限（64M 像素）"
+            return AuraLocalizationContext.localized(
+                zhHans: "Xcursor 总解码像素超过安全预算上限（64M 像素）",
+                en: "Total decoded Xcursor pixels exceed the 64M pixel safety budget"
+            )
         case .invalidImage(let reason):
-            return "Xcursor 图像块无效：\(reason)"
+            return AuraLocalizationContext.localized(
+                zhHans: "Xcursor 图像块无效：\(reason)",
+                en: "Invalid Xcursor image chunk: \(reason)"
+            )
         case .encodedOutputTooLarge(let bytes):
-            return "转换后的光标文件超过 10 MB 限制（\(bytes) 字节）"
+            return AuraLocalizationContext.localized(
+                zhHans: "转换后的光标文件超过 10 MB 限制（\(bytes) 字节）",
+                en: "Converted cursor file exceeds the 10 MB limit (\(bytes) bytes)"
+            )
         case .noValidCursors:
-            return "Xcursor 目录或文件中未找到任何有效光标"
+            return AuraLocalizationContext.localized(
+                zhHans: "Xcursor 目录或文件中未找到任何有效光标",
+                en: "No valid cursors found in Xcursor file or folder"
+            )
         }
     }
 }
@@ -123,19 +147,27 @@ public enum XcursorParser {
         guard !data.isEmpty else { throw XcursorError.empty }
         guard data.count <= maxFileBytes else { throw XcursorError.fileTooLarge(data.count) }
         guard looksLikeXcursor(data) else { throw XcursorError.notXcursor }
-        guard data.count >= 16 else { throw XcursorError.truncated("文件头不足 16 字节") }
+        guard data.count >= 16 else {
+            throw XcursorError.truncated(
+                AuraLocalizationContext.localized(zhHans: "文件头不足 16 字节", en: "Header is shorter than 16 bytes")
+            )
+        }
 
         let headerSize = Int(readUInt32LE(data, at: 4))
         let ntoc = Int(readUInt32LE(data, at: 12))
         guard headerSize >= 16, headerSize <= data.count else {
-            throw XcursorError.truncated("文件头长度无效")
+            throw XcursorError.truncated(
+                AuraLocalizationContext.localized(zhHans: "文件头长度无效", en: "Invalid header length")
+            )
         }
         guard ntoc > 0, ntoc <= maxTocEntries else {
             throw XcursorError.tooManyEntries(ntoc)
         }
         guard let tocBytes = ntoc.multipliedReportingOverflow(by: 12).overflow ? nil : ntoc * 12,
               headerSize + tocBytes <= data.count else {
-            throw XcursorError.truncated("TOC 目录表被截断")
+            throw XcursorError.truncated(
+                AuraLocalizationContext.localized(zhHans: "TOC 目录表被截断", en: "TOC table is truncated")
+            )
         }
 
         let tocEnd = headerSize + tocBytes
@@ -151,7 +183,9 @@ public enum XcursorParser {
 
             guard type == imageChunkType else { continue }
             guard position >= tocEnd, position + 36 <= data.count else {
-                throw XcursorError.truncated("图像块头越界")
+                throw XcursorError.truncated(
+                    AuraLocalizationContext.localized(zhHans: "图像块头越界", en: "Image chunk header out of bounds")
+                )
             }
 
             let chunkHeader = Int(readUInt32LE(data, at: position))
@@ -165,7 +199,12 @@ public enum XcursorParser {
             let delayMs = readUInt32LE(data, at: position + 32)
 
             guard width > 0, height > 0, width <= maxImageEdge, height <= maxImageEdge else {
-                throw XcursorError.invalidImage("尺寸超限（\(width)×\(height)）")
+                throw XcursorError.invalidImage(
+                    AuraLocalizationContext.localized(
+                        zhHans: "尺寸超限（\(width)×\(height)）",
+                        en: "Dimensions out of bounds (\(width)×\(height))"
+                    )
+                )
             }
             let pixelCount = width * height
             totalPixels += pixelCount
@@ -176,13 +215,20 @@ public enum XcursorParser {
             let pixelBytes = pixelCount * 4
             let pixelStart = position + chunkHeader
             guard pixelStart <= data.count, pixelBytes <= data.count - pixelStart else {
-                throw XcursorError.truncated("图像像素区被截断")
+                throw XcursorError.truncated(
+                    AuraLocalizationContext.localized(zhHans: "图像像素区被截断", en: "Image pixel payload is truncated")
+                )
             }
 
             // 防御不同起始偏移但字节区间重叠的放大攻击
             let chunkRange = position..<(pixelStart + pixelBytes)
             guard !occupiedRanges.contains(where: { $0.overlaps(chunkRange) }) else {
-                throw XcursorError.invalidImage("检测到重复或重叠的 TOC 块区间")
+                throw XcursorError.invalidImage(
+                    AuraLocalizationContext.localized(
+                        zhHans: "检测到重复或重叠的 TOC 块区间",
+                        en: "Duplicate or overlapping TOC chunk ranges detected"
+                    )
+                )
             }
             occupiedRanges.append(chunkRange)
 
@@ -211,7 +257,9 @@ public enum XcursorParser {
                       shouldInterpolate: true,
                       intent: .defaultIntent
                   ) else {
-                throw XcursorError.invalidImage("无法构造 CGImage")
+                throw XcursorError.invalidImage(
+                    AuraLocalizationContext.localized(zhHans: "无法构造 CGImage", en: "Failed to construct image")
+                )
             }
 
             let groupKey = subtype > 0 ? subtype : max(width, height)
@@ -369,14 +417,26 @@ public enum XcursorThemeImporter {
             let resolvedPath = resolvedURL.path
 
             guard resolvedPath.hasPrefix(rootPrefix) else {
-                skipped.append((name: item.name, reason: "已拦截：符号链接指向主题目录之外"))
+                skipped.append((
+                    name: item.name,
+                    reason: AuraLocalizationContext.localized(
+                        zhHans: "已拦截：符号链接指向主题目录之外",
+                        en: "Blocked: symbolic link points outside the theme directory"
+                    )
+                ))
                 continue
             }
 
             // 检查目标是否为真实存在的普通文件（拒绝循环符号链接、目录、FIFO/socket/设备）
             var targetIsDir: ObjCBool = false
             guard fm.fileExists(atPath: resolvedPath, isDirectory: &targetIsDir) else {
-                skipped.append((name: item.name, reason: "已跳过：符号链接失效或存在循环链接"))
+                skipped.append((
+                    name: item.name,
+                    reason: AuraLocalizationContext.localized(
+                        zhHans: "已跳过：符号链接失效或存在循环链接",
+                        en: "Skipped: broken or circular symbolic link"
+                    )
+                ))
                 continue
             }
             if targetIsDir.boolValue {
@@ -384,11 +444,21 @@ public enum XcursorThemeImporter {
             }
             let values = try? resolvedURL.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
             guard values?.isRegularFile == true else {
-                skipped.append((name: item.name, reason: "已跳过：非普通文件"))
+                skipped.append((
+                    name: item.name,
+                    reason: AuraLocalizationContext.localized(
+                        zhHans: "已跳过：非普通文件",
+                        en: "Skipped: not a regular file"
+                    )
+                ))
                 continue
             }
             if let fileSize = values?.fileSize, fileSize > XcursorParser.maxFileBytes {
-                skipped.append((name: item.name, reason: XcursorError.fileTooLarge(fileSize).errorDescription ?? "文件过大"))
+                skipped.append((
+                    name: item.name,
+                    reason: XcursorError.fileTooLarge(fileSize).errorDescription
+                        ?? AuraLocalizationContext.localized(zhHans: "文件过大", en: "File is too large")
+                ))
                 continue
             }
 
@@ -406,7 +476,8 @@ public enum XcursorThemeImporter {
                 let converted = try XcursorParser.parseAndConvert(data, sourceName: item.name, role: item.role)
                 imported.append(converted)
             } catch {
-                let reason = (error as? LocalizedError)?.errorDescription ?? "\(error)"
+                let reason = (error as? LocalizedError)?.errorDescription
+                    ?? AuraLocalizationContext.localized(zhHans: "无法解析光标文件", en: "Failed to parse cursor file")
                 skipped.append((name: item.name, reason: reason))
             }
         }

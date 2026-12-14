@@ -16,23 +16,47 @@ public enum CurParseError: Error, LocalizedError, Equatable {
     public var errorDescription: String? {
         switch self {
         case .fileTooLarge(let bytes):
-            return "光标文件超过 10 MB 限制（\(bytes) 字节）"
+            return AuraLocalizationContext.localized(
+                zhHans: "光标文件超过 10 MB 限制（\(bytes) 字节）",
+                en: "Cursor file exceeds the 10 MB limit (\(bytes) bytes)"
+            )
         case .empty:
-            return "文件为空"
+            return AuraLocalizationContext.localized(zhHans: "文件为空", en: "File is empty")
         case .notCursor:
-            return "这不是有效的 Windows 光标文件"
+            return AuraLocalizationContext.localized(
+                zhHans: "这不是有效的 Windows 光标文件",
+                en: "Not a valid Windows cursor file"
+            )
         case .tooManyEntries(let count):
-            return "光标条目过多（\(count)）"
+            return AuraLocalizationContext.localized(
+                zhHans: "光标条目过多（\(count)）",
+                en: "Too many cursor entries (\(count))"
+            )
         case .invalidDirectory:
-            return "光标目录损坏或长度字段不正确"
+            return AuraLocalizationContext.localized(
+                zhHans: "光标目录损坏或长度字段不正确",
+                en: "Cursor directory is corrupted or has an invalid length field"
+            )
         case .invalidEntry(let reason):
-            return "光标条目损坏：\(reason)"
+            return AuraLocalizationContext.localized(
+                zhHans: "光标条目损坏：\(reason)",
+                en: "Corrupted cursor entry: \(reason)"
+            )
         case .imageTooLarge(let width, let height):
-            return "光标图像超过 1024 px 限制（\(width)×\(height)）"
+            return AuraLocalizationContext.localized(
+                zhHans: "光标图像超过 1024 px 限制（\(width)×\(height)）",
+                en: "Cursor image exceeds the 1024 px limit (\(width)×\(height))"
+            )
         case .unsupportedImage(let reason):
-            return "暂不支持这种光标图像：\(reason)"
+            return AuraLocalizationContext.localized(
+                zhHans: "暂不支持这种光标图像：\(reason)",
+                en: "Unsupported cursor image: \(reason)"
+            )
         case .imageDecodeFailed:
-            return "无法解码光标图像"
+            return AuraLocalizationContext.localized(
+                zhHans: "无法解码光标图像",
+                en: "Failed to decode cursor image"
+            )
         }
     }
 }
@@ -171,7 +195,12 @@ public enum CurParser {
                   imageOffset >= directoryEnd,
                   imageOffset <= data.count,
                   byteCount <= data.count - imageOffset else {
-                throw CurParseError.invalidEntry("图像偏移或长度越界")
+                throw CurParseError.invalidEntry(
+                    AuraLocalizationContext.localized(
+                        zhHans: "图像偏移或长度越界",
+                        en: "Image offset or length out of bounds"
+                    )
+                )
             }
             entries.append(Entry(
                 hotspotX: hotspotX,
@@ -249,7 +278,12 @@ public enum CurParser {
         var reader = ByteReader(data: data)
         let headerSize = Int(try reader.readUInt32())
         guard headerSize >= 40, headerSize <= data.count else {
-            throw CurParseError.invalidEntry("BITMAPINFOHEADER 长度无效")
+            throw CurParseError.invalidEntry(
+                AuraLocalizationContext.localized(
+                    zhHans: "BITMAPINFOHEADER 长度无效",
+                    en: "Invalid BITMAPINFOHEADER size"
+                )
+            )
         }
 
         let rawWidth = try reader.readInt32()
@@ -264,7 +298,12 @@ public enum CurParser {
         _ = try reader.readUInt32() // important colors
 
         guard rawWidth > 0, rawHeight != 0, planes == 1, compression == 0 else {
-            throw CurParseError.unsupportedImage("只支持未压缩的 DIB 光标")
+            throw CurParseError.unsupportedImage(
+                AuraLocalizationContext.localized(
+                    zhHans: "只支持未压缩的 DIB 光标",
+                    en: "Only uncompressed DIB cursors are supported"
+                )
+            )
         }
 
         let width = Int(rawWidth)
@@ -272,7 +311,12 @@ public enum CurParser {
         let topDown = rawHeight < 0
         let height = absoluteHeight >= 2 ? absoluteHeight / 2 : absoluteHeight
         guard width > 0, height > 0 else {
-            throw CurParseError.invalidEntry("图像尺寸无效")
+            throw CurParseError.invalidEntry(
+                AuraLocalizationContext.localized(
+                    zhHans: "图像尺寸无效",
+                    en: "Invalid image dimensions"
+                )
+            )
         }
         guard width <= maxImageEdge, height <= maxImageEdge else {
             throw CurParseError.imageTooLarge(width: width, height: height)
@@ -285,11 +329,21 @@ public enum CurParser {
         if bitCount <= 8 {
             let paletteCount = colorsUsed == 0 ? (1 << bitCount) : Int(colorsUsed)
             guard paletteCount > 0, paletteCount <= 256 else {
-                throw CurParseError.invalidEntry("调色板长度无效")
+                throw CurParseError.invalidEntry(
+                    AuraLocalizationContext.localized(
+                        zhHans: "调色板长度无效",
+                        en: "Invalid color palette length"
+                    )
+                )
             }
             let paletteBytes = paletteCount * 4
             guard headerSize + paletteBytes <= data.count else {
-                throw CurParseError.invalidEntry("调色板被截断")
+                throw CurParseError.invalidEntry(
+                    AuraLocalizationContext.localized(
+                        zhHans: "调色板被截断",
+                        en: "Truncated color palette"
+                    )
+                )
             }
             palette.reserveCapacity(paletteCount)
             for index in 0..<paletteCount {
@@ -310,7 +364,12 @@ public enum CurParser {
         guard pixelOffset <= data.count,
               xorSize <= data.count - pixelOffset,
               andSize <= data.count - pixelOffset - xorSize else {
-            throw CurParseError.invalidEntry("像素数据被截断")
+            throw CurParseError.invalidEntry(
+                AuraLocalizationContext.localized(
+                    zhHans: "像素数据被截断",
+                    en: "Truncated pixel data"
+                )
+            )
         }
 
         var hasUsefulAlpha = false
@@ -368,7 +427,12 @@ public enum CurParser {
                         index = Int((byte >> (7 - (x % 8))) & 1)
                     }
                     guard index < palette.count else {
-                        throw CurParseError.invalidEntry("调色板索引越界")
+                        throw CurParseError.invalidEntry(
+                            AuraLocalizationContext.localized(
+                                zhHans: "调色板索引越界",
+                                en: "Color palette index out of bounds"
+                            )
+                        )
                     }
                     let color = palette[index]
                     r = color.r
@@ -438,7 +502,12 @@ private struct ByteReader {
 
     mutating func readUInt8() throws -> UInt8 {
         guard offset < data.count else {
-            throw CurParseError.invalidEntry("数据被截断")
+            throw CurParseError.invalidEntry(
+                AuraLocalizationContext.localized(
+                    zhHans: "数据被截断",
+                    en: "Unexpected end of data"
+                )
+            )
         }
         let value = data[data.startIndex + offset]
         offset += 1
@@ -465,7 +534,12 @@ private struct ByteReader {
 
     mutating func readBytes(_ count: Int) throws -> Data {
         guard count >= 0, count <= remaining else {
-            throw CurParseError.invalidEntry("数据被截断")
+            throw CurParseError.invalidEntry(
+                AuraLocalizationContext.localized(
+                    zhHans: "数据被截断",
+                    en: "Unexpected end of data"
+                )
+            )
         }
         let start = data.startIndex + offset
         offset += count

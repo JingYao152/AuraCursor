@@ -8,10 +8,14 @@ public enum AppRuleActionMode: String, Codable, Equatable, Sendable, CaseIterabl
 
     public var displayName: String {
         switch self {
-        case .fallbackToSystem: return "自动回退系统默认"
-        case .applyEntry: return "切换为指定光标"
-        case .applyPack: return "切换为指定指针包"
-        case .applyScheme: return "切换为已保存方案"
+        case .fallbackToSystem:
+            return AuraLocalizationContext.localized(zhHans: "自动回退系统默认", en: "Fallback to System Default")
+        case .applyEntry:
+            return AuraLocalizationContext.localized(zhHans: "切换为指定光标", en: "Switch to Specific Cursor")
+        case .applyPack:
+            return AuraLocalizationContext.localized(zhHans: "切换为指定指针包", en: "Switch to Specific Pack")
+        case .applyScheme:
+            return AuraLocalizationContext.localized(zhHans: "切换为已保存方案", en: "Switch to Saved Scheme")
         }
     }
 }
@@ -110,22 +114,43 @@ public struct AppCursorRule: Codable, Identifiable, Equatable, Sendable {
     public var actionSummary: String {
         switch mode {
         case .fallbackToSystem:
-            return "自动回退系统默认"
+            return AuraLocalizationContext.localized(
+                zhHans: "自动回退系统默认",
+                en: "Fallback to System Default"
+            )
         case .applyEntry:
             if let label = targetLabel, !label.isEmpty {
-                return "切换光标：\(label)"
+                return AuraLocalizationContext.localized(
+                    zhHans: "切换光标：\(label)",
+                    en: "Switch Cursor: \(label)"
+                )
             }
-            return "切换为指定光标（未指定）"
+            return AuraLocalizationContext.localized(
+                zhHans: "切换为指定光标（未指定）",
+                en: "Switch to Specific Cursor (Unassigned)"
+            )
         case .applyPack:
             if let label = targetLabel, !label.isEmpty {
-                return "切换指针包：\(label)"
+                return AuraLocalizationContext.localized(
+                    zhHans: "切换指针包：\(label)",
+                    en: "Switch Pack: \(label)"
+                )
             }
-            return "切换为指定指针包（未指定）"
+            return AuraLocalizationContext.localized(
+                zhHans: "切换为指定指针包（未指定）",
+                en: "Switch to Specific Pack (Unassigned)"
+            )
         case .applyScheme:
             if let label = targetLabel, !label.isEmpty {
-                return "切换方案：\(label)"
+                return AuraLocalizationContext.localized(
+                    zhHans: "切换方案：\(label)",
+                    en: "Switch Scheme: \(label)"
+                )
             }
-            return "切换为已保存方案（未指定）"
+            return AuraLocalizationContext.localized(
+                zhHans: "切换为已保存方案（未指定）",
+                en: "Switch to Saved Scheme (Unassigned)"
+            )
         }
     }
 }
@@ -162,33 +187,35 @@ public struct AppCursorRulePreset: Identifiable, Equatable, Sendable {
         self.defaultMode = defaultMode
     }
 
-    public static let recommended: [AppCursorRulePreset] = [
-        AppCursorRulePreset(
-            bundleIdentifier: "com.microsoft.rdc.macos",
-            appName: "Windows App / Remote Desktop",
-            category: "远程桌面"
-        ),
-        AppCursorRulePreset(
-            bundleIdentifier: "com.parallels.desktop.console",
-            appName: "Parallels Desktop",
-            category: "虚拟机"
-        ),
-        AppCursorRulePreset(
-            bundleIdentifier: "com.vmware.fusion",
-            appName: "VMware Fusion",
-            category: "虚拟机"
-        ),
-        AppCursorRulePreset(
-            bundleIdentifier: "com.figma.Desktop",
-            appName: "Figma",
-            category: "设计软件"
-        ),
-        AppCursorRulePreset(
-            bundleIdentifier: "org.blenderfoundation.blender",
-            appName: "Blender",
-            category: "3D 设计"
-        )
-    ]
+    public static var recommended: [AppCursorRulePreset] {
+        [
+            AppCursorRulePreset(
+                bundleIdentifier: "com.microsoft.rdc.macos",
+                appName: "Windows App / Remote Desktop",
+                category: AuraLocalizationContext.localized(zhHans: "远程桌面", en: "Remote Desktop")
+            ),
+            AppCursorRulePreset(
+                bundleIdentifier: "com.parallels.desktop.console",
+                appName: "Parallels Desktop",
+                category: AuraLocalizationContext.localized(zhHans: "虚拟机", en: "Virtual Machine")
+            ),
+            AppCursorRulePreset(
+                bundleIdentifier: "com.vmware.fusion",
+                appName: "VMware Fusion",
+                category: AuraLocalizationContext.localized(zhHans: "虚拟机", en: "Virtual Machine")
+            ),
+            AppCursorRulePreset(
+                bundleIdentifier: "com.figma.Desktop",
+                appName: "Figma",
+                category: AuraLocalizationContext.localized(zhHans: "设计软件", en: "Design Tool")
+            ),
+            AppCursorRulePreset(
+                bundleIdentifier: "org.blenderfoundation.blender",
+                appName: "Blender",
+                category: AuraLocalizationContext.localized(zhHans: "3D 设计", en: "3D Design")
+            )
+        ]
+    }
 }
 
 public enum AppCursorRuleEngine {

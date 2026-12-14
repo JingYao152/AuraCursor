@@ -23,37 +23,62 @@ public struct BuiltinStarterPack: Identifiable, Sendable {
 }
 
 public enum BuiltinStarterPacks {
-    public static let light = makePack(
+    private static let lightCursors = makeCursors(
         id: "aura-studio-light",
-        name: "Aura Studio Light",
-        schemeName: "内置浅色矢量",
-        subtitle: "纯白高对比指针，适配深色或彩色壁纸",
         fill: "#FFFFFF",
         stroke: "#14181F",
         accent: "#2F7CF6"
     )
 
-    public static let dark = makePack(
+    private static let darkCursors = makeCursors(
         id: "aura-studio-dark",
-        name: "Aura Studio Dark",
-        schemeName: "内置深色矢量",
-        subtitle: "曜石深色指针，适配浅色与高亮度工作区",
         fill: "#14181F",
         stroke: "#FFFFFF",
         accent: "#8B5CF6"
     )
 
-    public static let all: [BuiltinStarterPack] = [light, dark]
+    public static var light: BuiltinStarterPack {
+        BuiltinStarterPack(
+            id: "aura-studio-light",
+            name: "Aura Studio Light",
+            schemeName: AuraLocalizationContext.localized(
+                zhHans: "内置浅色矢量",
+                en: "Built-in Light Vector"
+            ),
+            subtitle: AuraLocalizationContext.localized(
+                zhHans: "纯白高对比指针，适配深色或彩色壁纸",
+                en: "Crisp white high-contrast pointers for dark or colorful wallpapers"
+            ),
+            cursors: lightCursors
+        )
+    }
 
-    private static func makePack(
+    public static var dark: BuiltinStarterPack {
+        BuiltinStarterPack(
+            id: "aura-studio-dark",
+            name: "Aura Studio Dark",
+            schemeName: AuraLocalizationContext.localized(
+                zhHans: "内置深色矢量",
+                en: "Built-in Dark Vector"
+            ),
+            subtitle: AuraLocalizationContext.localized(
+                zhHans: "曜石深色指针，适配浅色与高亮度工作区",
+                en: "Obsidian dark pointers for bright and light-mode workspaces"
+            ),
+            cursors: darkCursors
+        )
+    }
+
+    public static var all: [BuiltinStarterPack] {
+        [light, dark]
+    }
+
+    private static func makeCursors(
         id: String,
-        name: String,
-        schemeName: String,
-        subtitle: String,
         fill: String,
         stroke: String,
         accent: String
-    ) -> BuiltinStarterPack {
+    ) -> [BuiltinStarterCursor] {
         let arrowSVG = """
         <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" data-hotspot-x="4" data-hotspot-y="3">
           <path d="M 4 3 L 4 25 L 10 19 L 14.5 28 L 18 26.2 L 13.5 17.5 L 22 17.5 Z" fill="\(fill)" stroke="\(stroke)" stroke-width="1.8" stroke-linejoin="round"/>
@@ -92,18 +117,12 @@ public enum BuiltinStarterPacks {
         """
 
         let prefix = id == "aura-studio-light" ? "aura-light" : "aura-dark"
-        return BuiltinStarterPack(
-            id: id,
-            name: name,
-            schemeName: schemeName,
-            subtitle: subtitle,
-            cursors: [
-                BuiltinStarterCursor(packID: id, role: .arrow, fileName: "\(prefix)-arrow.svg", svgMarkup: arrowSVG),
-                BuiltinStarterCursor(packID: id, role: .ibeam, fileName: "\(prefix)-ibeam.svg", svgMarkup: ibeamSVG),
-                BuiltinStarterCursor(packID: id, role: .hand, fileName: "\(prefix)-hand.svg", svgMarkup: handSVG),
-                BuiltinStarterCursor(packID: id, role: .cross, fileName: "\(prefix)-cross.svg", svgMarkup: crossSVG),
-                BuiltinStarterCursor(packID: id, role: .sizeAll, fileName: "\(prefix)-move.svg", svgMarkup: moveSVG)
-            ]
-        )
+        return [
+            BuiltinStarterCursor(packID: id, role: .arrow, fileName: "\(prefix)-arrow.svg", svgMarkup: arrowSVG),
+            BuiltinStarterCursor(packID: id, role: .ibeam, fileName: "\(prefix)-ibeam.svg", svgMarkup: ibeamSVG),
+            BuiltinStarterCursor(packID: id, role: .hand, fileName: "\(prefix)-hand.svg", svgMarkup: handSVG),
+            BuiltinStarterCursor(packID: id, role: .cross, fileName: "\(prefix)-cross.svg", svgMarkup: crossSVG),
+            BuiltinStarterCursor(packID: id, role: .sizeAll, fileName: "\(prefix)-move.svg", svgMarkup: moveSVG)
+        ]
     }
 }

@@ -17,27 +17,57 @@ public enum AniParseError: Error, LocalizedError, Equatable {
     public var errorDescription: String? {
         switch self {
         case .fileTooLarge(let bytes):
-            return "动画光标超过 10 MB 限制（\(bytes) 字节）"
+            return AuraLocalizationContext.localized(
+                zhHans: "动画光标超过 10 MB 限制（\(bytes) 字节）",
+                en: "Animated cursor exceeds the 10 MB limit (\(bytes) bytes)"
+            )
         case .empty:
-            return "文件为空"
+            return AuraLocalizationContext.localized(zhHans: "文件为空", en: "File is empty")
         case .notAni:
-            return "这不是有效的 Windows 动画光标（需要 RIFF/ACON 格式）"
+            return AuraLocalizationContext.localized(
+                zhHans: "这不是有效的 Windows 动画光标（需要 RIFF/ACON 格式）",
+                en: "Not a valid Windows animated cursor (RIFF/ACON format required)"
+            )
         case .truncated(let context):
-            return "动画光标数据被截断：\(context)"
+            return AuraLocalizationContext.localized(
+                zhHans: "动画光标数据被截断：\(context)",
+                en: "Animated cursor data is truncated: \(context)"
+            )
         case .invalidHeader(let reason):
-            return "动画光标头损坏：\(reason)"
+            return AuraLocalizationContext.localized(
+                zhHans: "动画光标头损坏：\(reason)",
+                en: "Corrupted animated cursor header: \(reason)"
+            )
         case .noFrames:
-            return "动画光标没有可用帧"
+            return AuraLocalizationContext.localized(
+                zhHans: "动画光标没有可用帧",
+                en: "Animated cursor contains no usable frames"
+            )
         case .tooManyFrames(let count):
-            return "动画帧数过多（\(count)，上限 \(AniParser.maxFrames)）"
+            return AuraLocalizationContext.localized(
+                zhHans: "动画帧数过多（\(count)，上限 \(AniParser.maxFrames)）",
+                en: "Too many animation frames (\(count); limit is \(AniParser.maxFrames))"
+            )
         case .tooManySteps(let count):
-            return "动画步数过多（\(count)，上限 \(AniParser.maxSteps)）"
+            return AuraLocalizationContext.localized(
+                zhHans: "动画步数过多（\(count)，上限 \(AniParser.maxSteps)）",
+                en: "Too many animation steps (\(count); limit is \(AniParser.maxSteps))"
+            )
         case .invalidSequence(let reason):
-            return "播放序列无效：\(reason)"
+            return AuraLocalizationContext.localized(
+                zhHans: "播放序列无效：\(reason)",
+                en: "Invalid animation sequence: \(reason)"
+            )
         case .invalidRate(let reason):
-            return "帧延迟无效：\(reason)"
+            return AuraLocalizationContext.localized(
+                zhHans: "帧延迟无效：\(reason)",
+                en: "Invalid frame rate: \(reason)"
+            )
         case .imageDecodeFailed(let reason):
-            return "无法解码动画帧：\(reason)"
+            return AuraLocalizationContext.localized(
+                zhHans: "无法解码动画帧：\(reason)",
+                en: "Failed to decode animation frame: \(reason)"
+            )
         }
     }
 }
@@ -97,7 +127,9 @@ public struct AniFile {
         let count = resampled.indices.count
         guard count > 0, width > 0, height > 0,
               height <= Int.max / count else {
-            throw AniParseError.imageDecodeFailed("帧尺寸无效")
+            throw AniParseError.imageDecodeFailed(
+                AuraLocalizationContext.localized(zhHans: "帧尺寸无效", en: "Invalid frame dimensions")
+            )
         }
 
         guard let context = CGContext(
@@ -109,7 +141,9 @@ public struct AniFile {
             space: CGColorSpaceCreateDeviceRGB(),
             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
         ) else {
-            throw AniParseError.imageDecodeFailed("无法创建动画画布")
+            throw AniParseError.imageDecodeFailed(
+                AuraLocalizationContext.localized(zhHans: "无法创建动画画布", en: "Failed to create animation canvas")
+            )
         }
         context.clear(CGRect(x: 0, y: 0, width: width, height: height * count))
 
@@ -131,7 +165,9 @@ public struct AniFile {
         }
 
         guard let sheet = context.makeImage() else {
-            throw AniParseError.imageDecodeFailed("无法合成动画帧")
+            throw AniParseError.imageDecodeFailed(
+                AuraLocalizationContext.localized(zhHans: "无法合成动画帧", en: "Failed to composite animation frames")
+            )
         }
         let adjustedDuration = max(1.0 / 120.0, resampled.duration / speed)
         return (sheet, count, adjustedDuration)
@@ -218,7 +254,9 @@ public enum AniParser {
 
         let riffSize = try readUInt32(data, at: 4)
         guard riffSize >= 4, Int(riffSize) <= data.count - 8 else {
-            throw AniParseError.truncated("RIFF 长度超出文件")
+            throw AniParseError.truncated(
+                AuraLocalizationContext.localized(zhHans: "RIFF 长度超出文件", en: "RIFF length exceeds file size")
+            )
         }
         let end = 8 + Int(riffSize)
 
@@ -231,7 +269,9 @@ public enum AniParser {
             switch id {
             case "anih":
                 guard header == nil else {
-                    throw AniParseError.invalidHeader("重复的 anih 块")
+                    throw AniParseError.invalidHeader(
+                        AuraLocalizationContext.localized(zhHans: "重复的 anih 块", en: "Duplicate anih chunk")
+                    )
                 }
                 header = try parseHeader(chunk)
             case "rate":
@@ -240,7 +280,9 @@ public enum AniParser {
                 rawSequenceData = chunk
             case "icon":
                 guard let header else {
-                    throw AniParseError.invalidHeader("icon 块出现在 anih 之前")
+                    throw AniParseError.invalidHeader(
+                        AuraLocalizationContext.localized(zhHans: "icon 块出现在 anih 之前", en: "icon chunk appeared before anih")
+                    )
                 }
                 icons.append(try parseIcon(chunk, isInIco: header.isInIco))
             default:
@@ -249,12 +291,17 @@ public enum AniParser {
         }
 
         guard let header else {
-            throw AniParseError.invalidHeader("缺少 anih 块")
+            throw AniParseError.invalidHeader(
+                AuraLocalizationContext.localized(zhHans: "缺少 anih 块", en: "Missing anih chunk")
+            )
         }
         guard !icons.isEmpty else { throw AniParseError.noFrames }
         guard icons.count >= header.numFrames else {
             throw AniParseError.invalidHeader(
-                "anih 声明 \(header.numFrames) 帧，实际只有 \(icons.count) 帧"
+                AuraLocalizationContext.localized(
+                    zhHans: "anih 声明 \(header.numFrames) 帧，实际只有 \(icons.count) 帧",
+                    en: "anih declares \(header.numFrames) frames, but only \(icons.count) found"
+                )
             )
         }
         let frameIcons = Array(icons.prefix(header.numFrames))
@@ -291,7 +338,10 @@ public enum AniParser {
         }
         for index in resolvedSequence where index >= frameIcons.count {
             throw AniParseError.invalidSequence(
-                "第 \(index) 帧超出范围（共 \(frameIcons.count) 帧）"
+                AuraLocalizationContext.localized(
+                    zhHans: "第 \(index) 帧超出范围（共 \(frameIcons.count) 帧）",
+                    en: "Frame index \(index) out of range (\(frameIcons.count) total)"
+                )
             )
         }
 
@@ -356,7 +406,9 @@ public enum AniParser {
             base = 0
         }
         guard chunk.count >= base + 32 else {
-            throw AniParseError.truncated("anih 块")
+            throw AniParseError.truncated(
+                AuraLocalizationContext.localized(zhHans: "anih 块", en: "anih chunk")
+            )
         }
 
         let numFrames = Int(try readUInt32(chunk, at: base))
@@ -369,7 +421,9 @@ public enum AniParser {
             throw AniParseError.tooManyFrames(numFrames)
         }
         guard numSteps > 0 else {
-            throw AniParseError.invalidHeader("步数为 0")
+            throw AniParseError.invalidHeader(
+                AuraLocalizationContext.localized(zhHans: "步数为 0", en: "Step count is 0")
+            )
         }
         guard numSteps <= maxSteps else {
             throw AniParseError.tooManySteps(numSteps)
@@ -397,7 +451,12 @@ public enum AniParser {
                 rewritten[2] = 2
             }
             guard let file = try? CurParser.parse(rewritten) else {
-                throw AniParseError.imageDecodeFailed("icon 块既不是 CUR 也不是 ICO")
+                throw AniParseError.imageDecodeFailed(
+                    AuraLocalizationContext.localized(
+                        zhHans: "icon 块既不是 CUR 也不是 ICO",
+                        en: "icon chunk is neither CUR nor ICO"
+                    )
+                )
             }
             return FrameSource(image: file.primary, hotspotFromFile: false)
         }
@@ -407,7 +466,9 @@ public enum AniParser {
             if let file = try? CurParser.parse(chunk) {
                 return FrameSource(image: file.primary, hotspotFromFile: false)
             }
-            throw AniParseError.imageDecodeFailed("DIB 帧无法解码")
+            throw AniParseError.imageDecodeFailed(
+                AuraLocalizationContext.localized(zhHans: "DIB 帧无法解码", en: "Unable to decode DIB frame")
+            )
         }
         return FrameSource(image: file.primary, hotspotFromFile: false)
     }
@@ -433,7 +494,12 @@ public enum AniParser {
         context: String
     ) throws -> [Int] {
         guard count >= 0, data.count >= count * 4 else {
-            throw AniParseError.truncated("\(context) 块长度不足")
+            throw AniParseError.truncated(
+                AuraLocalizationContext.localized(
+                    zhHans: "\(context) 块长度不足",
+                    en: "\(context) chunk is too short"
+                )
+            )
         }
         return try (0..<count).map { Int(try readUInt32(data, at: $0 * 4)) }
     }
@@ -445,24 +511,38 @@ public enum AniParser {
         handle: (String, Data) throws -> Void
     ) throws {
         guard depth <= maxChunkDepth else {
-            throw AniParseError.invalidHeader("LIST 嵌套过深")
+            throw AniParseError.invalidHeader(
+                AuraLocalizationContext.localized(zhHans: "LIST 嵌套过深", en: "LIST nesting is too deep")
+            )
         }
         var offset = range.lowerBound
         while offset < range.upperBound {
             guard range.upperBound - offset >= 8 else {
-                throw AniParseError.truncated("块头不完整")
+                throw AniParseError.truncated(
+                    AuraLocalizationContext.localized(zhHans: "块头不完整", en: "Incomplete chunk header")
+                )
             }
             let id = fourCC(data, at: offset)
             let size = Int(try readUInt32(data, at: offset + 4))
             let dataStart = offset + 8
             guard size >= 0, size <= range.upperBound - dataStart else {
-                throw AniParseError.truncated("\(id) 块长度超出文件")
+                throw AniParseError.truncated(
+                    AuraLocalizationContext.localized(
+                        zhHans: "\(id) 块长度超出文件",
+                        en: "\(id) chunk length exceeds file bounds"
+                    )
+                )
             }
             let dataEnd = dataStart + size
 
             if id == "LIST" {
                 guard size >= 4 else {
-                    throw AniParseError.truncated("LIST 块缺少类型")
+                    throw AniParseError.truncated(
+                        AuraLocalizationContext.localized(
+                            zhHans: "LIST 块缺少类型",
+                            en: "LIST chunk is missing its type identifier"
+                        )
+                    )
                 }
                 try walkChunks(
                     data,
@@ -489,7 +569,9 @@ public enum AniParser {
 
     private static func readUInt32(_ data: Data, at offset: Int) throws -> UInt32 {
         guard offset >= 0, offset + 4 <= data.count else {
-            throw AniParseError.truncated("读取 32 位整数")
+            throw AniParseError.truncated(
+                AuraLocalizationContext.localized(zhHans: "读取 32 位整数", en: "reading 32-bit integer")
+            )
         }
         let start = data.startIndex + offset
         return UInt32(data[start])
