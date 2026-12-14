@@ -2,9 +2,11 @@ import SwiftUI
 
 struct CursorInspectorBar: View {
     @ObservedObject var controller: CursorController
+    @Environment(\.locale) private var locale
     let item: ImportedCursor
 
     var body: some View {
+        let _ = locale
         let targetRole = item.targetRole
         let canApply = item.isApplicableInMVP && controller.canApply(role: targetRole)
         let packCoreEntries = controller.corePackEntries(for: item).filter { controller.canApply(role: $0.role) }
@@ -38,11 +40,11 @@ struct CursorInspectorBar: View {
                 .truncationMode(.middle)
 
             Menu {
-                Picker("指定系统角色", selection: Binding<CursorRole?>(
+                Picker(AuraL10n.shell("shell.role.assign_title"), selection: Binding<CursorRole?>(
                     get: { item.role },
                     set: { controller.rebindEntryRole(entryID: item.id, to: $0) }
                 )) {
-                    Text("未指定（默认箭头）").tag(Optional<CursorRole>.none)
+                    Text(AuraL10n.shell("shell.role.unassigned_default_arrow")).tag(Optional<CursorRole>.none)
                     Divider()
                     ForEach(CursorRole.systemApplicableRoles, id: \.self) { role in
                         Text(role.displayName).tag(Optional(role))
@@ -52,22 +54,28 @@ struct CursorInspectorBar: View {
                 .labelsHidden()
             } label: {
                 AuraBadge(
-                    text: item.role?.displayName ?? "指定角色",
+                    text: item.role?.displayName ?? AuraL10n.shell("shell.inspector.assign_role_badge"),
                     tint: (item.role?.isSystemApplicable ?? true) ? AuraPalette.primaryAccent : AuraPalette.neutral
                 )
             }
             .menuStyle(.borderlessButton)
             .fixedSize(horizontal: true, vertical: false)
-            .accessibilityLabel("指定系统角色，当前：\(item.role?.displayName ?? "未指定（默认箭头）")")
-            .help("点击可将此光标重新指派为 13 个原生 macOS 角色之一")
+            .accessibilityLabel(
+                AuraL10n.shell(
+                    "shell.inspector.assign_role.a11y",
+                    item.role?.displayName ?? AuraL10n.shell("shell.role.unassigned_default_arrow")
+                )
+            )
+            .help(AuraL10n.shell("shell.inspector.assign_role.help"))
 
             if item.needsCalibration {
-                Label("热点越界，暂用中心", systemImage: "exclamationmark.triangle.fill")
+                Label(AuraL10n.shell("shell.inspector.hotspot_out_of_bounds"), systemImage: "exclamationmark.triangle.fill")
                     .font(.caption)
                     .foregroundStyle(AuraPalette.warning)
                     .fixedSize(horizontal: true, vertical: false)
+                    .help(AuraL10n.shell("shell.inspector.hotspot_out_of_bounds.help"))
             } else {
-                Label("热点有效", systemImage: "checkmark.circle.fill")
+                Label(AuraL10n.shell("shell.inspector.hotspot_valid"), systemImage: "checkmark.circle.fill")
                     .font(.caption)
                     .foregroundStyle(AuraPalette.success)
                     .fixedSize(horizontal: true, vertical: false)
@@ -83,18 +91,35 @@ struct CursorInspectorBar: View {
             }
 
             HStack(spacing: AuraSpacing.xs + 2) {
-                Text("\(item.asset.width)×\(item.asset.height) \(item.asset.isVector ? "pt" : "px")")
+                Text(
+                    AuraL10n.shell(
+                        "shell.common.dimensions_with_unit",
+                        String(item.asset.width),
+                        String(item.asset.height),
+                        item.asset.isVector ? "pt" : "px"
+                    )
+                )
                 Text("·").accessibilityHidden(true)
-                Text("热点 (\(Int(item.hotspot.x)), \(Int(item.hotspot.y)))")
+                Text(
+                    AuraL10n.shell(
+                        "shell.inspector.hotspot_coords",
+                        String(Int(item.hotspot.x)),
+                        String(Int(item.hotspot.y))
+                    )
+                )
                 Text("·").accessibilityHidden(true)
                 Text(ByteCountFormatter.string(fromByteCount: Int64(item.byteCount), countStyle: .file))
                 if let ani = item.asset.aniFile {
                     Text("·").accessibilityHidden(true)
                     let duration = ani.effectiveTotalDuration(speedMultiplier: item.animationSpeed)
-                    Text("\(ani.frameCount) 帧 / \(String(format: "%.2f", duration))s")
+                    Text(
+                        ani.frameCount == 1
+                            ? AuraL10n.shell("shell.inspector.ani_frames_duration.one", ani.frameCount, Double(duration))
+                            : AuraL10n.shell("shell.inspector.ani_frames_duration.other", ani.frameCount, Double(duration))
+                    )
                 } else if let cur = item.asset.curFile, cur.images.count > 1 {
                     Text("·").accessibilityHidden(true)
-                    Text("\(cur.images.count) 尺寸")
+                    Text(AuraL10n.shell("shell.inspector.cur_sizes_count", cur.images.count))
                 }
             }
             .font(.caption.monospacedDigit())
@@ -108,11 +133,12 @@ struct CursorInspectorBar: View {
 
     private func svgLogicalSizeRow(currentSize: Int) -> some View {
         HStack(spacing: AuraSpacing.sm) {
-            Text("逻辑尺寸")
+            Text(AuraL10n.shell("shell.inspector.logical_size"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
+                .lineLimit(1)
             ForEach(SvgFile.presetLogicalSizes, id: \.self) { preset in
-                Button("\(preset) pt") {
+                Button(AuraL10n.shell("shell.common.pt_value", String(preset))) {
                     controller.updateLogicalSize(preset)
                 }
                 .font(.caption.monospacedDigit())
@@ -127,25 +153,32 @@ struct CursorInspectorBar: View {
                 in: SvgFile.minLogicalSize...SvgFile.maxLogicalSize,
                 step: 2
             ) {
-                Text("\(currentSize) pt")
+                Text(AuraL10n.shell("shell.common.pt_value", String(currentSize)))
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
             .controlSize(.small)
-            .help("在 \(SvgFile.minLogicalSize)–\(SvgFile.maxLogicalSize) pt 范围内自定义矢量光标逻辑尺寸")
+            .help(
+                AuraL10n.shell(
+                    "shell.inspector.logical_size.help",
+                    String(SvgFile.minLogicalSize),
+                    String(SvgFile.maxLogicalSize)
+                )
+            )
             Spacer()
         }
     }
 
     private func aniSpeedRow(currentSpeed: Double) -> some View {
         HStack(spacing: AuraSpacing.sm) {
-            Text("播放倍速")
+            Text(AuraL10n.shell("shell.inspector.playback_speed"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
+                .lineLimit(1)
             ForEach(AniFile.speedPresets, id: \.self) { preset in
                 let label = preset.truncatingRemainder(dividingBy: 1) == 0
-                    ? String(format: "%.1f×", preset)
-                    : String(format: "%.2g×", preset)
+                    ? AuraL10n.shell("shell.common.scale_multiplier", Double(preset))
+                    : AuraL10n.shell("shell.common.speed_multiplier_compact", Double(preset))
                 Button(label) {
                     controller.updateAnimationSpeed(preset)
                 }
@@ -158,21 +191,35 @@ struct CursorInspectorBar: View {
     }
 
     private func visualEffectRow(current: CursorVisualEffect) -> some View {
-        HStack(spacing: AuraSpacing.sm) {
-            Text("外观着色")
+        ViewThatFits(in: .horizontal) {
+            visualEffectRowContent(current: current, compactMenus: false)
+            visualEffectRowContent(current: current, compactMenus: true)
+            ScrollView(.horizontal, showsIndicators: false) {
+                visualEffectRowContent(current: current, compactMenus: true)
+            }
+        }
+    }
+
+    private func visualEffectRowContent(current: CursorVisualEffect, compactMenus: Bool) -> some View {
+        HStack(spacing: AuraSpacing.xs + 2) {
+            Text(AuraL10n.shell("shell.inspector.appearance_tint"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
 
-            Button("原色") {
+            Button(AuraL10n.shell("shell.inspector.tint_original")) {
                 var next = current
                 next.tintHex = nil
                 controller.updateVisualEffect(next)
             }
             .font(.caption)
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
             .controlSize(.small)
             .auraGlassButtonStyle(prominent: current.tintHex == nil)
 
-            HStack(spacing: AuraSpacing.xs + 2) {
+            HStack(spacing: AuraSpacing.xs) {
                 ForEach(CursorVisualEffect.tintPresets) { preset in
                     let isSelected = current.tintHex == preset.hex
                     let swatchColor: Color = {
@@ -196,11 +243,15 @@ struct CursorInspectorBar: View {
                                         lineWidth: isSelected ? 2 : 1
                                     )
                             )
-                            .frame(width: 20, height: 20)
+                            .frame(width: 18, height: 18)
                             .contentShape(Circle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("着色：\(preset.name)\(isSelected ? "（已选中）" : "")")
+                    .accessibilityLabel(
+                        isSelected
+                            ? AuraL10n.shell("shell.inspector.tint_swatch.a11y_selected", preset.name)
+                            : AuraL10n.shell("shell.inspector.tint_swatch.a11y", preset.name)
+                    )
                     .help(preset.name)
                 }
             }
@@ -216,12 +267,15 @@ struct CursorInspectorBar: View {
                     controller.updateVisualEffect(next)
                 }
             )) {
-                Text("柔和阴影")
+                Text(AuraL10n.shell("shell.inspector.soft_shadow"))
                     .font(.caption)
+                    .lineLimit(1)
             }
             .toggleStyle(.button)
+            .fixedSize(horizontal: true, vertical: false)
             .controlSize(.small)
             .auraGlassButtonStyle(prominent: current.hasShadow)
+            .help(AuraL10n.shell("shell.inspector.soft_shadow.help"))
 
             Divider()
                 .frame(height: 14)
@@ -240,12 +294,19 @@ struct CursorInspectorBar: View {
                     }
                 }
             } label: {
-                Label("风格预设", systemImage: "paintpalette")
-                    .font(.caption)
+                if compactMenus {
+                    Image(systemName: "paintpalette")
+                        .font(.caption)
+                } else {
+                    Label(AuraL10n.shell("shell.inspector.style_presets"), systemImage: "paintpalette")
+                        .font(.caption)
+                        .lineLimit(1)
+                }
             }
             .menuStyle(.borderlessButton)
             .fixedSize()
-            .help("套用完整风格预设到当前选中光标")
+            .accessibilityLabel(AuraL10n.shell("shell.inspector.style_presets"))
+            .help(AuraL10n.shell("shell.inspector.style_presets.help"))
 
             let currentEntry = controller.library.entry(id: item.id)
             let packGroup = controller.packGroupEntries(for: item.id)
@@ -255,12 +316,15 @@ struct CursorInspectorBar: View {
             if packGroup.count >= 2 || baselineAppliedCount > 0 || controller.lastBatchVisualEffectUndoSnapshot != nil {
                 Menu {
                     if let packID = currentEntry?.packID, packGroup.count >= 2 {
-                        Button("应用当前效果到整套指针包（\(packGroup.count) 项）") {
+                        Button(AuraL10n.shell("shell.inspector.batch.apply_to_pack", packGroup.count)) {
                             controller.applyVisualEffect(current, toPackID: packID, schemeName: currentEntry?.schemeName)
                         }
                     }
                     if baselineAppliedCount > 0 {
-                        Button("应用当前效果到全部已应用角色（\(baselineAppliedCount) 项）") {
+                        let applyTitle = baselineAppliedCount == 1
+                            ? AuraL10n.shell("shell.inspector.batch.apply_to_applied.one", baselineAppliedCount)
+                            : AuraL10n.shell("shell.inspector.batch.apply_to_applied.other", baselineAppliedCount)
+                        Button(applyTitle) {
                             controller.applyVisualEffectToAllAppliedRoles(current)
                         }
                     }
@@ -268,31 +332,38 @@ struct CursorInspectorBar: View {
                         Divider()
                     }
                     if let packID = currentEntry?.packID, packGroup.count >= 2 {
-                        Button("整套指针包还原原色") {
+                        Button(AuraL10n.shell("shell.inspector.batch.reset_pack")) {
                             controller.applyVisualEffect(.none, toPackID: packID, schemeName: currentEntry?.schemeName)
                         }
                     }
                     if baselineAppliedCount > 0 {
-                        Button("全部已应用角色还原原色") {
+                        Button(AuraL10n.shell("shell.inspector.batch.reset_applied")) {
                             controller.applyVisualEffectToAllAppliedRoles(.none)
                         }
                     }
                     if controller.lastBatchVisualEffectUndoSnapshot != nil {
                         Divider()
-                        Button("撤销上次批量调色") {
+                        Button(AuraL10n.shell("shell.inspector.batch.undo")) {
                             controller.undoLastBatchVisualEffect()
                         }
                     }
                 } label: {
-                    Label("批量应用", systemImage: "square.stack.3d.down.right")
-                        .font(.caption)
+                    if compactMenus {
+                        Image(systemName: "square.stack.3d.down.right")
+                            .font(.caption)
+                    } else {
+                        Label(AuraL10n.shell("shell.inspector.batch_menu"), systemImage: "square.stack.3d.down.right")
+                            .font(.caption)
+                            .lineLimit(1)
+                    }
                 }
                 .menuStyle(.borderlessButton)
                 .fixedSize()
-                .help("将当前视觉效果批量应用到整套指针包或全部已应用系统角色")
+                .accessibilityLabel(AuraL10n.shell("shell.inspector.batch_menu"))
+                .help(AuraL10n.shell("shell.inspector.batch_menu.help"))
             }
 
-            Spacer()
+            Spacer(minLength: 0)
         }
     }
 
@@ -304,7 +375,7 @@ struct CursorInspectorBar: View {
     ) -> some View {
         HStack(spacing: AuraSpacing.sm) {
             if !item.isApplicableInMVP {
-                Label("macOS 无对应系统光标（已保存，可试玩与校准）", systemImage: "tray.full.fill")
+                Label(AuraL10n.shell("shell.inspector.not_applicable_macos"), systemImage: "tray.full.fill")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -344,7 +415,7 @@ struct CursorInspectorBar: View {
         AuraGlassContainer(spacing: AuraSpacing.sm) {
             HStack(spacing: AuraSpacing.sm) {
                 if packCoreEntriesCount >= 2 && controller.healthState.canApply {
-                    Button("应用本包全部角色（\(packCoreEntriesCount)）") {
+                    Button(AuraL10n.shell("shell.inspector.apply_pack_all", packCoreEntriesCount)) {
                         controller.applyPackCoreRoles()
                     }
                     .fixedSize(horizontal: true, vertical: false)
@@ -352,7 +423,7 @@ struct CursorInspectorBar: View {
                 }
 
                 if item.isApplicableInMVP {
-                    Button("导出 .cape…") {
+                    Button(AuraL10n.shell("shell.inspector.export_cape")) {
                         controller.presentExportCapePanelForCurrentPack()
                     }
                     .fixedSize(horizontal: true, vertical: false)
@@ -375,12 +446,12 @@ struct CursorInspectorBar: View {
                 if hasOverflowActions {
                     Menu {
                         if packCoreEntriesCount >= 2 && controller.healthState.canApply {
-                            Button("应用本包全部角色（\(packCoreEntriesCount)）") {
+                            Button(AuraL10n.shell("shell.inspector.apply_pack_all_menu", packCoreEntriesCount)) {
                                 controller.applyPackCoreRoles()
                             }
                         }
                         if item.isApplicableInMVP {
-                            Button("导出 .cape…") {
+                            Button(AuraL10n.shell("shell.inspector.export_cape")) {
                                 controller.presentExportCapePanelForCurrentPack()
                             }
                         }
@@ -389,8 +460,8 @@ struct CursorInspectorBar: View {
                     }
                     .menuStyle(.borderlessButton)
                     .fixedSize(horizontal: true, vertical: false)
-                    .accessibilityLabel("更多光标操作")
-                    .help("整包应用与导出 .cape")
+                    .accessibilityLabel(AuraL10n.shell("shell.inspector.more_actions.a11y"))
+                    .help(AuraL10n.shell("shell.inspector.more_actions.help"))
                 }
 
                 primaryActionButtons(targetRole: targetRole, canApply: canApply)
@@ -401,26 +472,27 @@ struct CursorInspectorBar: View {
     @ViewBuilder
     private func primaryActionButtons(targetRole: CursorRole, canApply: Bool) -> some View {
         if item.needsCalibration {
-            Button("校准热点…") {
+            Button(AuraL10n.shell("shell.action.calibrate_hotspot")) {
                 controller.isCalibrating = true
             }
             .fixedSize(horizontal: true, vertical: false)
             .auraGlassButtonStyle(prominent: true)
 
-            Button("仍要应用（中心热点）") {
+            Button(AuraL10n.shell("shell.inspector.apply_anyway_centered")) {
                 controller.apply()
             }
             .disabled(!canApply)
             .fixedSize(horizontal: true, vertical: false)
             .auraGlassButtonStyle(prominent: false)
+            .help(AuraL10n.shell("shell.inspector.apply_anyway_centered.help"))
         } else {
-            Button("校准热点…") {
+            Button(AuraL10n.shell("shell.action.calibrate_hotspot")) {
                 controller.isCalibrating = true
             }
             .fixedSize(horizontal: true, vertical: false)
             .auraGlassButtonStyle(prominent: false)
 
-            Button(controller.isCurrentItemApplied ? "重新应用" : targetRole.applyActionTitle) {
+            Button(controller.isCurrentItemApplied ? AuraL10n.shell("shell.inspector.reapply") : targetRole.applyActionTitle) {
                 controller.apply()
             }
             .disabled(!canApply)
@@ -435,7 +507,11 @@ struct CursorInspectorBar: View {
             .fixedSize(horizontal: true, vertical: false)
             .auraGlassButtonStyle(prominent: false)
         } else if controller.hasAnyAppliedCursor {
-            Button(controller.appliedRolesOrdered.count > 1 ? "恢复全部光标" : "恢复系统光标") {
+            Button(
+                controller.appliedRolesOrdered.count > 1
+                    ? AuraL10n.shell("shell.action.restore_all_cursors")
+                    : AuraL10n.shell("shell.action.restore_system_cursor")
+            ) {
                 controller.restore()
             }
             .fixedSize(horizontal: true, vertical: false)
@@ -446,9 +522,9 @@ struct CursorInspectorBar: View {
     @ViewBuilder
     private func aniNotices(_ ani: AniFile) -> some View {
         let notes: [String] = [
-            ani.usesFallbackRate ? "未带有效速率，按 100ms/帧" : nil,
-            ani.hotspotsDiffer ? "各帧热点不一致，统一用首帧" : nil,
-            ani.hasMixedSizes ? "各帧尺寸不一致，已对齐最大帧" : nil
+            ani.usesFallbackRate ? AuraL10n.shell("shell.inspector.ani.fallback_rate") : nil,
+            ani.hotspotsDiffer ? AuraL10n.shell("shell.inspector.ani.hotspots_differ") : nil,
+            ani.hasMixedSizes ? AuraL10n.shell("shell.inspector.ani.mixed_sizes") : nil
         ].compactMap { $0 }
 
         if !notes.isEmpty {

@@ -2,11 +2,22 @@ import AppKit
 import SwiftUI
 
 enum PlaygroundBackdrop: String, CaseIterable, Identifiable {
-    case light = "浅色"
-    case dark = "深色"
-    case checkerboard = "棋盘格"
+    case light
+    case dark
+    case checkerboard
 
     var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .light:
+            return AuraL10n.shell("shell.playground.backdrop.light")
+        case .dark:
+            return AuraL10n.shell("shell.playground.backdrop.dark")
+        case .checkerboard:
+            return AuraL10n.shell("shell.playground.backdrop.checkerboard")
+        }
+    }
 }
 
 struct CursorPlaygroundView: View {
@@ -29,8 +40,10 @@ struct CursorPlaygroundView: View {
     @State private var isSimulatedTextHovered = false
 
     @Environment(\.colorScheme) private var systemColorScheme
+    @Environment(\.locale) private var locale
 
     var body: some View {
+        let _ = locale
         VStack(spacing: AuraSpacing.sm + 2) {
             stageHeaderBar
             stageCanvas
@@ -46,7 +59,11 @@ struct CursorPlaygroundView: View {
                         size: 8,
                         glowing: isHoveringStage
                     )
-                    Text(isHoveringStage ? "试玩中 · 真实光标" : "移入舞台试玩")
+                    Text(
+                        isHoveringStage
+                            ? AuraL10n.shell("shell.playground.status.hovering")
+                            : AuraL10n.shell("shell.playground.status.idle")
+                    )
                         .font(.callout.weight(.medium))
                         .lineLimit(1)
                 }
@@ -60,17 +77,18 @@ struct CursorPlaygroundView: View {
 
                 Spacer(minLength: AuraSpacing.sm)
 
-                Picker("画布背景", selection: $backdrop) {
+                Picker(AuraL10n.shell("shell.playground.backdrop_label"), selection: $backdrop) {
                     ForEach(PlaygroundBackdrop.allCases) { mode in
-                        Text(mode.rawValue).tag(mode)
+                        Text(mode.displayName).tag(mode)
                     }
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                .frame(width: 184)
+                .frame(minWidth: 184)
+                .fixedSize(horizontal: true, vertical: false)
 
                 Toggle(isOn: $showLoupeOverlay) {
-                    Label("放大镜", systemImage: "scope")
+                    Label(AuraL10n.shell("shell.playground.loupe_toggle"), systemImage: "scope")
                         .font(.callout)
                         .lineLimit(1)
                 }
@@ -100,7 +118,7 @@ struct CursorPlaygroundView: View {
 
             VStack(spacing: 10) {
                 HStack {
-                    Text("Live Cursor Playground")
+                    Text(AuraL10n.shell("shell.playground.stage_title"))
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(usesDarkForeground ? Color.white.opacity(0.55) : Color.black.opacity(0.48))
                     Spacer()
@@ -205,7 +223,7 @@ struct CursorPlaygroundView: View {
                 Circle().fill(Color.red.opacity(0.85)).frame(width: 8, height: 8)
                 Circle().fill(Color.yellow.opacity(0.85)).frame(width: 8, height: 8)
                 Circle().fill(Color.green.opacity(0.85)).frame(width: 8, height: 8)
-                Text("模拟桌面交互区")
+                Text(AuraL10n.shell("shell.playground.sim_card.title"))
                     .font(.caption.weight(.medium))
                     .foregroundStyle(.secondary)
                     .padding(.leading, 4)
@@ -216,7 +234,7 @@ struct CursorPlaygroundView: View {
             } label: {
                 HStack(spacing: 8) {
                     Image(systemName: "cursorarrow.click.2")
-                    Text(simulatedButtonClicks == 0 ? "悬停并点击测试按钮" : "已点击 \(simulatedButtonClicks) 次")
+                    Text(simulatedButtonLabel)
                         .fontWeight(.medium)
                         .lineLimit(1)
                 }
@@ -249,11 +267,11 @@ struct CursorPlaygroundView: View {
             }
 
             VStack(alignment: .leading, spacing: 5) {
-                Text("模拟文本区（保持试玩光标）")
+                Text(AuraL10n.shell("shell.playground.sim_text.label"))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                 HStack(spacing: 6) {
-                    Text("在此悬停检验指针遮挡与对齐")
+                    Text(AuraL10n.shell("shell.playground.sim_text.placeholder"))
                         .font(.callout)
                         .lineLimit(1)
                     Rectangle()
@@ -285,6 +303,16 @@ struct CursorPlaygroundView: View {
         .padding(AuraSpacing.md)
         .frame(minWidth: 230, maxWidth: 280)
         .auraGlassCard(cornerRadius: AuraRadius.md, style: .regular)
+    }
+
+    private var simulatedButtonLabel: String {
+        if simulatedButtonClicks == 0 {
+            return AuraL10n.shell("shell.playground.sim_button.idle")
+        }
+        let key = simulatedButtonClicks == 1
+            ? "shell.playground.sim_button.clicked.one"
+            : "shell.playground.sim_button.clicked.other"
+        return AuraL10n.shell(key, simulatedButtonClicks)
     }
 
     private var loupeOverlayCard: some View {
@@ -331,14 +359,26 @@ struct CursorPlaygroundView: View {
             )
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(isMirrored ? "热点放大镜 · 左手镜像" : "热点放大镜")
+                Text(
+                    isMirrored
+                        ? AuraL10n.shell("shell.playground.loupe.title_mirrored")
+                        : AuraL10n.shell("shell.playground.loupe.title")
+                )
                     .font(.caption.weight(.semibold))
-                Text("(\(Int(displayHotspot.x)), \(Int(displayHotspot.y))) / \(item.asset.width)×\(item.asset.height)")
+                Text(
+                    AuraL10n.shell(
+                        "shell.playground.loupe.coords",
+                        String(Int(displayHotspot.x)),
+                        String(Int(displayHotspot.y)),
+                        String(item.asset.width),
+                        String(item.asset.height)
+                    )
+                )
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
 
-            Button("校准…", action: onCalibrate)
+            Button(AuraL10n.shell("shell.playground.loupe.calibrate"), action: onCalibrate)
                 .font(.caption)
                 .fixedSize(horizontal: true, vertical: false)
                 .auraGlassButtonStyle(prominent: item.needsCalibration)
@@ -350,18 +390,41 @@ struct CursorPlaygroundView: View {
 
     private var stageCornerBadge: some View {
         HStack(spacing: AuraSpacing.xs + 2) {
-            Text("\(item.asset.width)×\(item.asset.height) \(item.asset.isVector ? "pt" : "px")")
+            Text(
+                AuraL10n.shell(
+                    "shell.common.dimensions_with_unit",
+                    String(item.asset.width),
+                    String(item.asset.height),
+                    item.asset.isVector ? "pt" : "px"
+                )
+            )
             if let ani = item.asset.aniFile {
                 Text("·")
-                Text("\(ani.frameCount) 帧")
+                    .accessibilityHidden(true)
+                Text(
+                    AuraL10n.shell(
+                        ani.frameCount == 1
+                            ? "shell.playground.badge.frames.one"
+                            : "shell.playground.badge.frames.other",
+                        ani.frameCount
+                    )
+                )
                 Text("·")
-                Text(String(format: "%.2fs", ani.effectiveTotalDuration(speedMultiplier: item.animationSpeed)))
+                    .accessibilityHidden(true)
+                Text(
+                    AuraL10n.shell(
+                        "shell.common.seconds_2f",
+                        Double(ani.effectiveTotalDuration(speedMultiplier: item.animationSpeed))
+                    )
+                )
             } else if let badge = item.asset.multiScaleBadge {
                 Text("·")
+                    .accessibilityHidden(true)
                 Text(badge)
             } else if let cur = item.asset.curFile {
                 Text("·")
-                Text("\(cur.primary.bitsPerPixel) bpp")
+                    .accessibilityHidden(true)
+                Text(AuraL10n.shell("shell.playground.badge.bpp", String(cur.primary.bitsPerPixel)))
             }
         }
         .font(.caption.monospacedDigit())
@@ -381,8 +444,10 @@ struct TargetBullseyeView: View {
     @State private var lastOffset: (dx: Int, dy: Int)?
     @State private var rippleScale: CGFloat = 0.2
     @State private var rippleOpacity: Double = 0
+    @Environment(\.locale) private var locale
 
     var body: some View {
+        let _ = locale
         VStack(spacing: 8) {
             ZStack {
                 Circle()
@@ -443,15 +508,15 @@ struct TargetBullseyeView: View {
             Group {
                 if let offset = lastOffset {
                     if offset.dx == 0 && offset.dy == 0 {
-                        Text("正中靶心 (0, 0) px")
+                        Text(AuraL10n.shell("shell.bullseye.hit"))
                             .foregroundStyle(.green)
                     } else {
                         let sx = offset.dx >= 0 ? "+\(offset.dx)" : "\(offset.dx)"
                         let sy = offset.dy >= 0 ? "+\(offset.dy)" : "\(offset.dy)"
-                        Text("偏差 (\(sx), \(sy)) px")
+                        Text(AuraL10n.shell("shell.bullseye.offset", sx, sy))
                     }
                 } else {
-                    Text("点击靶心测试落点")
+                    Text(AuraL10n.shell("shell.bullseye.prompt"))
                         .foregroundStyle(.secondary)
                 }
             }

@@ -6,11 +6,13 @@ struct ContentView: View {
     @StateObject private var controller = CursorController.shared
     @ObservedObject private var library = CursorController.shared.library
     @ObservedObject private var loginItemManager = CursorController.shared.loginItemManager
+    @Environment(\.locale) private var locale
     @State private var searchText = ""
     @State private var isSavingSchemeAlert = false
     @State private var newSchemeName = ""
 
     var body: some View {
+        let _ = locale
         ZStack {
             NavigationSplitView {
                 LibrarySidebarView(
@@ -19,7 +21,7 @@ struct ContentView: View {
                     searchText: $searchText,
                     onChooseFile: chooseFile
                 )
-                .navigationSplitViewColumnWidth(min: 236, ideal: 265, max: 320)
+                .navigationSplitViewColumnWidth(min: 244, ideal: 272, max: 320)
             } detail: {
                 detailWorkspace
             }
@@ -42,16 +44,19 @@ struct ContentView: View {
                 Button {
                     chooseFile()
                 } label: {
-                    Label("导入光标", systemImage: "plus")
+                    Label(AuraL10n.shell("shell.toolbar.import"), systemImage: "plus")
                 }
-                .help("选择 .cur / .ani / .svg / .png / .gif / .cape、指针包文件夹或 .zip 导入")
+                .help(AuraL10n.shell("shell.toolbar.import.help"))
 
                 Button {
                     controller.isShowingAppRules = true
                 } label: {
-                    Label("按应用规则", systemImage: controller.hasActiveAppRuleOverride ? "bolt.badge.checkmark" : "app.badge.checkmark")
+                    Label(
+                        AuraL10n.shell("shell.toolbar.app_rules"),
+                        systemImage: controller.hasActiveAppRuleOverride ? "bolt.badge.checkmark" : "app.badge.checkmark"
+                    )
                 }
-                .help("配置切入远程桌面、虚拟机或设计软件时的自动回退与切换规则")
+                .help(AuraL10n.shell("shell.toolbar.app_rules.help"))
 
                 schemeMenu
 
@@ -59,9 +64,14 @@ struct ContentView: View {
                     Button {
                         controller.restore()
                     } label: {
-                        Label(controller.appliedRolesOrdered.count > 1 ? "恢复全部光标" : "恢复系统光标", systemImage: "arrow.uturn.backward")
+                        Label(
+                            controller.appliedRolesOrdered.count > 1
+                                ? AuraL10n.shell("shell.action.restore_all_cursors")
+                                : AuraL10n.shell("shell.action.restore_system_cursor"),
+                            systemImage: "arrow.uturn.backward"
+                        )
                     }
-                    .help("恢复全部已修改的系统默认光标")
+                    .help(AuraL10n.shell("shell.toolbar.restore.help"))
                 }
 
                 lifecycleMenu
@@ -106,27 +116,27 @@ struct ContentView: View {
                 }
             )
         }
-        .alert("保存当前光标方案", isPresented: $isSavingSchemeAlert) {
-            TextField("方案名称", text: $newSchemeName)
-            Button("保存") {
+        .alert(AuraL10n.shell("shell.alert.save_scheme.title"), isPresented: $isSavingSchemeAlert) {
+            TextField(AuraL10n.shell("shell.alert.save_scheme.placeholder"), text: $newSchemeName)
+            Button(AuraL10n.shell("shell.common.save")) {
                 controller.saveCurrentAppliedAsScheme(name: newSchemeName)
             }
-            Button("取消", role: .cancel) {}
+            Button(AuraL10n.shell("shell.common.cancel"), role: .cancel) {}
         } message: {
-            Text("将当前已应用的系统光标角色组合保存为可一键切换的命名方案。")
+            Text(AuraL10n.shell("shell.alert.save_scheme.message"))
         }
-        .alert("确认恢复并移除？", isPresented: $controller.isConfirmingReset) {
-            Button("恢复并移除", role: .destructive) {
+        .alert(AuraL10n.shell("shell.alert.reset.title"), isPresented: $controller.isConfirmingReset) {
+            Button(AuraL10n.shell("shell.alert.reset.confirm"), role: .destructive) {
                 controller.resetAndRemoveAll()
             }
-            Button("取消", role: .cancel) {}
+            Button(AuraL10n.shell("shell.common.cancel"), role: .cancel) {}
         } message: {
-            Text("将立即恢复全部系统默认光标、注销登录自启项并清除本地应用会话状态。重启后不再自动应用自定义光标，你的光标库条目与原始指针文件不会被删除。")
+            Text(AuraL10n.shell("shell.alert.reset.message"))
         }
         .confirmationDialog(
             (controller.pendingPackApplyConfirmation?.validEntries.isEmpty ?? false)
-                ? "角色热点越界未校准"
-                : "部分角色热点越界未校准",
+                ? AuraL10n.shell("shell.dialog.uncalibrated_pack.title_all")
+                : AuraL10n.shell("shell.dialog.uncalibrated_pack.title_partial"),
             isPresented: Binding(
                 get: { controller.pendingPackApplyConfirmation != nil },
                 set: { if !$0 { controller.pendingPackApplyConfirmation = nil } }
@@ -134,27 +144,34 @@ struct ContentView: View {
             presenting: controller.pendingPackApplyConfirmation
         ) { pending in
             if !pending.validEntries.isEmpty {
-                Button("仅应用有效角色（跳过越界项，共 \(pending.validEntries.count) 个）") {
+                Button(AuraL10n.shell("shell.dialog.uncalibrated_pack.apply_valid_only", pending.validEntries.count)) {
                     controller.executePackCoreRolesApply(includeUncalibrated: false)
                 }
             }
-            Button("使用中心热点一并应用（共 \(pending.validEntries.count + pending.uncalibratedEntries.count) 个）") {
+            Button(
+                AuraL10n.shell(
+                    "shell.dialog.uncalibrated_pack.apply_all_centered",
+                    pending.validEntries.count + pending.uncalibratedEntries.count
+                )
+            ) {
                 controller.executePackCoreRolesApply(includeUncalibrated: true)
             }
-            Button("取消", role: .cancel) {
+            Button(AuraL10n.shell("shell.common.cancel"), role: .cancel) {
                 controller.pendingPackApplyConfirmation = nil
             }
         } message: { pending in
-            let badNames = pending.uncalibratedEntries.map { $0.role.shortBadgeName }.joined(separator: "、")
-            Text("“\(pending.packName)”中的 \(badNames) 原始热点越界且尚未校准，请选择处理方式：")
+            let badNames = pending.uncalibratedEntries
+                .map { $0.role.shortBadgeName }
+                .joined(separator: AuraL10n.shell("shell.common.list_separator"))
+            Text(AuraL10n.shell("shell.dialog.uncalibrated_pack.message", pending.packName, badNames))
         }
         .animation(.easeInOut(duration: 0.16), value: controller.isTargeted)
     }
 
     private var schemeMenu: some View {
         Menu {
-            Button("将当前已应用光标保存为方案…") {
-                newSchemeName = controller.item?.packName ?? "我的光标方案"
+            Button(AuraL10n.shell("shell.scheme_menu.save_current")) {
+                newSchemeName = controller.item?.packName ?? AuraL10n.shell("shell.scheme_menu.default_name")
                 isSavingSchemeAlert = true
             }
             .disabled(!controller.hasAnyAppliedCursor)
@@ -162,26 +179,29 @@ struct ContentView: View {
             if !controller.savedSchemes.isEmpty {
                 Divider()
                 ForEach(controller.savedSchemes) { scheme in
-                    Button("切换：\(scheme.name)（\(scheme.roleCount) 角色）") {
+                    let title = scheme.roleCount == 1
+                        ? AuraL10n.shell("shell.scheme_menu.switch_item.one", scheme.name, scheme.roleCount)
+                        : AuraL10n.shell("shell.scheme_menu.switch_item.other", scheme.name, scheme.roleCount)
+                    Button(title) {
                         controller.applySavedScheme(scheme)
                     }
                 }
                 Divider()
-                Menu("浅/深色外观自动切换") {
+                Menu(AuraL10n.shell("shell.scheme_menu.appearance_auto_switch")) {
                     Toggle(
-                        "跟随系统外观自动切换",
+                        AuraL10n.shell("shell.scheme_menu.follow_system_appearance"),
                         isOn: Binding(
                             get: { controller.preferences.appearanceAutoSwitchEnabled },
                             set: { controller.setAppearanceAutoSwitchEnabled($0) }
                         )
                     )
                     Divider()
-                    Menu("浅色模式方案") {
-                        Picker("浅色模式方案", selection: Binding<UUID?>(
+                    Menu(AuraL10n.shell("shell.scheme_menu.light_scheme")) {
+                        Picker(AuraL10n.shell("shell.scheme_menu.light_scheme"), selection: Binding<UUID?>(
                             get: { controller.preferences.lightSchemeID },
                             set: { controller.setLightSchemeID($0) }
                         )) {
-                            Text("未绑定").tag(Optional<UUID>.none)
+                            Text(AuraL10n.shell("shell.scheme_menu.unbound")).tag(Optional<UUID>.none)
                             ForEach(controller.savedSchemes) { scheme in
                                 Text(scheme.name).tag(Optional(scheme.id))
                             }
@@ -189,12 +209,12 @@ struct ContentView: View {
                         .pickerStyle(.inline)
                         .labelsHidden()
                     }
-                    Menu("深色模式方案") {
-                        Picker("深色模式方案", selection: Binding<UUID?>(
+                    Menu(AuraL10n.shell("shell.scheme_menu.dark_scheme")) {
+                        Picker(AuraL10n.shell("shell.scheme_menu.dark_scheme"), selection: Binding<UUID?>(
                             get: { controller.preferences.darkSchemeID },
                             set: { controller.setDarkSchemeID($0) }
                         )) {
-                            Text("未绑定").tag(Optional<UUID>.none)
+                            Text(AuraL10n.shell("shell.scheme_menu.unbound")).tag(Optional<UUID>.none)
                             ForEach(controller.savedSchemes) { scheme in
                                 Text(scheme.name).tag(Optional(scheme.id))
                             }
@@ -204,27 +224,27 @@ struct ContentView: View {
                     }
                 }
                 Divider()
-                Menu("删除已保存方案") {
+                Menu(AuraL10n.shell("shell.scheme_menu.delete_saved")) {
                     ForEach(controller.savedSchemes) { scheme in
-                        Button("删除“\(scheme.name)”", role: .destructive) {
+                        Button(AuraL10n.shell("shell.scheme_menu.delete_item", scheme.name), role: .destructive) {
                             controller.deleteSavedScheme(id: scheme.id)
                         }
                     }
                 }
             } else {
                 Divider()
-                Text("暂无已保存方案")
+                Text(AuraL10n.shell("shell.scheme_menu.empty"))
             }
         } label: {
-            Label("方案", systemImage: "square.stack.3d.up")
+            Label(AuraL10n.shell("shell.toolbar.schemes"), systemImage: "square.stack.3d.up")
         }
-        .help("保存当前混搭或整包方案，并在多套方案间一键切换")
+        .help(AuraL10n.shell("shell.toolbar.schemes.help"))
     }
 
     private var lifecycleMenu: some View {
         Menu {
             Toggle(
-                "登录时自动启动（\(loginItemManager.status.shortLabel)）",
+                AuraL10n.shell("shell.menu.launch_at_login", loginItemManager.status.shortLabel),
                 isOn: Binding(
                     get: { loginItemManager.status.isEnabled },
                     set: { controller.setLaunchAtLogin($0) }
@@ -232,51 +252,55 @@ struct ContentView: View {
             )
 
             if case .requiresApproval = loginItemManager.status {
-                Button("在系统设置中允许登录项…") {
+                Button(AuraL10n.shell("shell.menu.open_login_items_settings")) {
                     loginItemManager.openSystemSettings()
                 }
             }
 
-            Button("重新检测 CGS 引擎") {
+            Button(AuraL10n.shell("shell.menu.recheck_cgs")) {
                 controller.runHealthCheck()
             }
 
             Toggle(
-                "左撇子镜像模式（水平翻转方向性光标）",
+                AuraL10n.shell("shell.lifecycle.left_handed_mode"),
                 isOn: Binding(
                     get: { controller.preferences.isLeftHandedMode },
                     set: { controller.setLeftHandedMode($0) }
                 )
             )
 
-            Menu(String(format: "系统光标缩放（%.2f×）", controller.currentCursorScale)) {
+            Menu(AuraL10n.shell("shell.lifecycle.cursor_scale", Double(controller.currentCursorScale))) {
                 ForEach(CursorScaleBounds.presets, id: \.self) { preset in
-                    Button(String(format: "%.1f×", preset)) {
+                    Button(AuraL10n.shell("shell.common.scale_multiplier", Double(preset))) {
                         controller.setCursorScale(preset)
                     }
                 }
                 if controller.sessionState.originalSystemCursorScale != nil {
                     Divider()
-                    Button("还原初始系统缩放") {
+                    Button(AuraL10n.shell("shell.menu.restore_initial_scale")) {
                         controller.restoreOriginalCursorScaleIfNeeded()
                     }
                 }
             }
 
             Toggle(
-                "全局热键（\(controller.preferences.emergencyRestoreHotkey.displayString) 恢复 / \(controller.preferences.cycleSchemeHotkey.displayString) 切方案）",
+                AuraL10n.shell(
+                    "shell.lifecycle.global_hotkeys",
+                    controller.preferences.emergencyRestoreHotkey.displayString,
+                    controller.preferences.cycleSchemeHotkey.displayString
+                ),
                 isOn: Binding(
                     get: { controller.preferences.globalHotkeysEnabled },
                     set: { controller.setGlobalHotkeysEnabled($0) }
                 )
             )
 
-            Button("自定义全局热键…") {
+            Button(AuraL10n.shell("shell.menu.customize_hotkeys")) {
                 controller.isShowingGlobalHotkeys = true
             }
 
             Toggle(
-                "拖入后自动应用有效光标",
+                AuraL10n.shell("shell.lifecycle.auto_apply_on_drop"),
                 isOn: Binding(
                     get: { controller.preferences.autoApplyOnDrop },
                     set: { controller.setAutoApplyOnDrop($0) }
@@ -284,49 +308,68 @@ struct ContentView: View {
             )
 
             Toggle(
-                "侧边栏按指针包分组",
+                AuraL10n.shell("shell.lifecycle.group_by_pack"),
                 isOn: Binding(
                     get: { controller.preferences.libraryViewMode == .groupedByPack },
                     set: { controller.setLibraryViewMode($0 ? .groupedByPack : .flat) }
                 )
             )
 
+            Menu(AuraL10n.shell("shell.menu.language")) {
+                Picker(
+                    AuraL10n.shell("shell.menu.language"),
+                    selection: Binding<AuraLanguage>(
+                        get: { controller.preferences.appLanguage },
+                        set: { controller.setAppLanguage($0) }
+                    )
+                ) {
+                    ForEach(AuraLanguage.allCases) { language in
+                        Text(language.menuDisplayName).tag(language)
+                    }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            }
+
             Divider()
 
-            Menu("载入内置矢量套装") {
-                Button("载入全部内置套装（浅色 + 深色）") {
+            Menu(AuraL10n.shell("shell.lifecycle.load_builtin_packs")) {
+                Button(AuraL10n.shell("shell.lifecycle.load_all_builtin_packs")) {
                     controller.importAllBuiltinStarterPacks()
                 }
                 Divider()
                 ForEach(BuiltinStarterPacks.all) { pack in
-                    Button("\(pack.name)（\(pack.cursors.count) 角色）") {
+                    let title = pack.cursors.count == 1
+                        ? AuraL10n.shell("shell.lifecycle.builtin_pack_item.one", pack.name, pack.cursors.count)
+                        : AuraL10n.shell("shell.lifecycle.builtin_pack_item.other", pack.name, pack.cursors.count)
+                    Button(title) {
                         controller.importBuiltinStarterPack(pack)
                     }
                 }
             }
 
-            Button("导出当前已应用方案为 .cape…") {
+            Button(AuraL10n.shell("shell.lifecycle.export_applied_cape")) {
                 controller.presentExportCapePanelForAppliedRoles()
             }
             .disabled(!controller.hasAnyAppliedCursor)
 
-            Button("导出诊断包…") {
+            Button(AuraL10n.shell("shell.menu.export_diagnostics")) {
                 controller.presentDiagnosticExportPanel()
             }
 
-            Button("使用与安全说明…") {
+            Button(AuraL10n.shell("shell.lifecycle.usage_and_safety")) {
                 controller.openFirstLaunchDisclosure()
             }
 
             Divider()
 
-            Button("恢复并移除…", role: .destructive) {
+            Button(AuraL10n.shell("shell.menu.reset_and_remove"), role: .destructive) {
                 controller.requestResetConfirmation()
             }
         } label: {
-            Label("生命周期与安全", systemImage: "shield.lefthalf.filled")
+            Label(AuraL10n.shell("shell.toolbar.lifecycle"), systemImage: "shield.lefthalf.filled")
         }
-        .help("管理登录自启、引擎状态与恢复重置")
+        .help(AuraL10n.shell("shell.toolbar.lifecycle.help"))
     }
 
     private var detailWorkspace: some View {
@@ -366,33 +409,29 @@ struct ContentView: View {
             }
 
             VStack(spacing: AuraSpacing.xs + 2) {
-                Text("拖入 .cur / .ani / .svg / .png / .gif / .cape、指针包文件夹或 .zip 压缩包")
+                Text(AuraL10n.shell("shell.empty_stage.title"))
                     .font(.title2.bold())
                     .multilineTextAlignment(.center)
-                Text("导入后可在 Live Cursor Playground 中安全试玩，矢量光标自动按 1x/2x/3x 高清渲染，校准热点后即可应用到系统光标（支持箭头、文本、手型、等待、调整等 13 个角色）。")
+                Text(AuraL10n.shell("shell.empty_stage.subtitle"))
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 460)
             }
 
-            HStack(spacing: AuraSpacing.md) {
-                Button("选择光标文件、文件夹或 ZIP…") {
-                    chooseFile()
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: AuraSpacing.md) {
+                    emptyStageActionButtons
                 }
-                .auraGlassButtonStyle(prominent: true)
-                .controlSize(.large)
-
-                Button("载入内置浅/深色矢量套装") {
-                    controller.importAllBuiltinStarterPacks()
+                VStack(spacing: AuraSpacing.sm) {
+                    emptyStageActionButtons
                 }
-                .auraGlassButtonStyle(prominent: false)
-                .controlSize(.large)
             }
 
-            Text("支持单个/多个 .cur、.ani、.svg、.png、.gif、.cape、Xcursor / Install.inf 文件夹及 .zip 压缩包")
+            Text(AuraL10n.shell("shell.empty_stage.supported_formats"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
         }
         .padding(AuraSpacing.xxl + AuraSpacing.xs)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -415,45 +454,47 @@ struct ContentView: View {
         if !controller.healthState.canApply {
             dotColor = AuraPalette.danger
             style = .tinted(AuraPalette.danger)
-            tooltip = controller.healthState.noticeText ?? "CGS 引擎不可用"
+            tooltip = controller.healthState.noticeText ?? AuraL10n.shell("shell.status.engine_unavailable")
         } else if let activeRule = controller.activeAppRule {
             dotColor = AuraPalette.warning
             style = .tinted(AuraPalette.warning)
-            tooltip = "已触发按应用规则：\(activeRule.appName)（\(activeRule.actionSummary)）"
+            tooltip = AuraL10n.shell("shell.status.app_rule_tooltip", activeRule.appName, activeRule.actionSummary)
         } else if !appliedRoles.isEmpty {
             dotColor = AuraPalette.success
             style = .tinted(AuraPalette.success)
             tooltip = appliedRoles.map { role in
-                "\(role.shortBadgeName)：\(controller.appliedDisplayName(for: role) ?? "已自定义")"
+                let name = controller.appliedDisplayName(for: role) ?? AuraL10n.shell("shell.common.customized")
+                return AuraL10n.shell("shell.status.role_mapping", role.shortBadgeName, name)
             }.joined(separator: "\n")
         } else if case .readyWithNotice = controller.healthState {
             dotColor = AuraPalette.warning
             style = .tinted(AuraPalette.warning)
-            tooltip = controller.healthState.noticeText ?? "当前环境未测试"
+            tooltip = controller.healthState.noticeText ?? AuraL10n.shell("shell.status.untested_env_tooltip")
         } else {
             dotColor = AuraPalette.neutral.opacity(0.5)
             style = .subtle
-            tooltip = "全部系统光标保持默认"
+            tooltip = AuraL10n.shell("shell.status.all_default_tooltip")
         }
 
         return HStack(spacing: AuraSpacing.xs + 2) {
             AuraStatusDot(color: dotColor, size: 7)
 
             if !controller.healthState.canApply {
-                Text("引擎受限：默认光标")
+                Text(AuraL10n.shell("shell.status.capsule.engine_limited"))
                     .lineLimit(1)
             } else if let activeRule = controller.activeAppRule {
-                Text("规则生效：\(activeRule.appName)")
+                Text(AuraL10n.shell("shell.status.capsule.rule_active", activeRule.appName))
                     .lineLimit(1)
             } else if !appliedRoles.isEmpty {
                 if appliedRoles.count <= 3 {
                     HStack(spacing: AuraSpacing.xs) {
-                        Text("已应用")
+                        Text(AuraL10n.shell("shell.status.capsule.applied_prefix"))
                             .foregroundStyle(.secondary)
                         ForEach(Array(appliedRoles.enumerated()), id: \.element) { idx, role in
                             if idx > 0 {
                                 Text("·")
                                     .foregroundStyle(.tertiary)
+                                    .accessibilityHidden(true)
                             }
                             Text(role.shortBadgeName)
                                 .fontWeight(.medium)
@@ -461,15 +502,15 @@ struct ContentView: View {
                     }
                     .lineLimit(1)
                 } else {
-                    Text("已应用 \(appliedRoles.count) 个角色")
+                    Text(AuraL10n.shell("shell.status.capsule.applied_count", appliedRoles.count))
                         .fontWeight(.medium)
                         .lineLimit(1)
                 }
             } else if case .readyWithNotice = controller.healthState {
-                Text("系统光标：默认（未测试环境）")
+                Text(AuraL10n.shell("shell.status.capsule.default_untested"))
                     .lineLimit(1)
             } else {
-                Text("系统光标：默认")
+                Text(AuraL10n.shell("shell.status.capsule.default"))
                     .lineLimit(1)
             }
         }
@@ -480,6 +521,23 @@ struct ContentView: View {
         .help(tooltip)
     }
 
+    @ViewBuilder
+    private var emptyStageActionButtons: some View {
+        Button(AuraL10n.shell("shell.empty_stage.choose_files")) {
+            chooseFile()
+        }
+        .fixedSize(horizontal: true, vertical: false)
+        .auraGlassButtonStyle(prominent: true)
+        .controlSize(.large)
+
+        Button(AuraL10n.shell("shell.empty_stage.load_builtin")) {
+            controller.importAllBuiltinStarterPacks()
+        }
+        .fixedSize(horizontal: true, vertical: false)
+        .auraGlassButtonStyle(prominent: false)
+        .controlSize(.large)
+    }
+
     private var globalDropOverlay: some View {
         ZStack {
             Color.black.opacity(0.22)
@@ -488,9 +546,10 @@ struct ContentView: View {
                 Image(systemName: "arrow.down.doc.fill")
                     .font(.system(size: 36))
                     .foregroundStyle(AuraPalette.primaryAccent)
-                Text("松开以导入 .cur / .ani / .svg / .png / .gif / .cape、文件夹或 .zip")
+                Text(AuraL10n.shell("shell.drop_overlay.title"))
                     .font(.title3.bold())
-                Text("不会打断当前预览或已应用的系统光标")
+                    .multilineTextAlignment(.center)
+                Text(AuraL10n.shell("shell.drop_overlay.subtitle"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

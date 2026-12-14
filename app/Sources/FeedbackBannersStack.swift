@@ -3,6 +3,7 @@ import SwiftUI
 struct FeedbackBannersStack: View {
     @ObservedObject var controller: CursorController
     @ObservedObject var loginItemManager: LoginItemManager
+    @Environment(\.locale) private var locale
 
     private var hasAnyBanner: Bool {
         controller.isImporting
@@ -18,6 +19,7 @@ struct FeedbackBannersStack: View {
     }
 
     var body: some View {
+        let _ = locale
         if hasAnyBanner {
             ViewThatFits(in: .vertical) {
                 bannersContent
@@ -35,11 +37,11 @@ struct FeedbackBannersStack: View {
                 HStack(spacing: AuraSpacing.sm + 2) {
                     ProgressView()
                         .controlSize(.small)
-                    Text("正在解压与解析指针包，并校验路径安全…")
+                    Text(AuraL10n.shell("shell.banner.importing"))
                         .font(.callout)
                     Spacer()
                     if controller.canCancelImport {
-                        Button("取消") {
+                        Button(AuraL10n.shell("shell.common.cancel")) {
                             controller.cancelActiveImport()
                         }
                         .auraGlassButtonStyle(prominent: false)
@@ -70,7 +72,7 @@ struct FeedbackBannersStack: View {
                     onDismiss: { controller.dismissCrashRecoveryNotice() }
                 ) {
                     if controller.canReapplyAfterCrash {
-                        Button("重新应用上次光标") {
+                        Button(AuraL10n.shell("shell.banner.reapply_last")) {
                             controller.reapplyLastEntryAfterCrash()
                         }
                         .auraGlassButtonStyle(prominent: false)
@@ -85,11 +87,11 @@ struct FeedbackBannersStack: View {
                     text: conflict.summaryMessage,
                     style: .tinted(AuraPalette.warning),
                     actions: {
-                        Button("打开辅助功能设置") {
+                        Button(AuraL10n.shell("shell.banner.open_accessibility")) {
                             controller.openAccessibilityDisplaySettings()
                         }
                         .auraGlassButtonStyle(prominent: false)
-                        Button("重新检测") {
+                        Button(AuraL10n.shell("shell.banner.recheck")) {
                             controller.refreshAccessibilityPointerConflict()
                         }
                         .auraGlassButtonStyle(prominent: false)
@@ -105,7 +107,7 @@ struct FeedbackBannersStack: View {
                     text: healthNotice,
                     style: .tinted(isUnavailable ? AuraPalette.danger : AuraPalette.warning),
                     actions: {
-                        Button("重新检测") {
+                        Button(AuraL10n.shell("shell.banner.recheck")) {
                             controller.runHealthCheck()
                         }
                         .auraGlassButtonStyle(prominent: false)
@@ -122,12 +124,12 @@ struct FeedbackBannersStack: View {
                     onDismiss: { loginItemManager.dismissNotice() }
                 ) {
                     if case .requiresApproval = loginItemManager.status {
-                        Button("打开系统设置") {
+                        Button(AuraL10n.shell("shell.banner.open_system_settings")) {
                             loginItemManager.openSystemSettings()
                         }
                         .auraGlassButtonStyle(prominent: false)
                     } else {
-                        Button("重新开启") {
+                        Button(AuraL10n.shell("shell.banner.reenable")) {
                             controller.setLaunchAtLogin(true)
                         }
                         .auraGlassButtonStyle(prominent: false)
@@ -146,25 +148,21 @@ struct FeedbackBannersStack: View {
             }
 
             if let request = controller.duplicateRequest {
-                HStack(spacing: AuraSpacing.md) {
-                    Image(systemName: "doc.on.doc.fill")
-                        .foregroundStyle(AuraPalette.primaryAccent)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("已存在相同内容")
-                            .font(.callout.weight(.semibold))
-                        Text("“\(request.sourceURL.lastPathComponent)”与库中的“\(request.existing.fileName)”内容相同。")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                let sourceName = request.sourceURL.lastPathComponent
+                let existingName = request.existing.fileName
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: AuraSpacing.md) {
+                        duplicateBannerInfo(sourceName: sourceName, existingName: existingName)
+                        Spacer(minLength: AuraSpacing.sm)
+                        duplicateBannerActions
                     }
-                    Spacer()
-                    Button("保留现有（含已校准热点）") {
-                        controller.keepExistingDuplicate()
+                    VStack(alignment: .leading, spacing: AuraSpacing.sm) {
+                        duplicateBannerInfo(sourceName: sourceName, existingName: existingName)
+                        HStack(spacing: AuraSpacing.sm) {
+                            Spacer(minLength: 0)
+                            duplicateBannerActions
+                        }
                     }
-                    .auraGlassButtonStyle(prominent: false)
-                    Button("导入副本") {
-                        controller.importDuplicateCopy()
-                    }
-                    .auraGlassButtonStyle(prominent: true)
                 }
                 .padding(AuraSpacing.md)
                 .auraGlassCard(cornerRadius: AuraRadius.sm + 2, style: .regular)
@@ -174,8 +172,14 @@ struct FeedbackBannersStack: View {
                 HStack(alignment: .center, spacing: AuraSpacing.sm + 2) {
                     let hasErrors = controller.results.contains(where: \.isError)
                     if !hasErrors && controller.results.count > 1 {
+                        let separator = AuraL10n.shell("shell.common.list_separator")
+                        let joinedNames = controller.results.map(\.fileName).joined(separator: separator)
                         Label(
-                            "已处理 \(controller.results.count) 个文件：" + controller.results.map(\.fileName).joined(separator: "、"),
+                            AuraL10n.shell(
+                                "shell.banner.results.processed_files",
+                                controller.results.count,
+                                joinedNames
+                            ),
                             systemImage: "checkmark.circle.fill"
                         )
                         .foregroundStyle(.secondary)
@@ -186,7 +190,7 @@ struct FeedbackBannersStack: View {
                         VStack(alignment: .leading, spacing: 3) {
                             ForEach(controller.results) { result in
                                 Label(
-                                    "\(result.fileName)：\(result.message)",
+                                    AuraL10n.shell("shell.banner.results.item", result.fileName, result.message),
                                     systemImage: result.isError ? "xmark.octagon.fill" : "checkmark.circle.fill"
                                 )
                                 .foregroundStyle(result.isError ? AuraPalette.danger : .secondary)
@@ -203,6 +207,8 @@ struct FeedbackBannersStack: View {
                             .foregroundStyle(.secondary)
                     }
                     .buttonStyle(.plain)
+                    .help(AuraL10n.shell("shell.banner.dismiss"))
+                    .accessibilityLabel(AuraL10n.shell("shell.banner.dismiss"))
                 }
                 .padding(.horizontal, AuraSpacing.md)
                 .padding(.vertical, AuraSpacing.sm)
@@ -219,5 +225,36 @@ struct FeedbackBannersStack: View {
                 )
             }
         }
+    }
+
+    @ViewBuilder
+    private func duplicateBannerInfo(sourceName: String, existingName: String) -> some View {
+        HStack(spacing: AuraSpacing.md) {
+            Image(systemName: "doc.on.doc.fill")
+                .foregroundStyle(AuraPalette.primaryAccent)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(AuraL10n.shell("shell.banner.duplicate.title"))
+                    .font(.callout.weight(.semibold))
+                Text(AuraL10n.shell("shell.banner.duplicate.message", sourceName, existingName))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var duplicateBannerActions: some View {
+        Button(AuraL10n.shell("shell.banner.duplicate.keep_existing")) {
+            controller.keepExistingDuplicate()
+        }
+        .fixedSize(horizontal: true, vertical: false)
+        .auraGlassButtonStyle(prominent: false)
+        .help(AuraL10n.shell("shell.banner.duplicate.keep_existing.help"))
+
+        Button(AuraL10n.shell("shell.banner.duplicate.import_copy")) {
+            controller.importDuplicateCopy()
+        }
+        .fixedSize(horizontal: true, vertical: false)
+        .auraGlassButtonStyle(prominent: true)
     }
 }
