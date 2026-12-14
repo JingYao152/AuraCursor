@@ -1,7 +1,7 @@
 # i18n-sheets-and-controller Specification
 
 ## Purpose
-TBD - created by archiving change localize-sheets-and-controller. Update Purpose after archive.
+规范 AuraCursor 全部 6 个二级模态弹窗（`Sheets.xcstrings`）与控制器/登录项运行时反馈消息（`Controller.xcstrings`）的中英双语本地化行为，解除业务逻辑对中文 UI 字符串的耦合，并确保崩溃恢复横幅在切换语言时实时重刷。
 
 ## Requirements
 

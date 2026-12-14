@@ -169,7 +169,11 @@ grep -Fxq '**简体中文** | [English](README.en.md)' <<< "$README_HEAD" \
   || fail "$README_FILE missing top language switcher (**简体中文** | [English](README.en.md))"
 grep -Fxq '[简体中文](README.md) | **English**' <<< "$README_EN_HEAD" \
   || fail "$README_EN_FILE missing top language switcher ([简体中文](README.md) | **English**)"
-pass "README.md, README.en.md & docs/release-checklist.md aligned with Public Beta capabilities and bidirectional links"
+if grep -RIn 'TBD' "$ROOT_DIR/openspec/specs" >/dev/null 2>&1; then
+  grep -RIn 'TBD' "$ROOT_DIR/openspec/specs" >&2
+  fail "Placeholder 'TBD' found in openspec/specs/"
+fi
+pass "README.md, README.en.md, docs/release-checklist.md & OpenSpec specs aligned (zero TBD)"
 
 if [[ "$QUICK" -eq 1 ]]; then
   echo "=== Preflight (quick) PASSED ==="
@@ -206,6 +210,15 @@ BUILT_MIN_OS="$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$APP
 [[ "$BUILT_BUILD" == "$PROJ_BUILD" && "$BUILT_BUILD" != *'$('* ]] || fail "Expanded CFBundleVersion mismatch: $BUILT_BUILD vs $PROJ_BUILD"
 [[ "$BUILT_MIN_OS" == "$PROJ_MIN_OS" && "$BUILT_MIN_OS" != *'$('* ]] || fail "Expanded LSMinimumSystemVersion mismatch: $BUILT_MIN_OS vs $PROJ_MIN_OS"
 pass "Expanded Info.plist verified (v${BUILT_VERSION} b${BUILT_BUILD}, macOS ${BUILT_MIN_OS}+)"
+
+for lang in zh-Hans en; do
+  for tbl in Shell Sheets Controller; do
+    STRINGS_OUT="$APP_OUT/Contents/Resources/${lang}.lproj/${tbl}.strings"
+    [[ -f "$STRINGS_OUT" ]] || fail "Missing compiled localization table: $STRINGS_OUT"
+    plutil -lint "$STRINGS_OUT" >/dev/null || fail "plutil -lint failed for $STRINGS_OUT"
+  done
+done
+pass "Compiled bilingual localization tables verified ({zh-Hans,en}.lproj/{Shell,Sheets,Controller}.strings)"
 
 ZIP_NAME="AuraCursor-${BUILT_VERSION}-b${BUILT_BUILD}-macos.zip"
 (cd "$DIST_DIR" && shasum -a 256 -c "${ZIP_NAME}.sha256")
