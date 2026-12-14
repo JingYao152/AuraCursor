@@ -5,9 +5,11 @@ struct ImportReportView: View {
     var onImportDuplicateCopy: (() -> Void)? = nil
     let onDismiss: () -> Void
 
+    @Environment(\.locale) private var locale
     @State private var isExpanded = true
 
     var body: some View {
+        let _ = locale
         VStack(alignment: .leading, spacing: AuraSpacing.sm) {
             HStack(spacing: AuraSpacing.sm + 2) {
                 Image(systemName: statusIcon)
@@ -44,7 +46,7 @@ struct ImportReportView: View {
                 Spacer()
 
                 if report.canImportDuplicateCopy, let onImportDuplicateCopy {
-                    Button("导入副本") {
+                    Button(AuraL10n.sheets("sheets.import_report.import_duplicate_copy")) {
                         onImportDuplicateCopy()
                     }
                     .font(.caption)
@@ -52,7 +54,9 @@ struct ImportReportView: View {
                 }
 
                 if !report.items.isEmpty || !report.warnings.isEmpty {
-                    Button(isExpanded ? "收起明细" : "展开明细") {
+                    Button(isExpanded
+                           ? AuraL10n.sheets("sheets.import_report.collapse_details")
+                           : AuraL10n.sheets("sheets.import_report.expand_details")) {
                         isExpanded.toggle()
                     }
                     .font(.caption)
@@ -68,10 +72,10 @@ struct ImportReportView: View {
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("关闭导入结果汇总")
+                .accessibilityLabel(AuraL10n.sheets("sheets.import_report.a11y.dismiss"))
             }
             .accessibilityElement(children: .combine)
-            .accessibilityLabel("\(statusBadgeText)，\(report.sourceBadge.map { "\($0)，" } ?? "")\(report.title)，\(report.summaryLine)")
+            .accessibilityLabel(headerAccessibilityLabel)
 
             if isExpanded {
                 if !report.warnings.isEmpty {
@@ -81,7 +85,7 @@ struct ImportReportView: View {
                                 .font(.caption)
                                 .foregroundStyle(AuraPalette.warning)
                                 .focusable()
-                                .accessibilityLabel("警告：\(warning)")
+                                .accessibilityLabel(AuraL10n.sheets("sheets.import_report.a11y.warning", warning))
                         }
                     }
                 }
@@ -101,7 +105,7 @@ struct ImportReportView: View {
                                         .font(.caption2.weight(.semibold))
                                         .foregroundStyle(item.kind.color)
 
-                                    Text("\(item.displayTarget)：\(item.message)")
+                                    Text(AuraL10n.sheets("sheets.import_report.item_line", item.displayTarget, item.message))
                                         .font(.caption)
                                         .foregroundStyle(item.kind == .failed ? AuraPalette.danger : Color.primary)
                                         .fixedSize(horizontal: false, vertical: true)
@@ -109,7 +113,7 @@ struct ImportReportView: View {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .focusable()
                                 .accessibilityElement(children: .combine)
-                                .accessibilityLabel("\(item.kind.label)，\(item.displayTarget)，\(item.message)")
+                                .accessibilityLabel(AuraL10n.sheets("sheets.import_report.a11y.item", item.kind.label, item.displayTarget, item.message))
                             }
                         }
                     }
@@ -117,11 +121,12 @@ struct ImportReportView: View {
                 }
 
                 if let nextStep = report.nextStepSuggestion {
-                    Label("建议：\(nextStep)", systemImage: "lightbulb.fill")
+                    let suggestionText = AuraL10n.sheets("sheets.import_report.suggestion", nextStep)
+                    Label(suggestionText, systemImage: "lightbulb.fill")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .focusable()
-                        .accessibilityLabel("建议：\(nextStep)")
+                        .accessibilityLabel(suggestionText)
                 }
             }
         }
@@ -129,11 +134,29 @@ struct ImportReportView: View {
         .auraGlassCard(cornerRadius: AuraRadius.sm + 2, style: cardStyle)
     }
 
+    private var headerAccessibilityLabel: String {
+        if let sourceBadge = report.sourceBadge {
+            return AuraL10n.sheets(
+                "sheets.import_report.a11y.header_with_source",
+                statusBadgeText,
+                sourceBadge,
+                report.title,
+                report.summaryLine
+            )
+        }
+        return AuraL10n.sheets(
+            "sheets.import_report.a11y.header",
+            statusBadgeText,
+            report.title,
+            report.summaryLine
+        )
+    }
+
     private var statusBadgeText: String {
         switch report.status {
-        case .success: return "导入成功"
-        case .partialSuccess: return "部分成功"
-        case .failed: return "导入失败"
+        case .success: return AuraL10n.sheets("sheets.import_report.status.success")
+        case .partialSuccess: return AuraL10n.sheets("sheets.import_report.status.partial")
+        case .failed: return AuraL10n.sheets("sheets.import_report.status.failed")
         }
     }
 

@@ -1,24 +1,3498 @@
 {
-  "sourceLanguage" : "zh-Hans",
-  "strings" : {
-    "controller.crash_recovery.notice" : {
-      "comment" : "Startup recovery banner notice shown after an unclean exit",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AuraCursor exited unexpectedly last time, so your system cursors were restored. For safety, custom cursors were not re-applied automatically—please confirm and re-enable manually."
+  "sourceLanguage": "zh-Hans",
+  "strings": {
+    "controller.animation_speed.refresh_failed": {
+      "comment": "Error message when animation speed saved but live system refresh failed",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Animation speed saved, but live system cursor refresh failed: %@"
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "上次异常退出，已恢复系统光标。为保证安全未自动重新应用，请确认后手动启用。"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "动画倍速已保存，但实时刷新系统光标失败：%@"
+          }
+        }
+      }
+    },
+    "controller.animation_speed.update_failed": {
+      "comment": "Error message when updating animation speed failed",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to adjust animation speed: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "调整动画倍速失败：%@"
+          }
+        }
+      }
+    },
+    "controller.app_rules.fallback_pack_name": {
+      "comment": "Fallback pack display name in availablePacksForRules when packName is nil",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cursor Pack"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "指针包"
+          }
+        }
+      }
+    },
+    "controller.appearance.bind_reminder": {
+      "comment": "Notice when appearance auto-switch is enabled without bound light/dark schemes",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic Light/Dark switching enabled. Bind a Light or Dark scheme in the Schemes menu first."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已开启浅/深色自动切换，请先在方案菜单中绑定浅色或深色方案。"
+          }
+        }
+      }
+    },
+    "controller.apply.ani_fallback_first_frame": {
+      "comment": "Warning when animated cursor registration falls back to static first frame",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Animated cursor registration failed; fell back to static first frame: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "动画注册失败，已改用第一帧静态显示：%@"
+          }
+        }
+      }
+    },
+    "controller.apply.auto_restore_failed": {
+      "comment": "Error message when automatic startup cursor restore fails for a role",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to auto-restore %1$@; kept system default: %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动恢复%1$@失败，已保持系统默认：%2$@"
+          }
+        }
+      }
+    },
+    "controller.apply.cgs_unavailable": {
+      "comment": "Fallback error when CGS cursor replacement is unavailable",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CGS cursor replacement is not supported on this system. System cursors remain unchanged; you can still import, preview, and calibrate."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前系统不支持 CGS 光标替换，系统光标保持不变；你仍可导入、试玩与校准。"
+          }
+        }
+      }
+    },
+    "controller.apply.failed_kept_previous": {
+      "comment": "Error when applying a cursor fails and previous custom cursor is preserved",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to apply %1$@; kept previous custom cursor: %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@应用失败，已保持原自定义光标：%2$@"
+          }
+        }
+      }
+    },
+    "controller.apply.failed_reverted_default": {
+      "comment": "Error when applying a cursor fails and role reverts to system default",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to apply %1$@; reverted to system default: %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@应用失败，已回退系统默认：%2$@"
+          }
+        }
+      }
+    },
+    "controller.apply.role_unsupported": {
+      "comment": "Fallback error when a specific cursor role cannot be replaced on this system",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replacing %@ is not supported on this system."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前系统暂不支持替换%@。"
+          }
+        }
+      }
+    },
+    "controller.apply.svg_downgraded_2x": {
+      "comment": "Warning when vector cursor registration downgrades from 3x to 1x/2x",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This system does not support 3x slices; downgraded to 1x/2x vector rendering"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统暂不支持 3x 切片，已自动降级为 1x/2x 矢量渲染"
+          }
+        }
+      }
+    },
+    "controller.apply.unsupported_role": {
+      "comment": "Error when user tries to apply a role that has no macOS system cursor",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%@\" has no matching macOS system cursor. It is saved in your library for preview and calibration."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前条目为“%@”，macOS 无对应系统光标，已保存在本地库中可供试玩与校准。"
+          }
+        }
+      }
+    },
+    "controller.apply.unsupported_role_fallback": {
+      "comment": "Fallback role label when cursor role is nil in unsupported role message",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unsupported Role"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不支持的角色"
+          }
+        }
+      }
+    },
+    "controller.auto_apply.part_applied": {
+      "comment": "Clause summarizing roles auto-applied after drop",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto-applied on drop: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已按“拖入后自动应用”启用 %@"
+          }
+        }
+      }
+    },
+    "controller.auto_apply.part_skipped_uncalibrated": {
+      "comment": "Clause summarizing uncalibrated items skipped during auto-apply on drop",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skipped out-of-bounds uncalibrated items (%@)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已跳过热点越界未校准项（%@）"
+          }
+        }
+      }
+    },
+    "controller.cape.export_failed": {
+      "comment": "Error message when exporting a .cape scheme fails",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to export .cape: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出 .cape 失败：%@"
+          }
+        }
+      }
+    },
+    "controller.cape.export_no_applied": {
+      "comment": "Error when attempting to export applied roles as .cape with none applied",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No applied system cursors available to export."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前没有已应用的系统光标可导出。"
+          }
+        }
+      }
+    },
+    "controller.cape.export_no_valid_roles": {
+      "comment": "Error when selected entries contain no valid role images for .cape export",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No valid cursor role images found to export as .cape."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所选条目中没有可导出为 .cape 的有效角色图像。"
+          }
+        }
+      }
+    },
+    "controller.cape.export_succeeded": {
+      "comment": "Success notice after exporting a .cape file",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exported .cape scheme: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导出 .cape 方案：%@"
+          }
+        }
+      }
+    },
+    "controller.cape.save_panel.message": {
+      "comment": "NSSavePanel description when exporting a .cape scheme",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export a standard Mousecape / MaCursor compatible .cape file (with calibrated hotspots and HiDPI representations)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出标准 Mousecape / MaCursor 兼容的 .cape 文件（包含已校准热点与高清表征）。"
+          }
+        }
+      }
+    },
+    "controller.cape.save_panel.title": {
+      "comment": "NSSavePanel title when exporting a .cape scheme",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export as .cape Cursor Scheme"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出为 .cape 光标方案"
+          }
+        }
+      }
+    },
+    "controller.crash_recovery.missing_entry": {
+      "comment": "Failure detail when a crash-recovered cursor file is missing or unreadable",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cursor file is unreadable or was removed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "光标文件不可读或已移除"
+          }
+        }
+      }
+    },
+    "controller.crash_recovery.notice": {
+      "comment": "Startup recovery banner notice shown after an unclean exit",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AuraCursor exited unexpectedly last time, so your system cursors were restored. For safety, custom cursors were not re-applied automatically—please confirm and re-enable manually."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次异常退出，已恢复系统光标。为保证安全未自动重新应用，请确认后手动启用。"
+          }
+        }
+      }
+    },
+    "controller.crash_recovery.reapplied": {
+      "comment": "Notice after manually re-applying cursors following crash recovery",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Re-applied %@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已重新应用 %@。"
+          }
+        }
+      }
+    },
+    "controller.diagnostics.export_failed": {
+      "comment": "Error message when diagnostic bundle export fails",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to export diagnostic bundle: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出诊断包失败：%@"
+          }
+        }
+      }
+    },
+    "controller.diagnostics.export_succeeded": {
+      "comment": "Success notice after exporting redacted diagnostic bundle",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exported redacted diagnostic bundle: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导出脱敏诊断包：%@"
+          }
+        }
+      }
+    },
+    "controller.diagnostics.save_panel.message": {
+      "comment": "NSSavePanel description when exporting diagnostic bundle",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The diagnostic bundle contains only system/engine status and redacted local event logs—no full file paths or cursor file contents."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "诊断包仅包含系统/引擎状态与已脱敏的本地事件日志，不含完整文件路径或光标文件内容。"
+          }
+        }
+      }
+    },
+    "controller.diagnostics.save_panel.title": {
+      "comment": "NSSavePanel title when exporting diagnostic bundle",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export AuraCursor Diagnostic Bundle"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出 AuraCursor 诊断包"
+          }
+        }
+      }
+    },
+    "controller.format.role_detail": {
+      "comment": "Formatting a role label and detail message",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@：%2$@"
+          }
+        }
+      }
+    },
+    "controller.format.role_file": {
+      "comment": "Formatting a role display name with its file name",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ (%2$@)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@（%2$@）"
+          }
+        }
+      }
+    },
+    "controller.format.sentence": {
+      "comment": "Terminates a joined multi-clause notice with localized sentence punctuation",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@。"
+          }
+        }
+      }
+    },
+    "controller.health.cgs_unavailable": {
+      "comment": "Engine unavailable notice when CGS probing fails",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CGS cursor replacement is unavailable on this system (%@). System cursors remain unchanged; you can still import, preview, and calibrate."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前系统暂不支持 CGS 光标替换（%@）。系统光标保持不变，你仍可导入、试玩与校准。"
+          }
+        }
+      }
+    },
+    "controller.health.checking": {
+      "comment": "Initial healthState reason before startup probe completes",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking CGS engine status…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在检测 CGS 引擎状态…"
+          }
+        }
+      }
+    },
+    "controller.health.display.mirrored_notice": {
+      "comment": "Health notice when mirrored display configuration is detected",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A mirrored display configuration was detected and is not yet verified in the support matrix. Restore defaults with one click if you see any offset."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前检测到镜像显示器配置，尚未在支持矩阵内验证，如遇偏移可随时一键恢复。"
+          }
+        }
+      }
+    },
+    "controller.health.display.none_notice": {
+      "comment": "Health notice when no active display is detected",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No active display configuration detected; this environment is untested."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未检测到活动显示器配置，当前环境未测试。"
+          }
+        }
+      }
+    },
+    "controller.health.display.none_summary": {
+      "comment": "Display summary when no active screens exist",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No active displays"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无活动显示器"
+          }
+        }
+      }
+    },
+    "controller.health.display.summary.one": {
+      "comment": "Display summary for 1 active screen",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld display (%2$@)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld 台显示器（%2$@）"
+          }
+        }
+      }
+    },
+    "controller.health.display.summary.other": {
+      "comment": "Display summary for multiple active screens",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld displays (%2$@)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld 台显示器（%2$@）"
+          }
+        }
+      }
+    },
+    "controller.health.display.unusual_scale_notice": {
+      "comment": "Health notice when non-1x/2x display scaling factor is detected",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current display scaling (%@) has not yet been verified in the support matrix."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前显示器缩放倍率（%@）尚未在支持矩阵内验证。"
+          }
+        }
+      }
+    },
+    "controller.health.os_unsupported": {
+      "comment": "Engine unavailable notice on macOS versions older than 15 (version passed as string)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your system is running macOS %@, while AuraCursor requires macOS 15 or later. System cursors remain unchanged; you can still import, preview, and calibrate."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前系统为 macOS %@，AuraCursor 需要 macOS 15 或更高版本。系统光标保持不变，仍可导入、试玩与校准。"
+          }
+        }
+      }
+    },
+    "controller.health.os_untested": {
+      "comment": "Health notice on macOS major versions outside the verified matrix (major version passed as string)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS %@ has not been fully verified in the support matrix yet. If you notice any cursor issue, restore defaults anytime from the menu bar."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前 macOS %@ 尚未在支持矩阵内完整验证，如遇光标异常可随时通过菜单栏恢复。"
+          }
+        }
+      }
+    },
+    "controller.health.probe_failed_detail": {
+      "comment": "Fallback detail when arrow role probe error message is missing",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CGS cursor probe failed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CGS 光标探测失败"
+          }
+        }
+      }
+    },
+    "controller.health.role_unsupported": {
+      "comment": "Notice when a specific cursor role's CGS key is unreadable",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replacing %1$@ is not supported on this system (%2$@ is unreadable); other roles remain available."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前系统暂不支持替换%1$@（%2$@ 不可读），其余角色仍可正常使用。"
+          }
+        }
+      }
+    },
+    "controller.health.short.notice": {
+      "comment": "Short health status label when engine works in an untested environment",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Untested Environment"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未测试环境"
+          }
+        }
+      }
+    },
+    "controller.health.short.ready": {
+      "comment": "Short health status label when CGS engine is ready",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Engine Ready"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "引擎正常"
+          }
+        }
+      }
+    },
+    "controller.health.short.unavailable": {
+      "comment": "Short health status label when CGS engine is unavailable",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Engine Restricted"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "引擎受限"
+          }
+        }
+      }
+    },
+    "controller.hotkey.emergency_restored": {
+      "comment": "Notice after triggering the global emergency restore hotkey",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restored all system default cursors via the global emergency hotkey (%@)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已通过全局紧急热键（%@）恢复全部系统默认光标。"
+          }
+        }
+      }
+    },
+    "controller.hotkeys.action_cycle_pair": {
+      "comment": "Shortcut and label pair for Cycle Schemes in partial enable notice",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Cycle Schemes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 循环切换方案"
+          }
+        }
+      }
+    },
+    "controller.hotkeys.action_restore_pair": {
+      "comment": "Shortcut and label pair for Emergency Restore in partial enable notice",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Emergency Restore"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 紧急恢复"
+          }
+        }
+      }
+    },
+    "controller.hotkeys.cleared_all_schemes": {
+      "comment": "Notice after clearing all saved scheme direct shortcuts",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cleared direct shortcuts for all saved schemes."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已清除全部已保存方案的直达快捷键。"
+          }
+        }
+      }
+    },
+    "controller.hotkeys.conflict_with_scheme": {
+      "comment": "Validation error when a shortcut is already used by another saved scheme",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This shortcut is already used by scheme \"%@\". Please choose another combination."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该快捷键已被方案「%@」占用，请选择其他组合。"
+          }
+        }
+      }
+    },
+    "controller.hotkeys.disabled": {
+      "comment": "Notice after disabling global hotkeys",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Global hotkeys disabled."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已关闭全局热键。"
+          }
+        }
+      }
+    },
+    "controller.hotkeys.enable_failed_all": {
+      "comment": "Error when neither global hotkey could be registered",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unable to enable global hotkeys: both %1$@ and %2$@ are already in use by macOS or another app."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能启用全局热键：%1$@ 与 %2$@ 均被系统或其他应用占用。"
+          }
+        }
+      }
+    },
+    "controller.hotkeys.enabled_all": {
+      "comment": "Notice after enabling all global hotkeys successfully",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Global hotkeys enabled: %1$@ for Emergency Restore, %2$@ to Cycle Schemes (no extra system permissions)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已启用全局热键：%1$@ 紧急恢复，%2$@ 循环切换方案（零 TCC 权限）。"
+          }
+        }
+      }
+    },
+    "controller.hotkeys.enabled_partial": {
+      "comment": "Notice when only one of the two system global hotkeys registered",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Global hotkeys partially enabled (%1$@ active; %2$@ conflicts with macOS or another app)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已部分启用全局热键（%1$@ 可用，%2$@ 与系统或其他应用冲突）。"
+          }
+        }
+      }
+    },
+    "controller.hotkeys.manager_not_ready": {
+      "comment": "Error when GlobalHotkeyManager is nil",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Global hotkey manager is not ready yet."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全局热键管理器尚未就绪。"
+          }
+        }
+      }
+    },
+    "controller.hotkeys.previous_binding_fallback": {
+      "comment": "Fallback label for previous binding when rollback registration fails",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "previous binding"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原绑定"
+          }
+        }
+      }
+    },
+    "controller.hotkeys.reset_all_conflict_both": {
+      "comment": "Error when resetting default hotkeys succeeds in config but both shortcuts conflict",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restored default configuration, but both %1$@ and %2$@ are currently in use%3$@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已恢复默认配置，但 %1$@ 与 %2$@ 当前均被占用%3$@。"
+          }
+        }
+      }
+    },
+    "controller.hotkeys.reset_all_done": {
+      "comment": "Notice when default system global hotkeys are restored",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restored default system global hotkeys (%1$@ / %2$@)%3$@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已将系统全局热键恢复默认（%1$@ / %2$@）%3$@。"
+          }
+        }
+      }
+    },
+    "controller.hotkeys.reset_all_partial": {
+      "comment": "Notice when resetting default hotkeys succeeds partially due to a conflict",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restored default configuration, but %1$@ is currently in use by macOS or another app%2$@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已恢复默认配置，但 %1$@ 当前被系统或其他应用占用%2$@。"
+          }
+        }
+      }
+    },
+    "controller.hotkeys.reset_cleared_suffix": {
+      "comment": "Parenthetical suffix listing scheme shortcuts cleared due to conflict with defaults",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " (automatically cleared conflicting scheme bindings: %@)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "（已自动清除与默认热键冲突的方案绑定：%@）"
+          }
+        }
+      }
+    },
+    "controller.hotkeys.rollback_failed": {
+      "comment": "Error when new global shortcut is occupied and rolling back previous binding also failed",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shortcut %1$@ is already in use, and re-registering previous shortcut %2$@ also failed. Please choose another combination."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快捷键 %1$@ 已被占用，且原快捷键 %2$@ 回滚注册失败，请重新选择其他组合。"
+          }
+        }
+      }
+    },
+    "controller.hotkeys.rolled_back": {
+      "comment": "Error when new global shortcut is occupied and previous binding was kept",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shortcut %1$@ is already in use by macOS or another app; kept previous shortcut %2$@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快捷键 %1$@ 已被系统或其他应用占用，已自动保持原快捷键 %2$@。"
+          }
+        }
+      }
+    },
+    "controller.hotkeys.saved_pending_enable": {
+      "comment": "Notice when global action shortcut is saved while global hotkeys are off",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved shortcut %2$@ for \"%1$@\" (takes effect when global hotkeys are enabled)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存「%1$@」快捷键为 %2$@（开启全局热键后生效）。"
+          }
+        }
+      }
+    },
+    "controller.hotkeys.scheme_cleared": {
+      "comment": "Notice after clearing a scheme's direct shortcut",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cleared direct shortcut for scheme \"%@\"."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已清除方案「%@」的直达快捷键。"
+          }
+        }
+      }
+    },
+    "controller.hotkeys.scheme_not_found": {
+      "comment": "Error when updating shortcut for a scheme ID that no longer exists",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The selected saved scheme could not be found."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未找到对应的已保存方案。"
+          }
+        }
+      }
+    },
+    "controller.hotkeys.scheme_rollback_failed": {
+      "comment": "Error when new scheme shortcut conflicts and previous binding rollback fails",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shortcut %1$@ is already in use, and re-registering %2$@ failed. Please choose another combination."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快捷键 %1$@ 已被占用，且 %2$@ 回滚注册失败，请重新选择其他组合。"
+          }
+        }
+      }
+    },
+    "controller.hotkeys.scheme_rolled_back_prev": {
+      "comment": "Error when new scheme shortcut conflicts and previous binding is kept",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shortcut %1$@ is already in use by macOS or another app; kept previous shortcut %2$@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快捷键 %1$@ 已被系统或其他应用占用，已自动保持原快捷键 %2$@。"
+          }
+        }
+      }
+    },
+    "controller.hotkeys.scheme_rolled_back_unbound": {
+      "comment": "Error when new scheme shortcut conflicts and scheme remains unbound",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shortcut %@ is already in use by macOS or another app; left unbound."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快捷键 %@ 已被系统或其他应用占用，已保持未绑定。"
+          }
+        }
+      }
+    },
+    "controller.hotkeys.scheme_saved_pending_enable": {
+      "comment": "Notice when scheme shortcut is saved while global hotkeys are off",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved shortcut %2$@ for scheme \"%1$@\" (takes effect when global hotkeys are enabled)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存方案「%1$@」快捷键为 %2$@（开启全局热键后生效）。"
+          }
+        }
+      }
+    },
+    "controller.hotkeys.scheme_updated": {
+      "comment": "Notice when scheme shortcut is updated live",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updated shortcut for scheme \"%1$@\" to %2$@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已将方案「%1$@」快捷键更新为 %2$@。"
+          }
+        }
+      }
+    },
+    "controller.hotkeys.updated": {
+      "comment": "Notice when global action shortcut is updated live",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updated shortcut for \"%1$@\" to %2$@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已将「%1$@」快捷键更新为 %2$@。"
+          }
+        }
+      }
+    },
+    "controller.import.asset_summary.ani.one": {
+      "comment": "Import summary for 1-frame animated cursor (dimensions as strings)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imported animation %1$@×%2$@ (%3$lld frame, %4$@ s)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入动画 %1$@×%2$@，%3$lld 帧，总时长 %4$@ s"
+          }
+        }
+      }
+    },
+    "controller.import.asset_summary.ani.other": {
+      "comment": "Import summary for multi-frame animated cursor (dimensions as strings)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imported animation %1$@×%2$@ (%3$lld frames, %4$@ s)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入动画 %1$@×%2$@，%3$lld 帧，总时长 %4$@ s"
+          }
+        }
+      }
+    },
+    "controller.import.asset_summary.cur.one": {
+      "comment": "Import summary for static CUR cursor with 1 image size (dimensions as strings)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imported %1$@×%2$@ (%3$lld size)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入 %1$@×%2$@，%3$lld 个尺寸"
+          }
+        }
+      }
+    },
+    "controller.import.asset_summary.cur.other": {
+      "comment": "Import summary for static CUR cursor with multiple image sizes (dimensions as strings)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imported %1$@×%2$@ (%3$lld sizes)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入 %1$@×%2$@，%3$lld 个尺寸"
+          }
+        }
+      }
+    },
+    "controller.import.asset_summary.svg": {
+      "comment": "Import summary for SVG vector cursor (logical size as strings)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imported vector %1$@×%2$@ pt (1x/2x/3x)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入矢量 %1$@×%2$@ pt（1x/2x/3x）"
+          }
+        }
+      }
+    },
+    "controller.import.batch_default_title": {
+      "comment": "Fallback title for batch import report",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batch Import Results"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "批量导入结果"
+          }
+        }
+      }
+    },
+    "controller.import.cancelled": {
+      "comment": "Notice after cancelling an in-progress import",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import cancelled and temporary files cleaned up. Your local library is unchanged."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已取消导入并清理临时文件，本地库未发生变化。"
+          }
+        }
+      }
+    },
+    "controller.import.duplicate_copy_default_title": {
+      "comment": "Fallback report title when importing duplicate pack copies",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import Copy"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入副本"
+          }
+        }
+      }
+    },
+    "controller.import.duplicate_copy_item_message": {
+      "comment": "Item message after importing a duplicate copy",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imported duplicate copy"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入副本"
+          }
+        }
+      }
+    },
+    "controller.import.duplicate_copy_summary.one": {
+      "comment": "Summary line after importing 1 duplicate copy",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imported %lld copy"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入副本 %lld 个"
+          }
+        }
+      }
+    },
+    "controller.import.duplicate_copy_summary.other": {
+      "comment": "Summary line after importing multiple duplicate copies",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imported %lld copies"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入副本 %lld 个"
+          }
+        }
+      }
+    },
+    "controller.import.duplicate_prompt": {
+      "comment": "Import result notice when single-file duplicate prompt is shown",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identical file already exists; keeping the existing item and calibration by default"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已存在相同内容，默认保留现有条目与校准"
+          }
+        }
+      }
+    },
+    "controller.import.fallback_role.cursor": {
+      "comment": "Fallback role label for folder pack entries without a role",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cursor"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "光标"
+          }
+        }
+      }
+    },
+    "controller.import.fallback_role.unassigned": {
+      "comment": "Fallback role label for .cape or Xcursor entries without a role",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unassigned Role"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未关联角色"
+          }
+        }
+      }
+    },
+    "controller.import.kept_existing": {
+      "comment": "Item message when duplicate entry keeps existing item and calibration",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kept existing item and calibration"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保留现有条目与校准"
+          }
+        }
+      }
+    },
+    "controller.import.kept_existing_upgraded": {
+      "comment": "Item message when duplicate entry keeps calibration and upgrades to an applicable role",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kept existing item and calibration, and upgraded to an applicable system role"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保留现有条目与校准，并升级为可应用核心角色"
+          }
+        }
+      }
+    },
+    "controller.import.kind.failed": {
+      "comment": "ImportReportItemKind label for failed entries",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "失败"
+          }
+        }
+      }
+    },
+    "controller.import.kind.imported": {
+      "comment": "ImportReportItemKind label for newly imported entries",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imported"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已入库"
+          }
+        }
+      }
+    },
+    "controller.import.kind.kept_existing": {
+      "comment": "ImportReportItemKind label for deduplicated existing entries",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kept Existing"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保留现有"
+          }
+        }
+      }
+    },
+    "controller.import.kind.skipped": {
+      "comment": "ImportReportItemKind label for skipped entries",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skipped"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已跳过"
+          }
+        }
+      }
+    },
+    "controller.import.next_step_failed": {
+      "comment": "Next-step suggestion when batch import produces zero usable items",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verify that files are valid .cur/.ani cursors, the folder root contains a valid Install.inf, or the ZIP archive is unencrypted and contains valid cursors, then try again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请检查文件格式是否为有效 .cur/.ani、确认文件夹根目录包含正确的 Install.inf，或确认 ZIP 未加密且包含有效光标后重试。"
+          }
+        }
+      }
+    },
+    "controller.import.note.can_apply": {
+      "comment": "Import detail note wrapping role.applyActionTitle",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可%@"
+          }
+        }
+      }
+    },
+    "controller.import.note.default_arrow": {
+      "comment": "Import detail note for unassigned cursor defaulting to System Arrow",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Defaults to System Arrow"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "默认可应用到系统箭头"
+          }
+        }
+      }
+    },
+    "controller.import.note.loose_generic": {
+      "comment": "Import detail note for loose cursor files inside a ZIP archive",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loose cursor file; defaults to System Arrow"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "散文件光标，默认可应用到系统箭头"
+          }
+        }
+      }
+    },
+    "controller.import.note.loose_with_scheme": {
+      "comment": "Import detail note for loose standalone cursors alongside a scheme in ZIP",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unassigned role (standalone cursor); defaults to System Arrow"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未关联角色（独立光标），默认可应用到系统箭头"
+          }
+        }
+      }
+    },
+    "controller.import.note.saved_unsupported_full": {
+      "comment": "Detailed import note for roles without a matching macOS system cursor",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved (no matching macOS system cursor; available for preview and calibration)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存（macOS 无对应系统光标，可试玩与校准）"
+          }
+        }
+      }
+    },
+    "controller.import.note.saved_unsupported_short": {
+      "comment": "Short import note for roles without a matching macOS system cursor",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved (no matching macOS system cursor)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存（macOS 无对应系统光标）"
+          }
+        }
+      }
+    },
+    "controller.import.scheme_selection_cancelled": {
+      "comment": "Skipped item message when user cancels multi-scheme selection",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Multi-scheme selection cancelled; not imported"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已取消多方案选择，未导入"
+          }
+        }
+      }
+    },
+    "controller.import.source_badge.cape": {
+      "comment": "Source badge label for .cape imports",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From .cape"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来自 .cape"
+          }
+        }
+      }
+    },
+    "controller.import.source_badge.xcursor": {
+      "comment": "Source badge label for Xcursor theme imports",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From Xcursor"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来自 Xcursor"
+          }
+        }
+      }
+    },
+    "controller.import.source_badge.zip": {
+      "comment": "Source badge label for ZIP archive imports",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From ZIP"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来自 ZIP"
+          }
+        }
+      }
+    },
+    "controller.import.summary.added": {
+      "comment": "Batch import summary segment for newly added count",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imported %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新入库 %lld"
+          }
+        }
+      }
+    },
+    "controller.import.summary.all_duplicate_zip.one": {
+      "comment": "Batch import summary when all 1 item in ZIP already existed",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identical content was already imported (kept %lld existing item with calibration)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入过相同内容（已保留现有条目与校准，共 %lld 项）"
+          }
+        }
+      }
+    },
+    "controller.import.summary.all_duplicate_zip.other": {
+      "comment": "Batch import summary when all items in ZIP already existed",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identical content was already imported (kept %lld existing items with calibration)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入过相同内容（已保留现有条目与校准，共 %lld 项）"
+          }
+        }
+      }
+    },
+    "controller.import.summary.kept": {
+      "comment": "Batch import summary segment for kept existing count",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kept %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保留现有 %lld"
+          }
+        }
+      }
+    },
+    "controller.import.summary.none": {
+      "comment": "Batch import summary when no items were imported",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No items imported"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未导入任何条目"
+          }
+        }
+      }
+    },
+    "controller.import.summary.skipped_or_failed": {
+      "comment": "Batch import summary segment for skipped or failed count",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skipped/Failed %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳过/失败 %lld"
+          }
+        }
+      }
+    },
+    "controller.left_handed.disabled": {
+      "comment": "Notice after disabling left-handed mirror mode",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left-handed mirror mode disabled and original orientation restored."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已关闭左撇子镜像模式并还原原始朝向。"
+          }
+        }
+      }
+    },
+    "controller.left_handed.enabled": {
+      "comment": "Notice after enabling left-handed mirror mode",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left-handed mirror mode enabled and directional cursors refreshed."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已开启左撇子镜像模式并刷新方向性光标。"
+          }
+        }
+      }
+    },
+    "controller.lifecycle.reapply_failed_fallback": {
+      "comment": "Failure notice when re-applying cursors after wake or display change fails",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to re-apply %2$@ after %1$@; reverted to system default: %3$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@后重应用 %2$@ 失败，已自动回退系统默认：%3$@"
+          }
+        }
+      }
+    },
+    "controller.lifecycle.reapply_missing_file": {
+      "comment": "Failure detail when applied cursor file is missing during system lifecycle reapply",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Applied cursor file could not be found in the library"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "库中找不到已应用的光标文件"
+          }
+        }
+      }
+    },
+    "controller.lifecycle.reason.display_changed": {
+      "comment": "Human-readable lifecycle trigger label for display configuration changes",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "display configuration change"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示器配置变化"
+          }
+        }
+      }
+    },
+    "controller.lifecycle.reason.wake": {
+      "comment": "Human-readable lifecycle trigger label for wake from sleep",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "wake from sleep"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "睡眠唤醒"
+          }
+        }
+      }
+    },
+    "controller.lifecycle.startup_restore_unsupported": {
+      "comment": "Startup notice when previous session cursors cannot be restored due to engine unavailability",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic cursor restoration is not supported on this system environment; system cursors remain at default."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前系统环境暂不支持自动恢复上次光标，系统光标保持默认。"
+          }
+        }
+      }
+    },
+    "controller.lifecycle.startup_skipped_uncalibrated.one": {
+      "comment": "Startup notice when 1 previously applied cursor was skipped due to an uncalibrated hotspot",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previously used %@ has an out-of-bounds uncalibrated hotspot and was not auto-applied. Calibrate it before enabling."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次使用的 %@ 热点越界且未校准，未自动应用，请先校准后再启用。"
+          }
+        }
+      }
+    },
+    "controller.lifecycle.startup_skipped_uncalibrated.other": {
+      "comment": "Startup notice when multiple previously applied cursors were skipped due to uncalibrated hotspots",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previously used %@ have out-of-bounds uncalibrated hotspots and were not auto-applied. Calibrate them before enabling."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次使用的 %@ 热点越界且未校准，未自动应用，请先校准后再启用。"
+          }
+        }
+      }
+    },
+    "controller.login_item.error.disable_failed": {
+      "comment": "Error message when unregistering Launch at Login fails",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unable to disable Launch at Login: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法关闭登录自启：%@"
+          }
+        }
+      }
+    },
+    "controller.login_item.error.enable_failed": {
+      "comment": "Error message when registering Launch at Login fails",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unable to enable Launch at Login: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法开启登录自启：%@"
+          }
+        }
+      }
+    },
+    "controller.login_item.notice.disabled_externally": {
+      "comment": "Notice when Launch at Login was disabled outside the app in System Settings",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Launch at Login was turned off in System Settings. Re-enable it to restore your cursors automatically after login."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登录自启已在系统设置中被关闭，如需开机自动恢复光标可重新开启。"
+          }
+        }
+      }
+    },
+    "controller.login_item.notice.move_to_applications": {
+      "comment": "Notice when Launch at Login registration requires moving the app to Applications",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Launch at Login cannot be registered from the current app path. Move AuraCursor to Applications and try again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前应用路径暂不支持注册登录项，请将应用移至“应用程序”目录后重试。"
+          }
+        }
+      }
+    },
+    "controller.login_item.notice.requires_approval": {
+      "comment": "Notice when Launch at Login awaits manual approval in System Settings",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To launch at login, allow AuraCursor in System Settings → General → Login Items & Extensions."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登录自启需要在“系统设置 → 通用 → 登录项与扩展”中手动允许 AuraCursor。"
+          }
+        }
+      }
+    },
+    "controller.login_item.status.enabled": {
+      "comment": "Short label when Launch at Login is enabled",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enabled"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已开启"
+          }
+        }
+      }
+    },
+    "controller.login_item.status.not_registered": {
+      "comment": "Short label when Launch at Login is not registered",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disabled"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未开启"
+          }
+        }
+      }
+    },
+    "controller.login_item.status.requires_approval": {
+      "comment": "Short label when Launch at Login requires approval in System Settings",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approval Required"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需在系统设置允许"
+          }
+        }
+      }
+    },
+    "controller.login_item.status.unavailable": {
+      "comment": "Short label when Launch at Login is unavailable in current build",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unavailable in This Build"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前构建不可用"
+          }
+        }
+      }
+    },
+    "controller.login_item.unavailable.not_found": {
+      "comment": "Detailed reason when SMAppService reports .notFound",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No registrable login item found (development or unsigned app paths may be restricted)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未找到可注册的登录项（开发/未签名路径可能受限）"
+          }
+        }
+      }
+    },
+    "controller.login_item.unavailable.unknown": {
+      "comment": "Detailed reason when SMAppService reports an unknown status",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System returned an unknown login item status"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统返回未知登录项状态"
+          }
+        }
+      }
+    },
+    "controller.multiscale.multi_123x": {
+      "comment": "Multi-scale badge for native 1x/2x/3x raster cursors",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HiDPI · 1x/2x/3x"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "多倍率 · 1x/2x/3x"
+          }
+        }
+      }
+    },
+    "controller.multiscale.multi_12x": {
+      "comment": "Multi-scale badge for native 1x/2x raster cursors",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HiDPI · 1x/2x"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "多倍率 · 1x/2x"
+          }
+        }
+      }
+    },
+    "controller.multiscale.multi_2x": {
+      "comment": "Multi-scale badge for upscaled 2x raster cursors",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HiDPI · 2x"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "多倍率 · 2x"
+          }
+        }
+      }
+    },
+    "controller.multiscale.vector_123x": {
+      "comment": "Multi-scale badge for SVG vector cursors",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vector · 1x/2x/3x"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "矢量 · 1x/2x/3x"
+          }
+        }
+      }
+    },
+    "controller.pack_apply.all_unreadable": {
+      "comment": "Error when all applicable cursor files in a pack are unreadable",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cursor files in this pack could not be read (%@). Please re-import and try again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前指针包中的角色文件无法读取（%@），请重新导入后再试。"
+          }
+        }
+      }
+    },
+    "controller.pack_apply.entry_unreadable": {
+      "comment": "Failure detail when a single pack cursor file is unreadable or corrupted",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File is unreadable or corrupted"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件不可读或已损坏"
+          }
+        }
+      }
+    },
+    "controller.pack_apply.no_applicable": {
+      "comment": "Error when a pack has no roles applicable on the current system",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This cursor pack has no roles applicable on this system."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前指针包中没有可在本系统应用的角色。"
+          }
+        }
+      }
+    },
+    "controller.pack_apply.part_applied": {
+      "comment": "Summary clause for successfully applied pack roles",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Applied %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已应用 %@"
+          }
+        }
+      }
+    },
+    "controller.pack_apply.part_failed": {
+      "comment": "Summary clause for failed pack roles",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed (%@)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "失败（%@）"
+          }
+        }
+      }
+    },
+    "controller.pack_apply.part_skipped_uncalibrated": {
+      "comment": "Summary clause for skipped out-of-bounds uncalibrated pack roles",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skipped out-of-bounds uncalibrated items (%@)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已跳过越界未校准项（%@）"
+          }
+        }
+      }
+    },
+    "controller.reset_all.done": {
+      "comment": "Notice after resetting all system cursors, login item, and session state",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restored all system default cursors, unregistered Launch at Login, and cleared session state (your cursor library and original files were not deleted)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已恢复全部系统默认光标、注销登录自启并清除应用会话状态（光标库与原始文件未删除）。"
+          }
+        }
+      }
+    },
+    "controller.role.rebind_failed": {
+      "comment": "Error message when changing a library entry's role fails",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to update cursor role: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "修改光标角色失败：%@"
+          }
+        }
+      }
+    },
+    "controller.role.rebound": {
+      "comment": "Notice after rebinding a cursor entry to a role",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assigned \"%1$@\" to role \"%2$@\"."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已将“%1$@”的角色指定为「%2$@」。"
+          }
+        }
+      }
+    },
+    "controller.role.rebound_restored_old": {
+      "comment": "Notice after rebinding an applied cursor entry and restoring its previous role",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assigned \"%1$@\" to role \"%2$@\" (previous \"%3$@\" restored to default; click Apply again to activate)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已将“%1$@”的角色指定为「%2$@」（原「%3$@」已恢复默认，可重新点击应用）。"
+          }
+        }
+      }
+    },
+    "controller.role.unassigned_default": {
+      "comment": "Label for unassigned cursor role (defaults to Arrow)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unassigned (defaults to Arrow)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未指定（默认箭头）"
+          }
+        }
+      }
+    },
+    "controller.scale.restore_failed": {
+      "comment": "Error message when restoring original system cursor scale fails",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to restore original system cursor scale; original scale was preserved for retry."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还原初始系统光标缩放失败，已保留原始倍率记录以便重试。"
+          }
+        }
+      }
+    },
+    "controller.scale.set_failed": {
+      "comment": "Error message when setting system cursor scale fails",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to adjust system cursor scale."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "调整系统光标缩放倍率失败。"
+          }
+        }
+      }
+    },
+    "controller.scale.unsupported": {
+      "comment": "Fallback error when CGS cursor scale adjustment is unsupported",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adjusting CGS cursor scale is not supported on this system."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前系统不支持调整 CGS 光标缩放。"
+          }
+        }
+      }
+    },
+    "controller.scheme.apply_cgs_unavailable": {
+      "comment": "Fallback error when applying a saved scheme while CGS is unavailable",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CGS cursor replacement is not supported on this system."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前系统不支持 CGS 光标替换。"
+          }
+        }
+      }
+    },
+    "controller.scheme.apply_empty": {
+      "comment": "Error when a saved scheme has no applicable roles",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scheme \"%@\" contains no applicable roles."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "方案“%@”中没有可应用的角色。"
+          }
+        }
+      }
+    },
+    "controller.scheme.apply_failed": {
+      "comment": "Error when switching to a saved scheme applies zero roles",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to switch to scheme \"%1$@\" (%2$@)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能切换方案“%1$@”（%2$@）。"
+          }
+        }
+      }
+    },
+    "controller.scheme.none_to_cycle": {
+      "comment": "Notice when cycling schemes with no saved schemes",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No saved schemes to cycle through (apply cursors and save them from the Schemes menu first)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂无已保存方案可切换（可先应用光标并在“方案”菜单中保存）。"
+          }
+        }
+      }
+    },
+    "controller.scheme.reason_all_failed": {
+      "comment": "Failure reason when all target scheme roles fail CGS registration",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "all target roles failed to register"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目标角色均注册失败"
+          }
+        }
+      }
+    },
+    "controller.scheme.reason_missing.one": {
+      "comment": "Reason clause when 1 scheme entry is missing from library",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld item missing"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个条目已不存在"
+          }
+        }
+      }
+    },
+    "controller.scheme.reason_missing.other": {
+      "comment": "Reason clause when multiple scheme entries are missing from library",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld items missing"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个条目已不存在"
+          }
+        }
+      }
+    },
+    "controller.scheme.reason_uncalibrated.one": {
+      "comment": "Reason clause when 1 scheme entry is uncalibrated",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld uncalibrated"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个未校准"
+          }
+        }
+      }
+    },
+    "controller.scheme.reason_uncalibrated.other": {
+      "comment": "Reason clause when multiple scheme entries are uncalibrated",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld uncalibrated"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个未校准"
+          }
+        }
+      }
+    },
+    "controller.scheme.save_no_applied": {
+      "comment": "Error when trying to save a scheme while no system cursors are applied",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No system cursors are currently applied to save as a scheme."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前没有已应用的系统光标，无法保存为方案。"
+          }
+        }
+      }
+    },
+    "controller.scheme.saved.one": {
+      "comment": "Notice after saving a scheme with 1 role",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved scheme \"%1$@\" (%2$lld role)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存方案“%1$@”（共 %2$lld 个角色）。"
+          }
+        }
+      }
+    },
+    "controller.scheme.saved.other": {
+      "comment": "Notice after saving a scheme with multiple roles",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved scheme \"%1$@\" (%2$lld roles)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存方案“%1$@”（共 %2$lld 个角色）。"
+          }
+        }
+      }
+    },
+    "controller.scheme.skipped_uncalibrated.one": {
+      "comment": "Clause when 1 uncalibrated item was skipped while switching schemes",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "skipped %lld uncalibrated item"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳过 %lld 个未校准项"
+          }
+        }
+      }
+    },
+    "controller.scheme.skipped_uncalibrated.other": {
+      "comment": "Clause when multiple uncalibrated items were skipped while switching schemes",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "skipped %lld uncalibrated items"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳过 %lld 个未校准项"
+          }
+        }
+      }
+    },
+    "controller.scheme.switched.one": {
+      "comment": "Primary clause after switching to a saved scheme with 1 applied role",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switched to scheme \"%1$@\" (applied %2$lld role)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已切换方案“%1$@”（应用 %2$lld 个角色）"
+          }
+        }
+      }
+    },
+    "controller.scheme.switched.other": {
+      "comment": "Primary clause after switching to a saved scheme with multiple applied roles",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switched to scheme \"%1$@\" (applied %2$lld roles)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已切换方案“%1$@”（应用 %2$lld 个角色）"
+          }
+        }
+      }
+    },
+    "controller.separator.clause": {
+      "comment": "Localized semicolon separator for joining clauses",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "; "
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "；"
+          }
+        }
+      }
+    },
+    "controller.separator.comma": {
+      "comment": "Localized comma separator for joining phrases",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ", "
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "，"
+          }
+        }
+      }
+    },
+    "controller.separator.list": {
+      "comment": "Localized list separator for joining role or scheme names",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ", "
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "、"
+          }
+        }
+      }
+    },
+    "controller.separator.sentence_join": {
+      "comment": "Localized sentence-level clause joiner for multi-part lifecycle notices",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ". "
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "；"
+          }
+        }
+      }
+    },
+    "controller.starter_pack.all_already_in_library": {
+      "comment": "Notice when all built-in starter packs are already in the library",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All built-in Light/Dark vector starter packs are already in your library."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部内置浅/深色矢量套装已在光标库中。"
+          }
+        }
+      }
+    },
+    "controller.starter_pack.all_loaded.one": {
+      "comment": "Notice after loading all built-in starter packs with 1 newly added cursor",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loaded built-in Light/Dark vector packs (added %lld HD vector cursor). Click the stage to preview safely."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已载入内置浅/深色矢量套装（共新增 %lld 个高清矢量光标），点击舞台即可安全试玩。"
+          }
+        }
+      }
+    },
+    "controller.starter_pack.all_loaded.other": {
+      "comment": "Notice after loading all built-in starter packs with multiple newly added cursors",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loaded built-in Light/Dark vector packs (added %lld HD vector cursors). Click the stage to preview safely."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已载入内置浅/深色矢量套装（共新增 %lld 个高清矢量光标），点击舞台即可安全试玩。"
+          }
+        }
+      }
+    },
+    "controller.starter_pack.already_in_library": {
+      "comment": "Notice when a single built-in starter pack is already in the library",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Built-in starter pack \"%@\" is already in your library and has been selected for you."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内置套装“%@”已在光标库中，已为你定位到该套装。"
+          }
+        }
+      }
+    },
+    "controller.starter_pack.load_failed": {
+      "comment": "Error message when loading built-in starter pack(s) fails",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to load built-in starter pack: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "载入内置套装失败：%@"
+          }
+        }
+      }
+    },
+    "controller.starter_pack.loaded.one": {
+      "comment": "Notice after loading a built-in starter pack with 1 newly added role",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loaded built-in vector pack \"%1$@\" (added %2$lld role). Preview it on the stage, then click Apply."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已载入内置矢量套装“%1$@”（新增 %2$lld 个角色），可在舞台试玩后点击应用。"
+          }
+        }
+      }
+    },
+    "controller.starter_pack.loaded.other": {
+      "comment": "Notice after loading a built-in starter pack with multiple newly added roles",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loaded built-in vector pack \"%1$@\" (added %2$lld roles). Preview it on the stage, then click Apply."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已载入内置矢量套装“%1$@”（新增 %2$lld 个角色），可在舞台试玩后点击应用。"
+          }
+        }
+      }
+    },
+    "controller.visual_effect.already_at_target": {
+      "comment": "Notice when batch visual effect target entries already match the requested effect",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: already using the target visual effect; no update needed."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@已处于目标视觉效果，无需重复更新。"
+          }
+        }
+      }
+    },
+    "controller.visual_effect.batch_failed": {
+      "comment": "Error message when batch visual effect update fails",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to apply batch visual effect: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "批量调整视觉效果失败：%@"
+          }
+        }
+      }
+    },
+    "controller.visual_effect.no_applied_roles": {
+      "comment": "Error when trying to batch tint all applied roles with none applied",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No system cursor roles are currently applied."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前没有已应用的系统光标角色。"
+          }
+        }
+      }
+    },
+    "controller.visual_effect.preflight_failed": {
+      "comment": "Error when preflight check fails before batch visual effect update",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preflight check failed for \"%1$@\"; batch update cancelled: %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预检「%1$@」失败，未执行批量修改：%2$@"
+          }
+        }
+      }
+    },
+    "controller.visual_effect.refresh_failed": {
+      "comment": "Error when single cursor visual effect saved but live system refresh failed",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visual effect saved, but live system cursor refresh failed: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外观着色已保存，但实时刷新系统光标失败：%@"
+          }
+        }
+      }
+    },
+    "controller.visual_effect.scope.applied": {
+      "comment": "Scope label for batch tinting all applied roles",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All applied roles"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部已应用角色"
+          }
+        }
+      }
+    },
+    "controller.visual_effect.scope.pack": {
+      "comment": "Scope label for batch tinting an entire cursor pack",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entire cursor pack"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "整套指针包"
+          }
+        }
+      }
+    },
+    "controller.visual_effect.scope.undo": {
+      "comment": "Scope label for undoing the previous batch tint",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Batch tint undone"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销上次批量调色"
+          }
+        }
+      }
+    },
+    "controller.visual_effect.sync_partial_failed.one": {
+      "comment": "Error when 1 item saved in batch tint but some system roles failed to refresh",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: saved %2$lld item, but failed to refresh system roles: %3$@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@已保存 %2$lld 项，但以下系统角色刷新失败：%3$@。"
+          }
+        }
+      }
+    },
+    "controller.visual_effect.sync_partial_failed.other": {
+      "comment": "Error when multiple items saved in batch tint but some system roles failed to refresh",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: saved %2$lld items, but failed to refresh system roles: %3$@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@已保存 %2$lld 项，但以下系统角色刷新失败：%3$@。"
+          }
+        }
+      }
+    },
+    "controller.visual_effect.sync_updated_and_refreshed.one_one": {
+      "comment": "Notice after batch tint updated 1 item and refreshed 1 applied system role",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: updated %2$lld item and refreshed %3$lld applied system role."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@已更新 %2$lld 项视觉效果，并同步刷新 %3$lld 个已应用系统角色。"
+          }
+        }
+      }
+    },
+    "controller.visual_effect.sync_updated_and_refreshed.one_other": {
+      "comment": "Notice after batch tint updated 1 item and refreshed multiple applied system roles",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: updated %2$lld item and refreshed %3$lld applied system roles."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@已更新 %2$lld 项视觉效果，并同步刷新 %3$lld 个已应用系统角色。"
+          }
+        }
+      }
+    },
+    "controller.visual_effect.sync_updated_and_refreshed.other_one": {
+      "comment": "Notice after batch tint updated multiple items and refreshed 1 applied system role",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: updated %2$lld items and refreshed %3$lld applied system role."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@已更新 %2$lld 项视觉效果，并同步刷新 %3$lld 个已应用系统角色。"
+          }
+        }
+      }
+    },
+    "controller.visual_effect.sync_updated_and_refreshed.other_other": {
+      "comment": "Notice after batch tint updated multiple items and refreshed multiple applied system roles",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: updated %2$lld items and refreshed %3$lld applied system roles."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@已更新 %2$lld 项视觉效果，并同步刷新 %3$lld 个已应用系统角色。"
+          }
+        }
+      }
+    },
+    "controller.visual_effect.sync_updated_only.one": {
+      "comment": "Notice after batch tint updated 1 item without refreshing system roles",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: updated %2$lld item."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@已更新 %2$lld 项视觉效果。"
+          }
+        }
+      }
+    },
+    "controller.visual_effect.sync_updated_only.other": {
+      "comment": "Notice after batch tint updated multiple items without refreshing system roles",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: updated %2$lld items."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@已更新 %2$lld 项视觉效果。"
+          }
+        }
+      }
+    },
+    "controller.visual_effect.undo_already_restored": {
+      "comment": "Notice when undoing batch tint finds no changes needed",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selected items already match their original visual effects."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所选条目已恢复原视觉效果。"
+          }
+        }
+      }
+    },
+    "controller.visual_effect.undo_failed": {
+      "comment": "Error message when undoing batch visual effect fails",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to undo batch visual effect: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销批量视觉效果失败：%@"
+          }
+        }
+      }
+    },
+    "controller.visual_effect.update_failed": {
+      "comment": "Error message when updating single cursor visual effect fails",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to adjust visual effect: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "调整外观着色失败：%@"
+          }
+        }
+      }
+    },
+    "controller.xcursor.converted_note": {
+      "comment": "Import note prefix when a single Xcursor file was converted",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Converted from Xcursor"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已从 Xcursor 转换"
           }
         }
       }
     }
   },
-  "version" : "1.0"
+  "version": "1.0"
 }

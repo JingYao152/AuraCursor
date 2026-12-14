@@ -5,6 +5,7 @@ struct SchemePickerSheet: View {
     let onConfirm: (InfScheme) -> Void
     let onCancel: () -> Void
 
+    @Environment(\.locale) private var locale
     @State private var chosenSchemeID: String
 
     init(
@@ -19,16 +20,23 @@ struct SchemePickerSheet: View {
     }
 
     var body: some View {
+        let _ = locale
+        let subtitleKey = selection.schemes.count == 1
+            ? "sheets.scheme_picker.subtitle.one"
+            : "sheets.scheme_picker.subtitle.other"
         VStack(alignment: .leading, spacing: AuraSpacing.lg) {
             AuraSheetHeader(
-                title: "选择要导入的指针方案",
-                subtitle: "“\(selection.folderName)” 中的 \(selection.inspection.infFileName) 包含 \(selection.schemes.count) 个方案，请选择一个导入（不会合并多个方案）。",
+                title: AuraL10n.sheets("sheets.scheme_picker.title"),
+                subtitle: AuraL10n.sheets(subtitleKey, selection.folderName, selection.inspection.infFileName, selection.schemes.count),
                 icon: "folder.badge.questionmark",
                 iconTint: AuraPalette.primaryAccent,
                 titleFont: .headline
             )
 
             List(selection.schemes, selection: $chosenSchemeID) { scheme in
+                let rowA11yKey = scheme.references.count == 1
+                    ? "sheets.scheme_picker.a11y.row.one"
+                    : "sheets.scheme_picker.a11y.row.other"
                 HStack(spacing: AuraSpacing.sm + 2) {
                     Image(systemName: chosenSchemeID == scheme.id ? "checkmark.circle.fill" : "circle")
                         .foregroundStyle(chosenSchemeID == scheme.id ? AuraPalette.primaryAccent : AuraPalette.neutral)
@@ -47,7 +55,7 @@ struct SchemePickerSheet: View {
                 }
                 .tag(scheme.id)
                 .accessibilityElement(children: .combine)
-                .accessibilityLabel("方案 \(scheme.name)，包含 \(scheme.references.count) 个角色")
+                .accessibilityLabel(AuraL10n.sheets(rowA11yKey, scheme.name, scheme.references.count))
             }
             .listStyle(.inset)
             .frame(minHeight: 150, maxHeight: 240)
@@ -55,13 +63,13 @@ struct SchemePickerSheet: View {
 
             HStack {
                 Spacer()
-                Button("取消") {
+                Button(AuraL10n.sheets("sheets.common.cancel")) {
                     onCancel()
                 }
                 .keyboardShortcut(.cancelAction)
                 .auraGlassButtonStyle(prominent: false)
 
-                Button("导入所选方案") {
+                Button(AuraL10n.sheets("sheets.scheme_picker.confirm_button")) {
                     if let scheme = selection.schemes.first(where: { $0.id == chosenSchemeID }) {
                         onConfirm(scheme)
                     }
@@ -80,9 +88,17 @@ struct SchemePickerSheet: View {
         let coreRoles = CursorRole.coreApplicableRoles.filter { role in
             scheme.references.contains(where: { $0.role == role })
         }
-        let suffix = coreRoles.isEmpty
-            ? "（不含核心可应用角色）"
-            : "（含" + coreRoles.map(\.shortBadgeName).joined(separator: "、") + "）"
-        return "识别到 \(scheme.references.count) 个角色引用\(suffix)"
+        let refCount = scheme.references.count
+        if coreRoles.isEmpty {
+            let key = refCount == 1
+                ? "sheets.scheme_picker.summary_no_core.one"
+                : "sheets.scheme_picker.summary_no_core.other"
+            return AuraL10n.sheets(key, refCount)
+        }
+        let joined = coreRoles.map(\.shortBadgeName).joined(separator: AuraL10n.sheets("sheets.separator.list"))
+        let key = refCount == 1
+            ? "sheets.scheme_picker.summary_with_core.one"
+            : "sheets.scheme_picker.summary_with_core.other"
+        return AuraL10n.sheets(key, refCount, joined)
     }
 }

@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 
 extension CursorController {
     func importCapeFileIntoBatch(_ url: URL) {
-        activeBatchSourceBadge = "来自 .cape"
+        recordActiveBatchSource(.cape)
         do {
             let data = try Data(contentsOf: url)
             let fallbackName = url.deletingPathExtension().lastPathComponent
@@ -30,13 +30,15 @@ extension CursorController {
                 if let imported = try? makeImportedCursor(entry: entry) {
                     cacheSummary(for: entry, asset: imported.asset, needsCalibration: imported.needsCalibration)
                 }
-                let roleText = entry.role?.displayName ?? "未关联角色"
+                let roleText = entry.role?.displayName ?? AuraL10n.controller("controller.import.fallback_role.unassigned")
                 let applyNote = entry.role.map {
-                    $0.isSystemApplicable ? "可\($0.applyActionTitle)" : "已保存（macOS 无对应系统光标）"
-                } ?? "默认可应用到系统箭头"
+                    $0.isSystemApplicable
+                        ? AuraL10n.controller("controller.import.note.can_apply", $0.applyActionTitle)
+                        : AuraL10n.controller("controller.import.note.saved_unsupported_short")
+                } ?? AuraL10n.controller("controller.import.note.default_arrow")
                 activeBatchItems.append(ImportReportItem(
                     kind: .imported,
-                    displayTarget: "\(roleText)（\(entry.fileName)）",
+                    displayTarget: AuraL10n.controller("controller.format.role_file", roleText, entry.fileName),
                     message: applyNote
                 ))
                 activeBatchSuccessCount += 1
@@ -45,11 +47,13 @@ extension CursorController {
             }
 
             for kept in summary.keptEntries {
-                let target = kept.role.map { "\($0.displayName)（\(kept.entry.fileName)）" } ?? kept.entry.fileName
+                let target = kept.role.map {
+                    AuraL10n.controller("controller.format.role_file", $0.displayName, kept.entry.fileName)
+                } ?? kept.entry.fileName
                 activeBatchItems.append(ImportReportItem(
                     kind: .keptExisting,
                     displayTarget: target,
-                    message: "已保留现有条目与校准"
+                    message: AuraL10n.controller("controller.import.kept_existing")
                 ))
                 activeBatchKeptCount += 1
                 updatePreferredSelection(with: kept.entry)
@@ -120,7 +124,7 @@ extension CursorController {
             return (role: role, entry: entry)
         }
         guard !entries.isEmpty else {
-            errorMessage = "当前没有已应用的系统光标可导出。"
+            errorMessage = AuraL10n.controller("controller.cape.export_no_applied")
             return
         }
         presentCapeSavePanel(capeName: "AuraCursor-Applied", entries: entries)
@@ -140,7 +144,7 @@ extension CursorController {
     private func presentCapeSavePanel(capeName: String, entries: [(role: CursorRole, entry: LibraryEntry)]) {
         let inputs = buildCapeExportInputs(from: entries)
         guard !inputs.isEmpty else {
-            errorMessage = "所选条目中没有可导出为 .cape 的有效角色图像。"
+            errorMessage = AuraL10n.controller("controller.cape.export_no_valid_roles")
             return
         }
 
@@ -148,8 +152,8 @@ extension CursorController {
             .replacingOccurrences(of: "/", with: "-")
             .replacingOccurrences(of: ":", with: "-")
         let panel = NSSavePanel()
-        panel.title = "导出为 .cape 光标方案"
-        panel.message = "导出标准 Mousecape / MaCursor 兼容的 .cape 文件（包含已校准热点与高清表征）。"
+        panel.title = AuraL10n.controller("controller.cape.save_panel.title")
+        panel.message = AuraL10n.controller("controller.cape.save_panel.message")
         panel.nameFieldStringValue = "\(safeFileName).cape"
         panel.allowedContentTypes = [UTType(filenameExtension: "cape") ?? .propertyList]
         panel.canCreateDirectories = true
@@ -162,10 +166,10 @@ extension CursorController {
             try data.write(to: destination, options: .atomic)
             NSWorkspace.shared.activateFileViewerSelecting([destination])
             errorMessage = nil
-            lifecycleNotice = "已导出 .cape 方案：\(destination.lastPathComponent)"
+            lifecycleNotice = AuraL10n.controller("controller.cape.export_succeeded", destination.lastPathComponent)
         } catch {
             let reason = (error as? LocalizedError)?.errorDescription ?? "\(error)"
-            errorMessage = "导出 .cape 失败：\(reason)"
+            errorMessage = AuraL10n.controller("controller.cape.export_failed", reason)
         }
     }
 

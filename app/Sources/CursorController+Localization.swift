@@ -17,8 +17,6 @@ extension CursorController {
     }
 
     /// 更新并持久化应用语言偏好，同步进程语言上下文并刷新依赖语言的运行时状态。
-    /// 说明：第一波基座严格遵守 `CursorController.swift` 仅在 `init` 新增 1 行的隔离约束，
-    /// `crashRecoveryNotice` 当前在该文件内为 `private(set)`，其即时重刷将在第二波本地化 `CursorController.swift` 时一并解锁接入。
     func setAppLanguage(_ language: AuraLanguage) {
         let nextResolved = language.resolved()
         let preferenceChanged = preferences.appLanguage != language
@@ -38,6 +36,9 @@ extension CursorController {
         }
 
         if processLanguageChanged {
+            if crashRecoveryNotice != nil {
+                crashRecoveryNotice = AuraL10n.controller("controller.crash_recovery.notice")
+            }
             loginItemManager.refreshStatus(expectedEnabled: sessionState.wantsLaunchAtLogin)
             runHealthCheck()
         }

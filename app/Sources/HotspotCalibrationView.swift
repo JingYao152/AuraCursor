@@ -8,10 +8,16 @@ struct HotspotCalibrationView: View {
     var visualEffect: CursorVisualEffect = .none
     let onSave: (CGPoint) -> Void
 
+    private enum DefaultResetNoticeKind {
+        case outOfBoundsCentered
+        case restoredDefault
+    }
+
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.locale) private var locale
     @State private var hotspot: CGPoint
     @State private var showPixelGrid = true
-    @State private var defaultResetNotice: String?
+    @State private var defaultResetNotice: DefaultResetNoticeKind?
     @State private var keyMonitor: Any?
     @FocusState private var isCanvasFocused: Bool
 
@@ -35,12 +41,25 @@ struct HotspotCalibrationView: View {
     private var width: Int { asset.width }
     private var height: Int { asset.height }
 
+    private var defaultResetNoticeText: String? {
+        guard let defaultResetNotice else { return nil }
+        let xText = String(Int(hotspot.x))
+        let yText = String(Int(hotspot.y))
+        switch defaultResetNotice {
+        case .outOfBoundsCentered:
+            return AuraL10n.sheets("sheets.hotspot.reset_clamped", xText, yText)
+        case .restoredDefault:
+            return AuraL10n.sheets("sheets.hotspot.reset_restored", xText, yText)
+        }
+    }
+
     var body: some View {
+        let _ = locale
         VStack(alignment: .leading, spacing: AuraSpacing.lg) {
             headerBar
 
             if isLeftHandedMode {
-                Label("校准基于原始图像坐标系，应用到系统光标时将自动水平镜像并重算热点。", systemImage: "arrow.left.and.right.righttriangle.left.righttriangle.right")
+                Label(AuraL10n.sheets("sheets.hotspot.left_handed_hint"), systemImage: "arrow.left.and.right.righttriangle.left.righttriangle.right")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -50,8 +69,8 @@ struct HotspotCalibrationView: View {
                 sideVerificationPanel
             }
 
-            if let defaultResetNotice {
-                Label(defaultResetNotice, systemImage: "info.circle.fill")
+            if let noticeText = defaultResetNoticeText {
+                Label(noticeText, systemImage: "info.circle.fill")
                     .font(.caption)
                     .foregroundStyle(AuraPalette.warning)
             }
@@ -75,14 +94,14 @@ struct HotspotCalibrationView: View {
 
     private var headerBar: some View {
         AuraSheetHeader(
-            title: "热点校准工作台",
-            subtitle: "点击或拖拽画布定位热点，也可用方向键 1px / Shift+方向键 10px 微调。",
+            title: AuraL10n.sheets("sheets.hotspot.title"),
+            subtitle: AuraL10n.sheets("sheets.hotspot.subtitle"),
             icon: "scope",
             iconTint: AuraPalette.primaryAccent,
             titleFont: .title2.bold(),
             trailing: {
                 Toggle(isOn: $showPixelGrid) {
-                    Label("像素网格", systemImage: "grid")
+                    Label(AuraL10n.sheets("sheets.hotspot.pixel_grid"), systemImage: "grid")
                         .font(.callout)
                 }
                 .toggleStyle(.button)
@@ -164,12 +183,12 @@ struct HotspotCalibrationView: View {
     private var sideVerificationPanel: some View {
         VStack(alignment: .leading, spacing: AuraSpacing.md) {
             VStack(alignment: .leading, spacing: AuraSpacing.xs + 2) {
-                Text("当前坐标")
+                Text(AuraL10n.sheets("sheets.hotspot.current_coords"))
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
                 Text("(\(Int(hotspot.x)), \(Int(hotspot.y)))")
                     .font(.title3.bold().monospacedDigit())
-                Text("画布尺寸 \(width) × \(height) px")
+                Text(AuraL10n.sheets("sheets.hotspot.canvas_size", String(width), String(height)))
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
@@ -178,7 +197,7 @@ struct HotspotCalibrationView: View {
             .auraGlassCard(cornerRadius: AuraRadius.sm + 2, style: .subtle)
 
             VStack(spacing: AuraSpacing.sm) {
-                Text("即时靶心试点击")
+                Text(AuraL10n.sheets("sheets.hotspot.bullseye_title"))
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
                 ZStack {
@@ -199,26 +218,26 @@ struct HotspotCalibrationView: View {
 
     private var footerBar: some View {
         HStack {
-            Button("恢复文件默认") {
+            Button(AuraL10n.sheets("sheets.hotspot.reset_default_button")) {
                 let rawDefault = asset.defaultHotspot
                 hotspot = Self.clamp(rawDefault, width: width, height: height)
                 if asset.needsCalibration {
-                    defaultResetNotice = "文件原始热点越界，已重置为图像中心 (\(Int(hotspot.x)), \(Int(hotspot.y)))"
+                    defaultResetNotice = .outOfBoundsCentered
                 } else {
-                    defaultResetNotice = "已恢复文件默认热点 (\(Int(hotspot.x)), \(Int(hotspot.y)))"
+                    defaultResetNotice = .restoredDefault
                 }
             }
             .auraGlassButtonStyle(prominent: false)
 
             Spacer()
 
-            Button("取消") {
+            Button(AuraL10n.sheets("sheets.common.cancel")) {
                 dismiss()
             }
             .keyboardShortcut(.cancelAction)
             .auraGlassButtonStyle(prominent: false)
 
-            Button("保存热点") {
+            Button(AuraL10n.sheets("sheets.hotspot.save_button")) {
                 onSave(hotspot)
             }
             .keyboardShortcut(.defaultAction)

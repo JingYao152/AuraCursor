@@ -103,13 +103,17 @@ enum CursorAsset {
     var multiScaleBadge: String? {
         switch self {
         case .svg:
-            return "矢量 · 1x/2x/3x"
+            return AuraL10n.controller("controller.multiscale.vector_123x")
         case .cur(let file):
             let rep = file.multiScaleRepresentations()
             if rep.hasNativeMultiScale {
-                return rep.nativeAdditionalImages.count >= 2 ? "多倍率 · 1x/2x/3x" : "多倍率 · 1x/2x"
+                return rep.nativeAdditionalImages.count >= 2
+                    ? AuraL10n.controller("controller.multiscale.multi_123x")
+                    : AuraL10n.controller("controller.multiscale.multi_12x")
             }
-            return max(rep.base.width, rep.base.height) <= 64 ? "多倍率 · 2x" : nil
+            return max(rep.base.width, rep.base.height) <= 64
+                ? AuraL10n.controller("controller.multiscale.multi_2x")
+                : nil
         case .ani:
             return nil
         }
@@ -174,11 +178,11 @@ enum EngineHealthState: Equatable {
     var shortLabel: String {
         switch self {
         case .ready:
-            return "引擎正常"
+            return AuraL10n.controller("controller.health.short.ready")
         case .readyWithNotice:
-            return "未测试环境"
+            return AuraL10n.controller("controller.health.short.notice")
         case .unavailable:
-            return "引擎受限"
+            return AuraL10n.controller("controller.health.short.unavailable")
         }
     }
 }
@@ -237,6 +241,27 @@ struct ImportResult: Identifiable {
     let fileName: String
     let message: String
     let isError: Bool
+    let isDuplicatePrompt: Bool
+
+    init(fileName: String, message: String, isError: Bool, isDuplicatePrompt: Bool = false) {
+        self.fileName = fileName
+        self.message = message
+        self.isError = isError
+        self.isDuplicatePrompt = isDuplicatePrompt
+    }
+}
+
+enum BatchSourceKind: String {
+    case batch = "batch"
+    case zip = "zip"
+}
+
+enum BatchRecordedSource: Hashable {
+    case zip
+    case cape
+    case xcursor
+    case folder
+    case singleFile
 }
 
 enum ImportReportStatus {
@@ -253,10 +278,10 @@ enum ImportReportItemKind {
 
     var label: String {
         switch self {
-        case .imported: return "已入库"
-        case .keptExisting: return "保留现有"
-        case .skipped: return "已跳过"
-        case .failed: return "失败"
+        case .imported: return AuraL10n.controller("controller.import.kind.imported")
+        case .keptExisting: return AuraL10n.controller("controller.import.kind.kept_existing")
+        case .skipped: return AuraL10n.controller("controller.import.kind.skipped")
+        case .failed: return AuraL10n.controller("controller.import.kind.failed")
         }
     }
 
@@ -337,6 +362,27 @@ private enum SingleApplyOutcome {
     case stale
 }
 
+private enum SystemLifecycleEventReason {
+    case wake
+    case screenParametersChanged
+
+    var logKey: String {
+        switch self {
+        case .wake: return "wake"
+        case .screenParametersChanged: return "screen_parameters_changed"
+        }
+    }
+
+    var localizedLabel: String {
+        switch self {
+        case .wake:
+            return AuraL10n.controller("controller.lifecycle.reason.wake")
+        case .screenParametersChanged:
+            return AuraL10n.controller("controller.lifecycle.reason.display_changed")
+        }
+    }
+}
+
 @MainActor
 final class CursorController: ObservableObject {
     static let shared = CursorController()
@@ -357,8 +403,8 @@ final class CursorController: ObservableObject {
     @Published var pendingSchemeSelection: PendingSchemeSelection?
     @Published private(set) var importReport: ImportReport?
 
-    @Published private(set) var healthState: EngineHealthState = .unavailable(reason: "正在检测 CGS 引擎状态…")
-    @Published private(set) var crashRecoveryNotice: String?
+    @Published private(set) var healthState: EngineHealthState = .unavailable(reason: "")
+    @Published var crashRecoveryNotice: String?
     @Published var lifecycleNotice: String?
     @Published var isConfirmingReset = false
     @Published var isShowingFirstLaunchDisclosure = false
@@ -404,6 +450,8 @@ final class CursorController: ObservableObject {
     var activeBatchSkippedOrFailedCount = 0
     var activeBatchTitle: String?
     var activeBatchSourceBadge: String?
+    var activeBatchSourceKind: BatchSourceKind = .batch
+    var activeBatchRecordedSources: Set<BatchRecordedSource> = []
     var activeBatchPreferredEntry: LibraryEntry?
     var activeBatchAddedEntries: [LibraryEntry] = []
     private var activeBatchDuplicateCopyBatches: [(packName: String, schemeName: String?, items: [PackEntryCommitItem])] = []
@@ -450,7 +498,7 @@ final class CursorController: ObservableObject {
     func capabilityNotice(for role: CursorRole) -> String? {
         guard healthState.canApply, role.isSystemApplicable else { return nil }
         guard let cap = roleCapabilities[role], !cap.isReadable else { return nil }
-        return "当前系统暂不支持替换\(role.displayName)（\(cap.key) 不可读），其余角色仍可正常使用。"
+        return AuraL10n.controller("controller.health.role_unsupported", role.displayName, cap.key)
     }
 
     func applicablePackEntries(for cursor: ImportedCursor) -> [(role: CursorRole, entry: LibraryEntry)] {
@@ -481,6 +529,7 @@ final class CursorController: ObservableObject {
         appRuleConfig = appRuleStore.load()
         preferences = preferencesStore.load()
         syncLocalizationContext()
+        healthState = .unavailable(reason: AuraL10n.controller("controller.health.checking"))
         let loadedSchemes = savedSchemeStore.load()
         let sanitizedSchemes = SavedSchemeStore.sanitizeHotkeys(
             in: loadedSchemes,
@@ -498,7 +547,7 @@ final class CursorController: ObservableObject {
                 guard let self else { return }
                 self.restore()
                 let label = self.preferences.emergencyRestoreHotkey.displayString
-                self.lifecycleNotice = "已通过全局紧急热键（\(label)）恢复全部系统默认光标。"
+                self.lifecycleNotice = AuraL10n.controller("controller.hotkey.emergency_restored", label)
             },
             onCycleScheme: { [weak self] in
                 self?.cycleToNextSavedScheme()
@@ -563,7 +612,8 @@ final class CursorController: ObservableObject {
 
         if osVersion.majorVersion < 15 {
             roleCapabilities = [:]
-            let reason = "当前系统为 macOS \(osVersion.majorVersion).\(osVersion.minorVersion)，AuraCursor 需要 macOS 15 或更高版本。系统光标保持不变，仍可导入、试玩与校准。"
+            let osVerText = "\(osVersion.majorVersion).\(osVersion.minorVersion)"
+            let reason = AuraL10n.controller("controller.health.os_unsupported", osVerText)
             healthState = .unavailable(reason: reason)
             diagnosticLogger.log(
                 kind: .healthCheck,
@@ -589,9 +639,9 @@ final class CursorController: ObservableObject {
 
         let anyReadable = roleCapabilities.values.contains { $0.isReadable }
         guard anyReadable else {
-            let detail = probed[.arrow]?.errorMessage ?? "CGS 光标探测失败"
+            let detail = probed[.arrow]?.errorMessage ?? AuraL10n.controller("controller.health.probe_failed_detail")
             healthState = .unavailable(
-                reason: "当前系统暂不支持 CGS 光标替换（\(detail)）。系统光标保持不变，你仍可导入、试玩与校准。"
+                reason: AuraL10n.controller("controller.health.cgs_unavailable", detail)
             )
             diagnosticLogger.log(
                 kind: .healthCheck,
@@ -604,7 +654,7 @@ final class CursorController: ObservableObject {
 
         var notices: [String] = []
         if osVersion.majorVersion != 15 {
-            notices.append("当前 macOS \(osVersion.majorVersion) 尚未在支持矩阵内完整验证，如遇光标异常可随时通过菜单栏恢复。")
+            notices.append(AuraL10n.controller("controller.health.os_untested", String(osVersion.majorVersion)))
         }
         if let displayNotice = displayEval.notice {
             notices.append(displayNotice)
@@ -658,7 +708,13 @@ final class CursorController: ObservableObject {
             guard let id = entriesToRestore[role] else { continue }
             guard let entry = library.entry(id: id),
                   let cursor = try? makeImportedCursor(entry: entry) else {
-                failureDetails.append("\(role.displayName)：光标文件不可读或已移除")
+                failureDetails.append(
+                    AuraL10n.controller(
+                        "controller.format.role_detail",
+                        role.displayName,
+                        AuraL10n.controller("controller.crash_recovery.missing_entry")
+                    )
+                )
                 continue
             }
             if !selectedAny {
@@ -669,7 +725,7 @@ final class CursorController: ObservableObject {
             case .applied(let warning):
                 appliedRoles.append(role.shortBadgeName)
                 if let warning {
-                    warnings.append("\(role.shortBadgeName)：\(warning)")
+                    warnings.append(AuraL10n.controller("controller.format.role_detail", role.shortBadgeName, warning))
                 }
             case .failed(let detail):
                 failureDetails.append(detail)
@@ -681,9 +737,12 @@ final class CursorController: ObservableObject {
             engine.refreshCursor()
         }
         let combinedErrors = failureDetails + warnings
-        errorMessage = combinedErrors.isEmpty ? nil : combinedErrors.joined(separator: "；")
+        errorMessage = combinedErrors.isEmpty
+            ? nil
+            : combinedErrors.joined(separator: AuraL10n.controller("controller.separator.clause"))
         if !appliedRoles.isEmpty {
-            lifecycleNotice = "已重新应用 \(appliedRoles.joined(separator: "、"))。"
+            let joined = appliedRoles.joined(separator: AuraL10n.controller("controller.separator.list"))
+            lifecycleNotice = AuraL10n.controller("controller.crash_recovery.reapplied", joined)
         }
     }
 
@@ -723,7 +782,7 @@ final class CursorController: ObservableObject {
         crashRecoveredEntriesByRole = [:]
         errorMessage = nil
         diagnosticLogger.log(kind: .resetAll, status: "ok", detail: "reset all cursors and session state")
-        lifecycleNotice = "已恢复全部系统默认光标、注销登录自启并清除应用会话状态（光标库与原始文件未删除）。"
+        lifecycleNotice = AuraL10n.controller("controller.reset_all.done")
     }
 
     func handleDrop(providers: [NSItemProvider]) -> Bool {
@@ -786,7 +845,7 @@ final class CursorController: ObservableObject {
         isImporting = false
         canCancelImport = false
         resetActiveBatchState()
-        lifecycleNotice = "已取消导入并清理临时文件，本地库未发生变化。"
+        lifecycleNotice = AuraL10n.controller("controller.import.cancelled")
     }
 
     func confirmSchemeSelection(_ scheme: InfScheme) {
@@ -828,7 +887,7 @@ final class CursorController: ObservableObject {
         activeBatchItems.append(ImportReportItem(
             kind: .skipped,
             displayTarget: pending.folderName,
-            message: "已取消多方案选择，未导入"
+            message: AuraL10n.controller("controller.import.scheme_selection_cancelled")
         ))
         activeBatchSkippedOrFailedCount += 1
         isImporting = true
@@ -846,7 +905,7 @@ final class CursorController: ObservableObject {
         var reportItems: [ImportReportItem] = []
         var addedCount = 0
         var preferred: LibraryEntry?
-        let title = importReport?.title ?? "导入副本"
+        let title = importReport?.title ?? AuraL10n.controller("controller.import.duplicate_copy_default_title")
         let badge = importReport?.sourceBadge
 
         for batch in batches {
@@ -861,11 +920,13 @@ final class CursorController: ObservableObject {
                     if let imported = try? makeImportedCursor(entry: entry) {
                         cacheSummary(for: entry, asset: imported.asset, needsCalibration: imported.needsCalibration)
                     }
-                    let target = entry.role.map { "\($0.displayName)（\(entry.fileName)）" } ?? entry.fileName
+                    let target = entry.role.map {
+                        AuraL10n.controller("controller.format.role_file", $0.displayName, entry.fileName)
+                    } ?? entry.fileName
                     reportItems.append(ImportReportItem(
                         kind: .imported,
                         displayTarget: target,
-                        message: "已导入副本"
+                        message: AuraL10n.controller("controller.import.duplicate_copy_item_message")
                     ))
                     addedCount += 1
                     if preferred == nil || (preferred?.isApplicableInMVP == false && entry.isApplicableInMVP) {
@@ -884,11 +945,14 @@ final class CursorController: ObservableObject {
         if let preferred {
             selectEntry(preferred)
         }
+        let summaryKey = addedCount == 1
+            ? "controller.import.duplicate_copy_summary.one"
+            : "controller.import.duplicate_copy_summary.other"
         importReport = ImportReport(
             status: addedCount > 0 ? .success : .failed,
             sourceBadge: badge,
             title: title,
-            summaryLine: "已导入副本 \(addedCount) 个",
+            summaryLine: AuraL10n.controller(summaryKey, addedCount),
             items: reportItems,
             warnings: [],
             nextStepSuggestion: nil,
@@ -912,7 +976,7 @@ final class CursorController: ObservableObject {
         results.removeDuplicateNotice(for: request.sourceURL.lastPathComponent)
         results.append(ImportResult(
             fileName: request.sourceURL.lastPathComponent,
-            message: "已保留现有条目与校准",
+            message: AuraL10n.controller("controller.import.kept_existing"),
             isError: false
         ))
         selectEntry(request.existing)
@@ -933,7 +997,7 @@ final class CursorController: ObservableObject {
             item = imported
             results.append(ImportResult(
                 fileName: request.sourceURL.lastPathComponent,
-                message: "已导入副本",
+                message: AuraL10n.controller("controller.import.duplicate_copy_item_message"),
                 isError: false
             ))
             errorMessage = nil
@@ -1059,7 +1123,7 @@ final class CursorController: ObservableObject {
         guard let item else { return }
         let candidates = applicablePackEntries(for: item).filter { canApply(role: $0.role) }
         guard !candidates.isEmpty else {
-            errorMessage = "当前指针包中没有可在本系统应用的角色。"
+            errorMessage = AuraL10n.controller("controller.pack_apply.no_applicable")
             return
         }
 
@@ -1079,8 +1143,10 @@ final class CursorController: ObservableObject {
         }
 
         if validEntries.isEmpty && uncalibratedEntries.isEmpty {
-            let names = unreadableEntries.map { $0.role.shortBadgeName }.joined(separator: "、")
-            errorMessage = "当前指针包中的角色文件无法读取（\(names)），请重新导入后再试。"
+            let names = unreadableEntries
+                .map { $0.role.shortBadgeName }
+                .joined(separator: AuraL10n.controller("controller.separator.list"))
+            errorMessage = AuraL10n.controller("controller.pack_apply.all_unreadable", names)
             return
         }
 
@@ -1122,20 +1188,25 @@ final class CursorController: ObservableObject {
     ) {
         var appliedRoles: [String] = []
         var failedRoles: [String] = unreadableEntries.map { $0.role.shortBadgeName }
-        var failureDetails: [String] = unreadableEntries.map { "\($0.role.displayName)：文件不可读或已损坏" }
+        let unreadableText = AuraL10n.controller("controller.pack_apply.entry_unreadable")
+        var failureDetails: [String] = unreadableEntries.map {
+            AuraL10n.controller("controller.format.role_detail", $0.role.displayName, unreadableText)
+        }
         var warnings: [String] = []
 
         for pair in targets {
             guard let loaded = try? makeImportedCursor(entry: pair.entry) else {
                 failedRoles.append(pair.role.shortBadgeName)
-                failureDetails.append("\(pair.role.displayName)：文件不可读或已损坏")
+                failureDetails.append(
+                    AuraL10n.controller("controller.format.role_detail", pair.role.displayName, unreadableText)
+                )
                 continue
             }
             switch apply(cursor: loaded, targetRole: pair.role, isAutomatic: false, refreshImmediately: false, manageUIState: false) {
             case .applied(let warning):
                 appliedRoles.append(pair.role.shortBadgeName)
                 if let warning {
-                    warnings.append("\(pair.role.shortBadgeName)：\(warning)")
+                    warnings.append(AuraL10n.controller("controller.format.role_detail", pair.role.shortBadgeName, warning))
                 }
             case .failed(let detail):
                 failedRoles.append(pair.role.shortBadgeName)
@@ -1148,22 +1219,25 @@ final class CursorController: ObservableObject {
             engine.refreshCursor()
         }
 
+        let clauseSep = AuraL10n.controller("controller.separator.clause")
+        let sentenceSep = AuraL10n.controller("controller.separator.sentence_join")
+        let listSep = AuraL10n.controller("controller.separator.list")
         let combinedErrors = failureDetails + warnings
-        errorMessage = combinedErrors.isEmpty ? nil : combinedErrors.joined(separator: "；")
+        errorMessage = combinedErrors.isEmpty ? nil : combinedErrors.joined(separator: clauseSep)
 
         var parts: [String] = []
         if !appliedRoles.isEmpty {
-            parts.append("已应用 \(appliedRoles.joined(separator: "、"))")
+            parts.append(AuraL10n.controller("controller.pack_apply.part_applied", appliedRoles.joined(separator: listSep)))
         }
         if !skippedUncalibrated.isEmpty {
-            let skippedNames = skippedUncalibrated.map { $0.role.shortBadgeName }.joined(separator: "、")
-            parts.append("已跳过越界未校准项（\(skippedNames)）")
+            let skippedNames = skippedUncalibrated.map { $0.role.shortBadgeName }.joined(separator: listSep)
+            parts.append(AuraL10n.controller("controller.pack_apply.part_skipped_uncalibrated", skippedNames))
         }
         if !failedRoles.isEmpty {
-            parts.append("失败（\(failedRoles.joined(separator: "、"))）")
+            parts.append(AuraL10n.controller("controller.pack_apply.part_failed", failedRoles.joined(separator: listSep)))
         }
         if !parts.isEmpty {
-            lifecycleNotice = parts.joined(separator: "；") + "。"
+            lifecycleNotice = AuraL10n.controller("controller.format.sentence", parts.joined(separator: sentenceSep))
         }
     }
 
@@ -1247,9 +1321,28 @@ final class CursorController: ObservableObject {
         activeBatchSkippedOrFailedCount = 0
         activeBatchTitle = nil
         activeBatchSourceBadge = nil
+        activeBatchSourceKind = .batch
+        activeBatchRecordedSources = []
         activeBatchPreferredEntry = nil
         activeBatchAddedEntries = []
         activeBatchDuplicateCopyBatches = []
+    }
+
+    func recordActiveBatchSource(_ source: BatchRecordedSource) {
+        activeBatchRecordedSources.insert(source)
+        if activeBatchRecordedSources == [.zip] {
+            activeBatchSourceKind = .zip
+            activeBatchSourceBadge = AuraL10n.controller("controller.import.source_badge.zip")
+        } else if activeBatchRecordedSources == [.cape] {
+            activeBatchSourceKind = .batch
+            activeBatchSourceBadge = AuraL10n.controller("controller.import.source_badge.cape")
+        } else if activeBatchRecordedSources == [.xcursor] {
+            activeBatchSourceKind = .batch
+            activeBatchSourceBadge = AuraL10n.controller("controller.import.source_badge.xcursor")
+        } else {
+            activeBatchSourceKind = .batch
+            activeBatchSourceBadge = nil
+        }
     }
 
     private func processImportQueueAsync(_ urls: [URL], singleInputBatch: Bool) async {
@@ -1281,6 +1374,7 @@ final class CursorController: ObservableObject {
                     }
                     commitFolderScheme(inspection.parseResult.schemes[0], inspection: inspection)
                 } catch {
+                    recordActiveBatchSource(.folder)
                     let detail = errorDescription(error)
                     activeBatchItems.append(ImportReportItem(
                         kind: .failed,
@@ -1293,10 +1387,6 @@ final class CursorController: ObservableObject {
                     }
                 }
             } else if url.pathExtension.lowercased() == "zip" {
-                activeBatchSourceBadge = "来自 ZIP"
-                if activeBatchTitle == nil {
-                    activeBatchTitle = url.lastPathComponent
-                }
                 do {
                     let inspection = try await Task.detached(priority: .userInitiated) {
                         try ZipPackImporter.inspect(zipURL: url, shouldCancel: { Task.isCancelled })
@@ -1327,9 +1417,15 @@ final class CursorController: ObservableObject {
                 } catch is CancellationError {
                     return
                 } catch let error as ZipPackError {
+                    recordActiveBatchSource(.zip)
+                    if activeBatchTitle == nil {
+                        activeBatchTitle = url.lastPathComponent
+                    }
                     if case .noValidCursors(let skippedItems) = error, !skippedItems.isEmpty {
                         for skipped in skippedItems {
-                            let target = skipped.role.map { "\($0.displayName)（\(skipped.fileName)）" } ?? skipped.fileName
+                            let target = skipped.role.map {
+                                AuraL10n.controller("controller.format.role_file", $0.displayName, skipped.fileName)
+                            } ?? skipped.fileName
                             activeBatchItems.append(ImportReportItem(
                                 kind: .failed,
                                 displayTarget: target,
@@ -1346,6 +1442,10 @@ final class CursorController: ObservableObject {
                         activeBatchSkippedOrFailedCount += 1
                     }
                 } catch {
+                    recordActiveBatchSource(.zip)
+                    if activeBatchTitle == nil {
+                        activeBatchTitle = url.lastPathComponent
+                    }
                     activeBatchItems.append(ImportReportItem(
                         kind: .failed,
                         displayTarget: url.lastPathComponent,
@@ -1385,7 +1485,7 @@ final class CursorController: ObservableObject {
         selectedInf: FolderInspection?,
         selectedScheme: InfScheme?
     ) async {
-        activeBatchSourceBadge = "来自 ZIP"
+        recordActiveBatchSource(.zip)
         if let selectedScheme {
             activeBatchTitle = "\(inspection.zipFileName) · \(selectedScheme.name)"
         } else {
@@ -1440,14 +1540,18 @@ final class CursorController: ObservableObject {
                     cacheSummary(for: entry, asset: imported.asset, needsCalibration: imported.needsCalibration)
                 }
                 if let role = entry.role {
-                    let applyNote = role.isSystemApplicable ? "可\(role.applyActionTitle)" : "已保存（macOS 无对应系统光标，可试玩与校准）"
+                    let applyNote = role.isSystemApplicable
+                        ? AuraL10n.controller("controller.import.note.can_apply", role.applyActionTitle)
+                        : AuraL10n.controller("controller.import.note.saved_unsupported_full")
                     activeBatchItems.append(ImportReportItem(
                         kind: .imported,
-                        displayTarget: "\(role.displayName)（\(entry.fileName)）",
+                        displayTarget: AuraL10n.controller("controller.format.role_file", role.displayName, entry.fileName),
                         message: applyNote
                     ))
                 } else {
-                    let label = outcome.schemeName != nil ? "未关联角色（独立光标），默认可应用到系统箭头" : "散文件光标，默认可应用到系统箭头"
+                    let label = outcome.schemeName != nil
+                        ? AuraL10n.controller("controller.import.note.loose_with_scheme")
+                        : AuraL10n.controller("controller.import.note.loose_generic")
                     activeBatchItems.append(ImportReportItem(
                         kind: .imported,
                         displayTarget: entry.fileName,
@@ -1460,10 +1564,12 @@ final class CursorController: ObservableObject {
             }
 
             for kept in summary.keptEntries {
-                let target = kept.role.map { "\($0.displayName)（\(kept.entry.fileName)）" } ?? kept.entry.fileName
+                let target = kept.role.map {
+                    AuraL10n.controller("controller.format.role_file", $0.displayName, kept.entry.fileName)
+                } ?? kept.entry.fileName
                 let detail = kept.upgradedToApplicable
-                    ? "已保留现有条目与校准，并升级为可应用核心角色"
-                    : "已保留现有条目与校准"
+                    ? AuraL10n.controller("controller.import.kept_existing_upgraded")
+                    : AuraL10n.controller("controller.import.kept_existing")
                 activeBatchItems.append(ImportReportItem(
                     kind: .keptExisting,
                     displayTarget: target,
@@ -1474,7 +1580,9 @@ final class CursorController: ObservableObject {
             }
 
             for skipped in outcome.skipped {
-                let target = skipped.role.map { "\($0.displayName)（\(skipped.fileName)）" } ?? skipped.fileName
+                let target = skipped.role.map {
+                    AuraL10n.controller("controller.format.role_file", $0.displayName, skipped.fileName)
+                } ?? skipped.fileName
                 activeBatchItems.append(ImportReportItem(
                     kind: .skipped,
                     displayTarget: target,
@@ -1487,7 +1595,9 @@ final class CursorController: ObservableObject {
         } catch let error as ZipPackError {
             if case .noValidCursors(let skippedItems) = error, !skippedItems.isEmpty {
                 for skipped in skippedItems {
-                    let target = skipped.role.map { "\($0.displayName)（\(skipped.fileName)）" } ?? skipped.fileName
+                    let target = skipped.role.map {
+                        AuraL10n.controller("controller.format.role_file", $0.displayName, skipped.fileName)
+                    } ?? skipped.fileName
                     activeBatchItems.append(ImportReportItem(
                         kind: .failed,
                         displayTarget: target,
@@ -1514,6 +1624,7 @@ final class CursorController: ObservableObject {
     }
 
     private func commitFolderScheme(_ scheme: InfScheme, inspection: FolderInspection) {
+        recordActiveBatchSource(.folder)
         activeBatchTitle = "\(inspection.folderName) · \(scheme.name)"
         do {
             let outcome = try FolderPackImporter.importScheme(scheme, from: inspection)
@@ -1537,11 +1648,15 @@ final class CursorController: ObservableObject {
                 if let imported = try? makeImportedCursor(entry: entry) {
                     cacheSummary(for: entry, asset: imported.asset, needsCalibration: imported.needsCalibration)
                 }
-                let roleText = entry.role?.displayName ?? "光标"
-                let applyNote = entry.role.map { $0.isSystemApplicable ? "可\($0.applyActionTitle)" : "已保存（macOS 无对应系统光标，可试玩与校准）" } ?? "默认可应用到系统箭头"
+                let roleText = entry.role?.displayName ?? AuraL10n.controller("controller.import.fallback_role.cursor")
+                let applyNote = entry.role.map {
+                    $0.isSystemApplicable
+                        ? AuraL10n.controller("controller.import.note.can_apply", $0.applyActionTitle)
+                        : AuraL10n.controller("controller.import.note.saved_unsupported_full")
+                } ?? AuraL10n.controller("controller.import.note.default_arrow")
                 activeBatchItems.append(ImportReportItem(
                     kind: .imported,
-                    displayTarget: "\(roleText)（\(entry.fileName)）",
+                    displayTarget: AuraL10n.controller("controller.format.role_file", roleText, entry.fileName),
                     message: applyNote
                 ))
                 activeBatchSuccessCount += 1
@@ -1550,10 +1665,12 @@ final class CursorController: ObservableObject {
             }
 
             for kept in summary.keptEntries {
-                let target = kept.role.map { "\($0.displayName)（\(kept.entry.fileName)）" } ?? kept.entry.fileName
+                let target = kept.role.map {
+                    AuraL10n.controller("controller.format.role_file", $0.displayName, kept.entry.fileName)
+                } ?? kept.entry.fileName
                 let detail = kept.upgradedToApplicable
-                    ? "已保留现有条目与校准，并升级为可应用核心角色"
-                    : "已保留现有条目与校准"
+                    ? AuraL10n.controller("controller.import.kept_existing_upgraded")
+                    : AuraL10n.controller("controller.import.kept_existing")
                 activeBatchItems.append(ImportReportItem(
                     kind: .keptExisting,
                     displayTarget: target,
@@ -1564,7 +1681,9 @@ final class CursorController: ObservableObject {
             }
 
             for skipped in outcome.skipped {
-                let target = skipped.role.map { "\($0.displayName)（\(skipped.fileName)）" } ?? skipped.fileName
+                let target = skipped.role.map {
+                    AuraL10n.controller("controller.format.role_file", $0.displayName, skipped.fileName)
+                } ?? skipped.fileName
                 activeBatchItems.append(ImportReportItem(
                     kind: .skipped,
                     displayTarget: target,
@@ -1575,7 +1694,9 @@ final class CursorController: ObservableObject {
         } catch let error as FolderPackError {
             if case .noValidCursors(let skippedItems) = error {
                 for skipped in skippedItems {
-                    let target = skipped.role.map { "\($0.displayName)（\(skipped.fileName)）" } ?? skipped.fileName
+                    let target = skipped.role.map {
+                        AuraL10n.controller("controller.format.role_file", $0.displayName, skipped.fileName)
+                    } ?? skipped.fileName
                     activeBatchItems.append(ImportReportItem(
                         kind: .failed,
                         displayTarget: target,
@@ -1602,6 +1723,7 @@ final class CursorController: ObservableObject {
     }
 
     private func importSingleFileIntoBatch(_ url: URL) {
+        recordActiveBatchSource(.singleFile)
         do {
             let rawData = try Data(contentsOf: url)
             let converted = try convertSingleXcursorIfApplicable(data: rawData, sourceURL: url)
@@ -1614,7 +1736,7 @@ final class CursorController: ObservableObject {
                 activeBatchItems.append(ImportReportItem(
                     kind: .keptExisting,
                     displayTarget: url.lastPathComponent,
-                    message: "已保留现有条目与校准"
+                    message: AuraL10n.controller("controller.import.kept_existing")
                 ))
                 activeBatchKeptCount += 1
                 updatePreferredSelection(with: existing)
@@ -1663,7 +1785,7 @@ final class CursorController: ObservableObject {
 
         if totalEffective == 0 {
             status = .failed
-            nextStep = "请检查文件格式是否为有效 .cur/.ani、确认文件夹根目录包含正确的 Install.inf，或确认 ZIP 未加密且包含有效光标后重试。"
+            nextStep = AuraL10n.controller("controller.import.next_step_failed")
         } else if activeBatchSkippedOrFailedCount > 0 || !activeBatchWarnings.isEmpty {
             status = .partialSuccess
             nextStep = nil
@@ -1677,21 +1799,32 @@ final class CursorController: ObservableObject {
             && !activeBatchDuplicateCopyBatches.isEmpty
 
         var summaryParts: [String] = []
-        if activeBatchSuccessCount > 0 { summaryParts.append("新入库 \(activeBatchSuccessCount)") }
-        if activeBatchKeptCount > 0 { summaryParts.append("保留现有 \(activeBatchKeptCount)") }
-        if activeBatchSkippedOrFailedCount > 0 { summaryParts.append("跳过/失败 \(activeBatchSkippedOrFailedCount)") }
+        if activeBatchSuccessCount > 0 {
+            summaryParts.append(AuraL10n.controller("controller.import.summary.added", activeBatchSuccessCount))
+        }
+        if activeBatchKeptCount > 0 {
+            summaryParts.append(AuraL10n.controller("controller.import.summary.kept", activeBatchKeptCount))
+        }
+        if activeBatchSkippedOrFailedCount > 0 {
+            summaryParts.append(AuraL10n.controller("controller.import.summary.skipped_or_failed", activeBatchSkippedOrFailedCount))
+        }
         let summaryLine: String
         if isAllDuplicateZip {
-            summaryLine = "已导入过相同内容（已保留现有条目与校准，共 \(activeBatchKeptCount) 项）"
+            let dupKey = activeBatchKeptCount == 1
+                ? "controller.import.summary.all_duplicate_zip.one"
+                : "controller.import.summary.all_duplicate_zip.other"
+            summaryLine = AuraL10n.controller(dupKey, activeBatchKeptCount)
         } else {
-            summaryLine = summaryParts.isEmpty ? "未导入任何条目" : summaryParts.joined(separator: " · ")
+            summaryLine = summaryParts.isEmpty
+                ? AuraL10n.controller("controller.import.summary.none")
+                : summaryParts.joined(separator: " · ")
         }
 
         pendingDuplicateCopyBatches = isAllDuplicateZip ? activeBatchDuplicateCopyBatches : []
 
         diagnosticLogger.log(
             kind: .importResult,
-            sourceKind: activeBatchSourceBadge == "来自 ZIP" ? "zip" : "batch",
+            sourceKind: activeBatchSourceKind.rawValue,
             status: status == .success ? "ok" : (status == .partialSuccess ? "partial" : "failed"),
             count: activeBatchSuccessCount + activeBatchKeptCount,
             detail: summaryLine,
@@ -1705,7 +1838,7 @@ final class CursorController: ObservableObject {
         importReport = ImportReport(
             status: status,
             sourceBadge: activeBatchSourceBadge,
-            title: activeBatchTitle ?? "批量导入结果",
+            title: activeBatchTitle ?? AuraL10n.controller("controller.import.batch_default_title"),
             summaryLine: summaryLine,
             items: activeBatchItems,
             warnings: activeBatchWarnings,
@@ -1728,11 +1861,11 @@ final class CursorController: ObservableObject {
     private func setupLifecycleObserver() {
         lifecycleObserver = SystemLifecycleObserver(
             onWake: { [weak self] in
-                self?.handleSystemLifecycleEvent(reason: "睡眠唤醒")
+                self?.handleSystemLifecycleEvent(reason: .wake)
             },
             onScreenParametersChanged: { [weak self] in
                 self?.runHealthCheck()
-                self?.handleSystemLifecycleEvent(reason: "显示器配置变化")
+                self?.handleSystemLifecycleEvent(reason: .screenParametersChanged)
             },
             onAppDidBecomeActive: { [weak self] in
                 guard let self else { return }
@@ -1785,7 +1918,7 @@ final class CursorController: ObservableObject {
             count: crashRecoveredEntriesByRole.count,
             detail: "restored system cursors after unclean exit"
         )
-        crashRecoveryNotice = "上次异常退出，已恢复系统光标。为保证安全未自动重新应用，请确认后手动启用。"
+        crashRecoveryNotice = AuraL10n.controller("controller.crash_recovery.notice")
         return true
     }
 
@@ -1814,7 +1947,7 @@ final class CursorController: ObservableObject {
 
         guard sessionState.cleanExit else { return }
         guard healthState.canApply else {
-            lifecycleNotice = "当前系统环境暂不支持自动恢复上次光标，系统光标保持默认。"
+            lifecycleNotice = AuraL10n.controller("controller.lifecycle.startup_restore_unsupported")
             return
         }
 
@@ -1834,7 +1967,7 @@ final class CursorController: ObservableObject {
             case .applied(let warning):
                 appliedAny = true
                 if let warning {
-                    notices.append("\(role.shortBadgeName)：\(warning)")
+                    notices.append(AuraL10n.controller("controller.format.role_detail", role.shortBadgeName, warning))
                 }
             case .failed(let detail):
                 notices.append(detail)
@@ -1846,7 +1979,11 @@ final class CursorController: ObservableObject {
             engine.refreshCursor()
         }
         if !skippedCalibration.isEmpty {
-            notices.append("上次使用的 \(skippedCalibration.joined(separator: "、")) 热点越界且未校准，未自动应用，请先校准后再启用。")
+            let joined = skippedCalibration.joined(separator: AuraL10n.controller("controller.separator.list"))
+            let skipKey = skippedCalibration.count == 1
+                ? "controller.lifecycle.startup_skipped_uncalibrated.one"
+                : "controller.lifecycle.startup_skipped_uncalibrated.other"
+            notices.append(AuraL10n.controller(skipKey, joined))
         }
         if !notices.isEmpty {
             lifecycleNotice = notices.joined(separator: " ")
@@ -1866,19 +2003,20 @@ final class CursorController: ObservableObject {
         retryWorkItem = nil
 
         guard targetRole.isSystemApplicable else {
-            let msg = "当前条目为“\(cursor.role?.displayName ?? "不支持的角色")”，macOS 无对应系统光标，已保存在本地库中可供试玩与校准。"
+            let roleName = cursor.role?.displayName ?? AuraL10n.controller("controller.apply.unsupported_role_fallback")
+            let msg = AuraL10n.controller("controller.apply.unsupported_role", roleName)
             if manageUIState { errorMessage = msg }
             return .failed(msg)
         }
 
         guard healthState.canApply else {
-            let msg = healthState.noticeText ?? "当前系统不支持 CGS 光标替换，系统光标保持不变；你仍可导入、试玩与校准。"
+            let msg = healthState.noticeText ?? AuraL10n.controller("controller.apply.cgs_unavailable")
             if manageUIState { errorMessage = msg }
             return .failed(msg)
         }
 
         guard canApply(role: targetRole) else {
-            let msg = capabilityNotice(for: targetRole) ?? "当前系统暂不支持替换\(targetRole.displayName)。"
+            let msg = capabilityNotice(for: targetRole) ?? AuraL10n.controller("controller.apply.role_unsupported", targetRole.displayName)
             if manageUIState { errorMessage = msg }
             return .failed(msg)
         }
@@ -1938,7 +2076,7 @@ final class CursorController: ObservableObject {
                     sessionState.activeSessionApplied = false
                     sessionState.cleanExit = true
                 }
-                let detail = "自动恢复\(targetRole.displayName)失败，已保持系统默认：\(message)"
+                let detail = AuraL10n.controller("controller.apply.auto_restore_failed", targetRole.displayName, message)
                 sessionState.lastFailureReason = detail
                 sessionStore.save(sessionState)
                 if manageUIState {
@@ -1960,7 +2098,7 @@ final class CursorController: ObservableObject {
                 appliedEntryIDsByRole[targetRole] = previousAppliedID
                 baselineEntriesByRole[targetRole] = previousAppliedID
                 appliedExpectationsByRole[targetRole] = restored.expectation
-                let detail = "\(targetRole.displayName)应用失败，已保持原自定义光标：\(message)"
+                let detail = AuraL10n.controller("controller.apply.failed_kept_previous", targetRole.displayName, message)
                 if manageUIState { errorMessage = detail }
                 return .failed(detail)
             } else {
@@ -1975,7 +2113,7 @@ final class CursorController: ObservableObject {
                     sessionStore.clearSnapshot()
                 }
                 sessionStore.save(sessionState)
-                let detail = "\(targetRole.displayName)应用失败，已回退系统默认：\(message)"
+                let detail = AuraL10n.controller("controller.apply.failed_reverted_default", targetRole.displayName, message)
                 if manageUIState { errorMessage = detail }
                 return .failed(detail)
             }
@@ -2092,7 +2230,7 @@ final class CursorController: ObservableObject {
                         hotspot: hotspot,
                         frameCount: 1
                     ),
-                    "系统暂不支持 3x 切片，已自动降级为 1x/2x 矢量渲染"
+                    AuraL10n.controller("controller.apply.svg_downgraded_2x")
                 )
             }
 
@@ -2149,13 +2287,13 @@ final class CursorController: ObservableObject {
                         hotspot: fallbackHotspot,
                         frameCount: 1
                     ),
-                    "动画注册失败，已改用第一帧静态显示：\(errorDescription(error))"
+                    AuraL10n.controller("controller.apply.ani_fallback_first_frame", errorDescription(error))
                 )
             }
         }
     }
 
-    private func handleSystemLifecycleEvent(reason: String) {
+    private func handleSystemLifecycleEvent(reason: SystemLifecycleEventReason) {
         guard !appliedExpectationsByRole.isEmpty else { return }
         let currentGeneration = applyGeneration
 
@@ -2175,7 +2313,7 @@ final class CursorController: ObservableObject {
             kind: .lifecycleEvent,
             status: "drift_detected",
             count: driftedRoles.count,
-            detail: reason,
+            detail: reason.logKey,
             metadata: ["roles": driftedRoles.map(\.rawValue).joined(separator: ",")]
         )
 
@@ -2189,7 +2327,7 @@ final class CursorController: ObservableObject {
 
     private func attemptReapplyAfterSystemEvent(
         roles: [CursorRole],
-        reason: String,
+        reason: SystemLifecycleEventReason,
         generation: UInt64,
         allowRetry: Bool
     ) {
@@ -2204,7 +2342,7 @@ final class CursorController: ObservableObject {
                   let entry = library.entry(id: entryID),
                   let cursor = try? makeImportedCursor(entry: entry) else {
                 failedRoles.append(role)
-                lastErrorDetail = "库中找不到已应用的光标文件"
+                lastErrorDetail = AuraL10n.controller("controller.lifecycle.reapply_missing_file")
                 continue
             }
             let key = cgsKey(for: role)
@@ -2232,7 +2370,7 @@ final class CursorController: ObservableObject {
                     kind: .lifecycleEvent,
                     status: "reapplied",
                     count: roles.count,
-                    detail: reason
+                    detail: reason.logKey
                 )
             }
         }
@@ -2255,7 +2393,7 @@ final class CursorController: ObservableObject {
         }
     }
 
-    private func fallbackAfterSystemEventFailure(roles: [CursorRole], reason: String, detail: String) {
+    private func fallbackAfterSystemEventFailure(roles: [CursorRole], reason: SystemLifecycleEventReason, detail: String) {
         for role in roles {
             restoreSingleRoleSafely(key: cgsKey(for: role))
             appliedEntryIDsByRole.removeValue(forKey: role)
@@ -2267,8 +2405,13 @@ final class CursorController: ObservableObject {
             sessionState.cleanExit = true
             sessionStore.clearSnapshot()
         }
-        let names = roles.map(\.shortBadgeName).joined(separator: "、")
-        sessionState.lastFailureReason = "\(reason)后重应用 \(names) 失败，已自动回退系统默认：\(detail)"
+        let names = roles.map(\.shortBadgeName).joined(separator: AuraL10n.controller("controller.separator.list"))
+        sessionState.lastFailureReason = AuraL10n.controller(
+            "controller.lifecycle.reapply_failed_fallback",
+            reason.localizedLabel,
+            names,
+            detail
+        )
         sessionStore.save(sessionState)
         diagnosticLogger.log(
             kind: .lifecycleEvent,
@@ -2326,7 +2469,10 @@ final class CursorController: ObservableObject {
     func evaluateDisplayConfiguration() -> (summary: String, notice: String?) {
         let screens = NSScreen.screens
         guard !screens.isEmpty else {
-            return ("无活动显示器", "未检测到活动显示器配置，当前环境未测试。")
+            return (
+                AuraL10n.controller("controller.health.display.none_summary"),
+                AuraL10n.controller("controller.health.display.none_notice")
+            )
         }
 
         let scales = screens.map { Int(($0.backingScaleFactor * 10).rounded()) }
@@ -2337,7 +2483,10 @@ final class CursorController: ObservableObject {
             }
             return String(format: "%.1fx", factor)
         }
-        let summary = "\(screens.count) 台显示器（\(scaleLabels.joined(separator: " + "))）"
+        let summaryKey = screens.count == 1
+            ? "controller.health.display.summary.one"
+            : "controller.health.display.summary.other"
+        let summary = AuraL10n.controller(summaryKey, screens.count, scaleLabels.joined(separator: " + "))
 
         let hasMirroredDisplay = screens.contains { screen in
             guard let id = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID else {
@@ -2348,10 +2497,13 @@ final class CursorController: ObservableObject {
         let hasUnusualScale = scales.contains { $0 != 10 && $0 != 20 }
 
         if hasMirroredDisplay {
-            return (summary, "当前检测到镜像显示器配置，尚未在支持矩阵内验证，如遇偏移可随时一键恢复。")
+            return (summary, AuraL10n.controller("controller.health.display.mirrored_notice"))
         }
         if hasUnusualScale {
-            return (summary, "当前显示器缩放倍率（\(scaleLabels.joined(separator: " / "))）尚未在支持矩阵内验证。")
+            return (
+                summary,
+                AuraL10n.controller("controller.health.display.unusual_scale_notice", scaleLabels.joined(separator: " / "))
+            )
         }
         return (summary, nil)
     }
@@ -2376,13 +2528,14 @@ final class CursorController: ObservableObject {
                     )
                     results.append(ImportResult(
                         fileName: effectiveURL.lastPathComponent,
-                        message: "已存在相同内容，默认保留现有条目与校准",
-                        isError: false
+                        message: AuraL10n.controller("controller.import.duplicate_prompt"),
+                        isError: false,
+                        isDuplicatePrompt: true
                     ))
                 } else {
                     results.append(ImportResult(
                         fileName: effectiveURL.lastPathComponent,
-                        message: "已保留现有条目与校准",
+                        message: AuraL10n.controller("controller.import.kept_existing"),
                         isError: false
                     ))
                 }
@@ -2481,12 +2634,22 @@ final class CursorController: ObservableObject {
         switch asset {
         case .cur(let file):
             let rep = file.multiScaleRepresentations()
-            return "已导入 \(rep.base.width)×\(rep.base.height)，\(file.images.count) 个尺寸"
+            let key = file.images.count == 1
+                ? "controller.import.asset_summary.cur.one"
+                : "controller.import.asset_summary.cur.other"
+            return AuraL10n.controller(key, String(rep.base.width), String(rep.base.height), file.images.count)
         case .ani(let file):
             let duration = String(format: "%.2f", file.totalDuration)
-            return "已导入动画 \(file.width)×\(file.height)，\(file.frameCount) 帧，总时长 \(duration) s"
+            let key = file.frameCount == 1
+                ? "controller.import.asset_summary.ani.one"
+                : "controller.import.asset_summary.ani.other"
+            return AuraL10n.controller(key, String(file.width), String(file.height), file.frameCount, duration)
         case .svg(_, _, let rendered):
-            return "已导入矢量 \(Int(rendered.logicalSize.width))×\(Int(rendered.logicalSize.height)) pt（1x/2x/3x）"
+            return AuraL10n.controller(
+                "controller.import.asset_summary.svg",
+                String(Int(rendered.logicalSize.width)),
+                String(Int(rendered.logicalSize.height))
+            )
         }
     }
 
@@ -2532,7 +2695,7 @@ private extension Array where Element == ImportResult {
     mutating func removeDuplicateNotice(for fileName: String) {
         guard let last,
               last.fileName == fileName,
-              last.message.hasPrefix("已存在相同内容") else { return }
+              last.isDuplicatePrompt else { return }
         removeLast()
     }
 }

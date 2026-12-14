@@ -88,8 +88,8 @@ extension CursorController {
         let fileName = "AuraCursor-Diagnostic-\(formatter.string(from: Date())).json"
 
         let panel = NSSavePanel()
-        panel.title = "导出 AuraCursor 诊断包"
-        panel.message = "诊断包仅包含系统/引擎状态与已脱敏的本地事件日志，不含完整文件路径或光标文件内容。"
+        panel.title = AuraL10n.controller("controller.diagnostics.save_panel.title")
+        panel.message = AuraL10n.controller("controller.diagnostics.save_panel.message")
         panel.nameFieldStringValue = fileName
         panel.allowedContentTypes = [.json]
         panel.canCreateDirectories = true
@@ -101,11 +101,11 @@ extension CursorController {
             try exportDiagnosticBundle(to: destination)
             NSWorkspace.shared.activateFileViewerSelecting([destination])
             errorMessage = nil
-            lifecycleNotice = "已导出脱敏诊断包：\(destination.lastPathComponent)"
+            lifecycleNotice = AuraL10n.controller("controller.diagnostics.export_succeeded", destination.lastPathComponent)
         } catch {
             let reason = (error as? LocalizedError)?.errorDescription ?? "\(error)"
             diagnosticLogger.log(kind: .diagnosticExport, status: "failed", detail: reason)
-            errorMessage = "导出诊断包失败：\(reason)"
+            errorMessage = AuraL10n.controller("controller.diagnostics.export_failed", reason)
         }
     }
 }
