@@ -72,10 +72,14 @@ jobs:
           DEVELOPER_ID_APP_SECRET: ${{ secrets.DEVELOPER_ID_APP }}
         run: |
           set -euo pipefail
-          if [[ -z "${APPLE_DEVELOPER_ID_P12_BASE64:-}" || -z "${APPLE_DEVELOPER_ID_P12_PASSWORD:-}" || -z "${APPLE_TEAM_ID:-}" ]]; then
+          if [[ -z "${APPLE_DEVELOPER_ID_P12_BASE64:-}" && -z "${APPLE_DEVELOPER_ID_P12_PASSWORD:-}" && -z "${APPLE_TEAM_ID:-}" ]]; then
             echo "has_signing=false" >> "$GITHUB_OUTPUT"
-            echo "Developer ID Secrets not fully configured; will run in --unsigned Hardened Runtime fallback mode."
+            echo "No Developer ID Secrets configured; running in --unsigned Hardened Runtime fallback mode."
             exit 0
+          fi
+          if [[ -z "${APPLE_DEVELOPER_ID_P12_BASE64:-}" || -z "${APPLE_DEVELOPER_ID_P12_PASSWORD:-}" || -z "${APPLE_TEAM_ID:-}" ]]; then
+            echo "Error: Partial Developer ID Secrets detected. Set all three of APPLE_DEVELOPER_ID_P12_BASE64, APPLE_DEVELOPER_ID_P12_PASSWORD, and APPLE_TEAM_ID (or leave all three unset for --unsigned fallback)." >&2
+            exit 1
           fi
 
           P12_PATH="$RUNNER_TEMP/auracursor-dev-id.p12"
